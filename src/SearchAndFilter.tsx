@@ -22,7 +22,7 @@ function SearchAndFilter({
   onSortChange,
 }: SearchAndFilterProps) {
   return (
-    <div className="flex w-full flex-wrap items-center justify-center gap-6">
+    <div className="flex w-full items-center justify-center gap-6">
       <div className="flex items-center gap-4">
         <label htmlFor="search">Find:</label>
         <input

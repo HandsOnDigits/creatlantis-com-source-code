@@ -133,7 +133,7 @@ html.green-theme {
   @layer components {
     /* Basic styling for ALL buttons */
     button {
-      @apply mx-2 inline-flex h-12 w-24 items-center justify-center gap-1 rounded-sm font-medium transition-colors duration-150;
+      @apply h-12 w-24 rounded-sm transition-colors duration-150;
       @apply cursor-pointer self-center;
 
       /* Base styling for when a button is disabled */
@@ -177,7 +177,7 @@ html.green-theme {
   /* Icon scales */
 
   .navigation-icon {
-    @apply w-5 sm:w-6 md:w-7 lg:w-10;
+    @apply max-w-12;
   }
 
   /* Submit */
@@ -258,7 +258,7 @@ html.green-theme {
 
   /* Drop-down */
   .drop-down {
-    @apply relative;
+    @apply relative z-50;
 
     .drop-down-content {
       @apply absolute top-full right-0 left-auto sm:w-[20vw];

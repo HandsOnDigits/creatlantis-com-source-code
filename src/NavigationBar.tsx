@@ -1,19 +1,23 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth, AuthStatus } from './AuthContext'
+
+import { profilesApi, type PublicProfile } from './api'
+
+import { VerticalHR, HorizontalHR } from './Utilites'
+
+import { useNotifications } from './NotificationContext'
+
 import SearchAndFilter, {
   type CollectionType,
   type CollectionSort,
 } from './SearchAndFilter'
 
-import { VerticalHR, HorizontalHR } from './Utilites'
-
-import { profilesApi, type PublicProfile } from './api'
+import Inbox from './Inbox'
 
 // Images
 import test_icon from './assets/images/test_icon.webp'
 import default_pp from './assets/images/default_pp.webp'
-import inbox_icon from './assets/images/icons/inboxIcon.webp'
 import more_icon from './assets/images/icons/moreIcon.webp'
 
 interface NavigationBarProps {
@@ -34,6 +38,8 @@ function NavigationBar({
   onSortChange,
 }: NavigationBarProps) {
   const { status, logout, user } = useAuth()
+
+  const { unreadCount } = useNotifications()
 
   const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null)
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false)
@@ -102,42 +108,44 @@ function NavigationBar({
 
   return (
     <nav className="sticky top-0 z-20 flex items-center justify-between gap-4 p-4 shadow-2xs transition-colors duration-200">
-      {/* Mobile search and filters */}
-      <div className="lg:hidden">
-        <button
-          type="button"
-          onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
-          aria-expanded={isMobileSearchOpen}
-          className="cursor-pointer p-2"
-        >
-          <img src={more_icon} alt="Open search and filters" />
-        </button>
-
-        {isMobileSearchOpen && (
-          <div
-            className="absolute left-0 z-50 w-fit p-4 shadow-md"
-            id="mobile-search"
+      <div className="flex items-center gap-4">
+        {/* Mobile search and filters */}
+        <div className="lg:hidden">
+          <button
+            type="button"
+            onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
+            aria-expanded={isMobileSearchOpen}
+            className="navigation-icon cursor-pointer"
           >
-            <SearchAndFilter
-              collectionType={collectionType}
-              search={search}
-              sort={sort}
-              onCollectionTypeChange={onCollectionTypeChange}
-              onSearchChange={onSearchChange}
-              onSortChange={onSortChange}
-            />
-          </div>
-        )}
-      </div>
+            <img src={more_icon} alt="Open search and filters" />
+          </button>
 
-      {/* Home Icon */}
-      <Link to="/">
-        <img
-          className="h-auto w-[30vw] lg:w-40"
-          src={test_icon}
-          alt="Statisk logo"
-        />
-      </Link>
+          {isMobileSearchOpen && (
+            <div
+              className="absolute left-0 z-50 w-full p-4 shadow-md"
+              id="mobile-search"
+            >
+              <SearchAndFilter
+                collectionType={collectionType}
+                search={search}
+                sort={sort}
+                onCollectionTypeChange={onCollectionTypeChange}
+                onSearchChange={onSearchChange}
+                onSortChange={onSortChange}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Home Icon */}
+        <Link to="/">
+          <img
+            className="max-2xl:max-w-40 2xl:max-w-60"
+            src={test_icon}
+            alt="Statisk logo"
+          />
+        </Link>
+      </div>
 
       {/* Desktop search and filters */}
       <div className="hidden lg:block">
@@ -166,13 +174,13 @@ function NavigationBar({
         </select>
       </div>
 
-      <div className="flex items-center gap-4 pl-4">
+      <div className="flex items-center gap-4">
         <VerticalHR />
 
         {/* Profile Dropdown Container */}
         <div className="drop-down">
           {/* User short info */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" id="main-user">
             <img
               src={publicProfile?.avatarUrl ?? default_pp}
               className="navigation-icon"
@@ -248,6 +256,7 @@ function NavigationBar({
             {status === AuthStatus.Authenticated && (
               <>
                 <HorizontalHR />
+
                 <button id="edit" onClick={() => navigate('/settings')}>
                   Settings
                 </button>
@@ -256,13 +265,9 @@ function NavigationBar({
           </div>
         </div>
 
-        {/* Inbox */}
-        {status === AuthStatus.Authenticated && (
-          <button id="notes" onClick={() => navigate('/notes')}>
-            <img src={inbox_icon} alt="" className="navigation-icon pr-2" />
-            Notes
-          </button>
-        )}
+        <div className="max-lg:hidden">
+          <Inbox unreadCount={unreadCount} status={status} />
+        </div>
       </div>
     </nav>
   )

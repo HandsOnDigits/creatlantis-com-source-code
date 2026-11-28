@@ -1,0 +1,77 @@
+import { db } from '../../src/prisma/db'
+import { publishLiveEvent } from '../live/live.service'
+
+export type NotificationType =
+  | 'FOLLOW'
+  | 'POST_LIKE'
+  | 'POST_COMMENT'
+  | 'COMMENT_REPLY'
+  | 'POST_APPROVED'
+  | 'POST_REJECTED'
+  | 'PRIVATE_MESSAGE'
+  | 'CHAT_ROOM_INVITATION'
+  | 'CHAT_ROOM_MENTION'
+  | 'SYSTEM'
+
+export type NotificationJson =
+  | string
+  | number
+  | boolean
+  | null
+  | NotificationJson[]
+  | { [key: string]: NotificationJson }
+
+export interface CreateNotificationInput {
+  recipientId: number
+  actorId?: number | null
+  type: NotificationType
+  title: string
+  message?: string | null
+  data?: NotificationJson
+}
+
+export async function createNotification(input: CreateNotificationInput) {
+  // Never notify a user about their own action.
+  if (input.actorId != null && input.actorId === input.recipientId) {
+    return null
+  }
+
+  const notification = await db.transaction(async (tx) => {
+    const preference = await tx.orm.public.NotificationPreference.where({
+      userId: input.recipientId,
+      type: input.type,
+    })
+      .select('enabled')
+      .first()
+
+    // Missing preferences default to enabled.
+    if (preference && !preference.enabled) {
+      return null
+    }
+
+    return tx.orm.public.Notification.create({
+      recipientId: input.recipientId,
+      actorId: input.actorId ?? null,
+      type: input.type,
+      title: input.title,
+      message: input.message ?? null,
+      data: input.data ?? null,
+    })
+  })
+
+  if (!notification) {
+    return null
+  }
+
+  publishLiveEvent(
+    'notification.created',
+    {
+      notificationId: notification.id,
+      type: notification.type,
+      createdAt: notification.createdAt,
+    },
+    { userIds: [input.recipientId] },
+  )
+
+  return notification
+}

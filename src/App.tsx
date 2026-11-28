@@ -19,6 +19,7 @@ import Profile from './pages/Profile'
 import ProfileEditor from './pages/ProfileEditor'
 import Settings from './pages/settings'
 import Notes from './pages/Notes'
+import Notifications from './pages/Notifications'
 
 function App() {
   const { connected, subscribe } = useLive()
@@ -72,6 +73,7 @@ function App() {
           <Route path="/upload" element={<Upload />} />
           <Route path="/profile/edit" element={<ProfileEditor />} />
           <Route path="/notes" element={<Notes />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="/posts/pending" element={<PendingPosts />} />
         </Route>
       </Routes>
