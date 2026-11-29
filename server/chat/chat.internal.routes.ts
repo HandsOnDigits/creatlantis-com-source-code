@@ -3,8 +3,9 @@ import { Router } from 'express'
 import { z } from 'zod'
 
 import { getPublicObjectUrl } from '../storage/b2.client'
-
 import { db } from '../../src/prisma/db'
+
+import { createNotification } from '../notifications/notifications.service'
 
 const router = Router()
 
@@ -14,6 +15,12 @@ const recipientSchema = z.object({
 
 const recipientsSchema = z.object({
   identityIds: z.array(z.string().uuid()).max(100),
+})
+
+const privateMessageNotificationSchema = z.object({
+  senderIdentityId: z.string().uuid(),
+  recipientIdentityId: z.string().uuid(),
+  conversationId: z.string().uuid(),
 })
 
 function isAuthorized(req: import('express').Request): boolean {
@@ -31,6 +38,59 @@ function isAuthorized(req: import('express').Request): boolean {
     provided.length === expected.length && timingSafeEqual(provided, expected)
   )
 }
+
+router.post('/notify-message', async (req, res) => {
+  if (!isAuthorized(req)) {
+    return res.status(401).json({ error: 'Unauthorized' })
+  }
+
+  const parsed = privateMessageNotificationSchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid message notification' })
+  }
+
+  try {
+    const [sender, recipient] = await Promise.all([
+      db.orm.public.User.where({
+        identityId: parsed.data.senderIdentityId,
+      })
+        .select('id', 'username')
+        .first(),
+
+      db.orm.public.User.where({
+        identityId: parsed.data.recipientIdentityId,
+      })
+        .select('id')
+        .first(),
+    ])
+
+    if (!sender || !recipient) {
+      return res.status(404).json({ error: 'User not found' })
+    }
+
+    const notification = await createNotification({
+      recipientId: recipient.id,
+      actorId: sender.id,
+      type: 'PRIVATE_MESSAGE',
+      title: `New message from ${sender.username}`,
+      message: 'You received a new private message.',
+      data: {
+        conversationId: parsed.data.conversationId,
+      },
+    })
+
+    return res.status(202).json({
+      success: true,
+      notificationCreated: notification !== null,
+    })
+  } catch (error) {
+    console.error('Failed to create private message notification:', error)
+    return res.status(500).json({
+      error: 'Failed to create notification',
+    })
+  }
+})
 
 router.post('/resolve-recipient', async (req, res) => {
   if (!isAuthorized(req)) {

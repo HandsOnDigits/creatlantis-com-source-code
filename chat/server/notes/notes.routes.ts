@@ -7,6 +7,7 @@ import { requireChatAuth } from '../auth/auth.middleware.js'
 import {
   resolveChatRecipient,
   resolveChatRecipients,
+  notifyMainApiOfPrivateMessage,
 } from '../internal/main-api.client.js'
 
 export const notesRouter = Router()
@@ -231,7 +232,7 @@ notesRouter.post(
     const senderIdentityId = req.auth!.identityId
 
     try {
-      const message = await db.transaction(async (tx) => {
+      const result = await db.transaction(async (tx) => {
         // Verify that the sender belongs to this conversation.
         const membership = await tx.orm.public.ConversationParticipant.where({
           conversationId: conversationId.data,
@@ -243,6 +244,18 @@ notesRouter.post(
         if (!membership) {
           return null
         }
+
+        // Find the other participant.
+        const participants = await tx.orm.public.ConversationParticipant.where({
+          conversationId: conversationId.data,
+        })
+          .select('identityId')
+          .all()
+
+        const recipientIdentityId =
+          participants.find(
+            (participant) => participant.identityId !== senderIdentityId,
+          )?.identityId ?? null
 
         // Create the message.
         const createdMessage = await tx.orm.public.PrivateMessage.create({
@@ -258,17 +271,36 @@ notesRouter.post(
           lastMessageAt: createdMessage.createdAt,
         })
 
-        return createdMessage
+        return {
+          message: createdMessage,
+          recipientIdentityId,
+        }
       })
 
-      if (!message) {
+      if (!result) {
         return res.status(404).json({
           error: 'Conversation not found',
         })
       }
 
+      // Notify the recipient after the message has been committed.
+      if (result.recipientIdentityId) {
+        try {
+          await notifyMainApiOfPrivateMessage({
+            senderIdentityId,
+            recipientIdentityId: result.recipientIdentityId,
+            conversationId: conversationId.data,
+          })
+        } catch (error) {
+          console.error(
+            'Failed to notify recipient about Notes message:',
+            error,
+          )
+        }
+      }
+
       return res.status(201).json({
-        message,
+        message: result.message,
       })
     } catch (error) {
       console.error('Failed to send Notes message:', error)

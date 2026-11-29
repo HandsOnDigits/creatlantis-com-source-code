@@ -75,7 +75,7 @@ function Notifications() {
         ariaLabel="Filter notifications"
       />
 
-      <div className="bg-background-blend p-4"></div>
+      <div className="light-to-dark-gradient"></div>
 
       {error && (
         <p role="alert" className="p-3">
@@ -101,7 +101,7 @@ function Notifications() {
         </p>
       )}
 
-      <ol className="flex flex-col">
+      <ol className="bg-background-blend flex flex-col">
         {filteredNotifications.map((notification) => {
           const unread = notification.readAt === null
 

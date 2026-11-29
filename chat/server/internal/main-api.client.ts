@@ -115,3 +115,35 @@ export async function resolveChatRecipients(
 
   return parsed.data.recipients
 }
+
+export async function notifyMainApiOfPrivateMessage(input: {
+  senderIdentityId: string
+  recipientIdentityId: string
+  conversationId: string
+}): Promise<void> {
+  const secret = process.env.CHAT_INTERNAL_SECRET
+
+  if (!secret) {
+    throw new Error('CHAT_INTERNAL_SECRET is not configured')
+  }
+
+  const baseUrl = (process.env.MAIN_API_URL ?? 'http://localhost:3000').replace(
+    /\/$/,
+    '',
+  )
+
+  const response = await fetch(`${baseUrl}/api/chat/internal/notify-message`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  })
+
+  if (!response.ok) {
+    throw new Error(
+      `Main API message notification failed with status ${response.status}`,
+    )
+  }
+}

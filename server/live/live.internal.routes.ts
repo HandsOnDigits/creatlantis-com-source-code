@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 
+import { createNotification } from '../notifications/notifications.service'
 import { publishLiveEvent } from './live.service'
 
 const router = Router()
@@ -35,7 +36,7 @@ function isAuthorized(req: import('express').Request): boolean {
   )
 }
 
-router.post('/moderation', (req, res) => {
+router.post('/moderation', async (req, res) => {
   if (!isAuthorized(req)) {
     return res.status(401).json({
       error: 'Unauthorized',
@@ -67,6 +68,26 @@ router.post('/moderation', (req, res) => {
         { postId: event.postId },
         { audience: 'all-users' },
       )
+    }
+
+    try {
+      await createNotification({
+        recipientId: event.authorId,
+        type:
+          event.type === 'post.approved' ? 'POST_APPROVED' : 'POST_REJECTED',
+        title:
+          event.type === 'post.approved' ? 'Post approved' : 'Post rejected',
+        message:
+          event.type === 'post.approved'
+            ? 'Your post has been approved and is now published.'
+            : 'Your post has been rejected. You can review its status in your posts.',
+        data: {
+          postId: event.postId,
+        },
+      })
+    } catch (error) {
+      // A notification failure must not interrupt a completed moderation action.
+      console.error('Failed to create post moderation notification:', error)
     }
   } else if (
     event.type === 'avatar.approved' ||
