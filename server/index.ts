@@ -21,6 +21,7 @@ import liveInternalRoutes from './live/live.internal.routes'
 import avatarRoutes from './avatar/avatar.routes'
 import chatInternalRoutes from './chat/chat.internal.routes'
 import notificationRoutes from './notifications/notifications.routes'
+import { startNotificationCleanup } from './notifications/notifications.cleanup'
 
 import { closeReportSubmissionPool } from './reports/report-submission.service'
 
@@ -95,6 +96,8 @@ app.get('/api/health', async (_req, res) => {
 app.use(errorHandler)
 
 startMediaReservationCleanup()
+
+startNotificationCleanup()
 
 // Start server
 const server = app.listen(port, () => {
