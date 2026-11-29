@@ -253,7 +253,7 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
                     )}
 
                     {post.type === 'JOURNAL' && (
-                      <Journal content={post.content ?? ''} />
+                      <Journal contentHtml={post.contentHtml ?? ''} />
                     )}
 
                     {post.type === 'MODEL' && (

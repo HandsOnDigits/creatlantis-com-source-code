@@ -77,12 +77,11 @@ const updateProfileLayoutSchema = z.object({
   layout: profileLayoutSchema,
 })
 
-const DEFAULT_PROFILE_LAYOUT = {
+const DEFAULT_PROFILE_LAYOUT: z.infer<typeof profileLayoutSchema> = {
   columns: [
     {
       id: 'main',
       widgets: [
-        { id: 'header', type: 'header' },
         { id: 'bio', type: 'bio' },
         { id: 'gallery', type: 'gallery' },
       ],
@@ -167,6 +166,32 @@ function normalizeProfileLayout(value: unknown) {
 
   const result = profileLayoutSchema.safeParse(normalized)
   return result.success ? result.data : DEFAULT_PROFILE_LAYOUT
+}
+
+function renderPublicProfileLayout(value: unknown) {
+  const layout = normalizeProfileLayout(value)
+
+  return {
+    ...layout,
+    columns: layout.columns.map((column) => ({
+      ...column,
+      widgets: column.widgets.map((widget) => {
+        if (widget.type !== 'customText' || !widget.config?.content) {
+          return widget
+        }
+
+        return {
+          ...widget,
+          config: {
+            ...widget.config,
+            content: renderContent(widget.config.content, {
+              context: 'profile',
+            }),
+          },
+        }
+      }),
+    })),
+  }
 }
 
 function parseUserId(value: string | string[] | undefined): number | null {
@@ -254,7 +279,7 @@ router.get('/username/:username', async (req, res) => {
 
       layout: {
         version: savedLayout?.version ?? 1,
-        layout: normalizeProfileLayout(
+        layout: renderPublicProfileLayout(
           savedLayout?.layout ?? DEFAULT_PROFILE_LAYOUT,
         ),
       },
@@ -431,7 +456,9 @@ router.get('/username/:username/layout', async (req, res) => {
   res.json({
     data: {
       version: savedLayout?.version ?? 1,
-      layout: savedLayout?.layout ?? DEFAULT_PROFILE_LAYOUT,
+      layout: renderPublicProfileLayout(
+        savedLayout?.layout ?? DEFAULT_PROFILE_LAYOUT,
+      ),
     },
   })
 })

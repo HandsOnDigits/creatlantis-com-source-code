@@ -60,8 +60,6 @@ function ProfileTab({
   function renderWidget(
     widget: (typeof layout.columns)[number]['widgets'][number],
   ) {
-    if (widget.type === 'header') return null
-
     return (
       <ProfileWidget
         key={widget.id}

@@ -5,7 +5,9 @@ import { db } from '../../src/prisma/db'
 import { mainQueryPool } from '../db/main-query.pool'
 import { getMediaVariantUrl, getPublicObjectUrl } from '../storage/b2.client'
 import { requireAuth } from '../auth/auth.middleware'
+
 import { publishLiveEvent } from '../live/live.service'
+import { renderContent } from '../utils/rendering'
 
 const router = Router()
 
@@ -224,6 +226,9 @@ router.get('/', async (req, res) => {
 
       return {
         ...post,
+        contentHtml: post.content
+          ? renderContent(post.content, { context: 'post' })
+          : '',
         tags: tags.filter((tag) => tag !== null),
         author: author
           ? {
@@ -358,15 +363,24 @@ router.get('/mine/pending', requireAuth, async (req, res) => {
 
   const hasMore = result.rows.length > limit
   const data = await Promise.all(
-    result.rows.slice(0, limit).map((row) =>
-      db.orm.public.Post.where({
+    result.rows.slice(0, limit).map(async (row) => {
+      const post = await db.orm.public.Post.where({
         id: row.id,
         authorId: userId,
         publicationStatus: 'PENDING_APPROVAL',
       })
         .select('id', 'type', 'title', 'content', 'createdAt', 'authorId')
-        .first(),
-    ),
+        .first()
+
+      if (!post) return null
+
+      return {
+        ...post,
+        contentHtml: post.content
+          ? renderContent(post.content, { context: 'post' })
+          : '',
+      }
+    }),
   )
 
   return res.json({
@@ -876,6 +890,9 @@ router.get('/:id', async (req, res) => {
   return res.json({
     data: {
       ...post,
+      contentHtml: post.content
+        ? renderContent(post.content, { context: 'post' })
+        : '',
       tags: tags.filter((tag) => tag !== null),
       author: author
         ? {
@@ -1051,6 +1068,9 @@ router.get('/user/:username', async (req, res) => {
 
       return {
         ...post,
+        contentHtml: post.content
+          ? renderContent(post.content, { context: 'post' })
+          : '',
         tags: tags.filter((tag) => tag !== null),
         author: {
           id: user.id,

@@ -357,7 +357,7 @@ function Post() {
           )}
 
           {post.type === 'JOURNAL' && post.content && (
-            <Journal content={post.content} />
+            <Journal contentHtml={post.contentHtml ?? ''} />
           )}
 
           {/* Metadata */}
@@ -365,9 +365,10 @@ function Post() {
             <HorizontalHR />
 
             {post.content && post.type !== 'JOURNAL' && (
-              <p className="mb-8 leading-relaxed whitespace-pre-wrap">
-                {post.content}
-              </p>
+              <div
+                className="mb-8 leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: post.contentHtml ?? '' }}
+              />
             )}
 
             {post.type === 'MODEL' && <p>Model posts are not available yet.</p>}

@@ -77,7 +77,7 @@ function Notifications() {
 
       <div className="light-to-dark-gradient"></div>
 
-      {error && (
+      {Boolean(error) && (
         <p role="alert" className="p-3">
           Unable to load notifications.
         </p>

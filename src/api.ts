@@ -491,6 +491,7 @@ export interface Post {
     name: string
   }[]
   content: string | null
+  contentHtml?: string
   createdAt: string
   authorId: number
   author?: PostAuthor | null

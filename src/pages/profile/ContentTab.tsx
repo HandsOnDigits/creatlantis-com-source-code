@@ -94,7 +94,9 @@ function ContentTab({ posts, loading, hasMore, onLoadMore }: ContentTabProps) {
                   </p>
                 </header>
 
-                {post.content && <Journal content={post.content} />}
+                {post.content && (
+                  <Journal contentHtml={post.contentHtml ?? ''} />
+                )}
 
                 <Link
                   to={`/posts/${post.id}`}

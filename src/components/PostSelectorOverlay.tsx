@@ -189,7 +189,7 @@ function PostSelectorOverlay({
                       )}
 
                       {post.type === 'JOURNAL' && (
-                        <Journal content={post.content ?? ''} />
+                        <Journal contentHtml={post.contentHtml ?? ''} />
                       )}
 
                       {post.type === 'MODEL' && (

@@ -36,7 +36,6 @@ const availableWidgets: {
   type: ProfileWidget['type']
   label: string
 }[] = [
-  { type: 'header', label: 'Header' },
   { type: 'bio', label: 'BIO' },
   { type: 'gallery', label: 'Gallery' },
   { type: 'journal', label: 'Journal' },

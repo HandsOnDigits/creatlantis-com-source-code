@@ -77,7 +77,7 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
             />
           ) : post.type === 'JOURNAL' && post.content ? (
             <div className="rounded bg-current/5 p-4">
-              <Journal content={post.content} />
+              <Journal contentHtml={post.contentHtml ?? ''} />
             </div>
           ) : null}
 
@@ -164,7 +164,7 @@ export default function ProfileWidget({
           <div className="flex size-50 items-center justify-center">
             <div>
               <img
-                src={profile.avatarUrl}
+                src={profile.avatarUrl ?? undefined}
                 alt="User avatar"
                 className="size-full min-h-25 min-w-25"
               />
@@ -294,7 +294,9 @@ export default function ProfileWidget({
                       </p>
                     </header>
 
-                    {post.content && <Journal content={post.content} />}
+                    {post.content && (
+                      <Journal contentHtml={post.contentHtml ?? ''} />
+                    )}
 
                     <Link
                       to={`/posts/${post.id}`}
