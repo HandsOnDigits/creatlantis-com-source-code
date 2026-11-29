@@ -12,8 +12,7 @@ import {
   getPublicObjectUrl,
 } from '../../../server/storage/b2.client'
 
-import { approvePost } from './post-approval.service'
-import { rejectPost } from './post-rejection.service'
+import { approvePost, rejectPost } from './post-moderation.service'
 import { approveAvatar, rejectAvatar } from './avatar-approval.service'
 import { ReportStatusError, updateReportStatus } from './report-status.service'
 

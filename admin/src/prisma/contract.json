@@ -32,10 +32,6 @@
       "model": "AdminSession",
       "namespace": "public"
     },
-    "ModerationAction": {
-      "model": "ModerationAction",
-      "namespace": "public"
-    },
     "Report": {
       "model": "Report",
       "namespace": "public"
@@ -119,47 +115,6 @@
               {
                 "name": "REJECTED",
                 "value": "REJECTED"
-              }
-            ]
-          },
-          "ModerationActionType": {
-            "codecId": "pg/text@1",
-            "members": [
-              {
-                "name": "CONTENT_REMOVED",
-                "value": "CONTENT_REMOVED"
-              },
-              {
-                "name": "CONTENT_RESTORED",
-                "value": "CONTENT_RESTORED"
-              },
-              {
-                "name": "CONTENT_APPROVED",
-                "value": "CONTENT_APPROVED"
-              },
-              {
-                "name": "CONTENT_REJECTED",
-                "value": "CONTENT_REJECTED"
-              },
-              {
-                "name": "USER_SUSPENDED",
-                "value": "USER_SUSPENDED"
-              },
-              {
-                "name": "USER_BANNED",
-                "value": "USER_BANNED"
-              },
-              {
-                "name": "USER_UNSUSPENDED",
-                "value": "USER_UNSUSPENDED"
-              },
-              {
-                "name": "REPORT_RESOLVED",
-                "value": "REPORT_RESOLVED"
-              },
-              {
-                "name": "REPORT_DISMISSED",
-                "value": "REPORT_DISMISSED"
               }
             ]
           },
@@ -372,21 +327,6 @@
                 },
                 "to": {
                   "model": "AdminMfaMethodSelection",
-                  "namespace": "public"
-                }
-              },
-              "moderationActions": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "adminId"
-                  ]
-                },
-                "to": {
-                  "model": "ModerationAction",
                   "namespace": "public"
                 }
               },
@@ -1123,162 +1063,6 @@
               "table": "AdminSession"
             }
           },
-          "ModerationAction": {
-            "fields": {
-              "action": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "ModerationActionType",
-                  "namespaceId": "public",
-                  "plane": "domain"
-                }
-              },
-              "adminId": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "createdAt": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-string@1",
-                  "kind": "scalar"
-                }
-              },
-              "details": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/json@1",
-                  "kind": "scalar"
-                }
-              },
-              "id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "idempotencyKey": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "reason": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "reportId": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "targetId": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "targetType": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "ReportTargetType",
-                  "namespaceId": "public",
-                  "plane": "domain"
-                }
-              }
-            },
-            "relations": {
-              "admin": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "adminId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "AdminAccount",
-                  "namespace": "public"
-                }
-              },
-              "report": {
-                "cardinality": "N:1",
-                "nullable": true,
-                "on": {
-                  "localFields": [
-                    "reportId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "Report",
-                  "namespace": "public"
-                }
-              }
-            },
-            "storage": {
-              "fields": {
-                "action": {
-                  "column": "action"
-                },
-                "adminId": {
-                  "column": "adminId"
-                },
-                "createdAt": {
-                  "column": "createdAt"
-                },
-                "details": {
-                  "column": "details"
-                },
-                "id": {
-                  "column": "id"
-                },
-                "idempotencyKey": {
-                  "column": "idempotencyKey"
-                },
-                "reason": {
-                  "column": "reason"
-                },
-                "reportId": {
-                  "column": "reportId"
-                },
-                "targetId": {
-                  "column": "targetId"
-                },
-                "targetType": {
-                  "column": "targetType"
-                }
-              },
-              "namespaceId": "public",
-              "table": "ModerationAction"
-            }
-          },
           "Report": {
             "fields": {
               "assignedToAdminId": {
@@ -1378,21 +1162,6 @@
               }
             },
             "relations": {
-              "actions": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "reportId"
-                  ]
-                },
-                "to": {
-                  "model": "ModerationAction",
-                  "namespace": "public"
-                }
-              },
               "assignedTo": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -2164,178 +1933,6 @@
                 }
               ]
             },
-            "ModerationAction": {
-              "checks": [
-                {
-                  "expression": "\"action\" IN ('CONTENT_REMOVED', 'CONTENT_RESTORED', 'CONTENT_APPROVED', 'CONTENT_REJECTED', 'USER_SUSPENDED', 'USER_BANNED', 'USER_UNSUSPENDED', 'REPORT_RESOLVED', 'REPORT_DISMISSED')",
-                  "name": "ModerationAction_action_check_8cc8349b",
-                  "prefix": "ModerationAction_action_check"
-                },
-                {
-                  "expression": "\"targetType\" IN ('USER', 'POST', 'COMMENT', 'MEDIA', 'AVATAR')",
-                  "name": "ModerationAction_targetType_check_36f0e520",
-                  "prefix": "ModerationAction_targetType_check"
-                }
-              ],
-              "columns": {
-                "action": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "ModerationActionType",
-                    "namespaceId": "public",
-                    "plane": "storage"
-                  }
-                },
-                "adminId": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "createdAt": {
-                  "codecId": "pg/timestamptz-string@1",
-                  "dataType": "pg/timestamptz",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nullable": false
-                },
-                "details": {
-                  "codecId": "pg/json@1",
-                  "dataType": "pg/json",
-                  "nullable": true
-                },
-                "id": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "idempotencyKey": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
-                "reason": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
-                "reportId": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
-                "targetId": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "targetType": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "ReportTargetType",
-                    "namespaceId": "public",
-                    "plane": "storage"
-                  }
-                }
-              },
-              "foreignKeys": [
-                {
-                  "index": {
-                    "name": "ModerationAction_adminId_idx_530179db"
-                  },
-                  "onDelete": "restrict",
-                  "source": {
-                    "columns": [
-                      "adminId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "ModerationAction"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "AdminAccount"
-                  }
-                },
-                {
-                  "index": {
-                    "name": "ModerationAction_reportId_idx_d163019e"
-                  },
-                  "onDelete": "setNull",
-                  "source": {
-                    "columns": [
-                      "reportId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "ModerationAction"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Report"
-                  }
-                }
-              ],
-              "indexes": [
-                {
-                  "columns": [
-                    "adminId",
-                    "createdAt"
-                  ],
-                  "name": "ModerationAction_adminId_createdAt_idx_5015ed56",
-                  "prefix": "ModerationAction_adminId_createdAt_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "adminId"
-                  ],
-                  "name": "ModerationAction_adminId_idx_530179db",
-                  "prefix": "ModerationAction_adminId_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "reportId"
-                  ],
-                  "name": "ModerationAction_reportId_idx_d163019e",
-                  "prefix": "ModerationAction_reportId_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "targetType",
-                    "targetId"
-                  ],
-                  "name": "ModerationAction_targetType_targetId_idx_7a5ee9cb",
-                  "prefix": "ModerationAction_targetType_targetId_idx",
-                  "unique": false
-                }
-              ],
-              "primaryKey": {
-                "columns": [
-                  "id"
-                ]
-              },
-              "uniques": [
-                {
-                  "columns": [
-                    "idempotencyKey"
-                  ]
-                }
-              ]
-            },
             "Report": {
               "checks": [
                 {
@@ -2552,20 +2149,6 @@
                 "REJECTED"
               ]
             },
-            "ModerationActionType": {
-              "kind": "valueSet",
-              "values": [
-                "CONTENT_REMOVED",
-                "CONTENT_RESTORED",
-                "CONTENT_APPROVED",
-                "CONTENT_REJECTED",
-                "USER_SUSPENDED",
-                "USER_BANNED",
-                "USER_UNSUSPENDED",
-                "REPORT_RESOLVED",
-                "REPORT_DISMISSED"
-              ]
-            },
             "ReportReason": {
               "kind": "valueSet",
               "values": [
@@ -2602,10 +2185,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7a97e5e32f3ad758ea85128fa5d0b9337b595e087dbce4248c8a19127ffc1ff3"
+    "storageHash": "d551cc10a6f2ec0c851fb052660234846d67b1a7189aa7d872dc1bf38a3469b3"
   },
   "execution": {
-    "executionHash": "a9a136a681d49939032874c3b7159fe57ec5984ee7ade59ae73001ac6051d7a4",
+    "executionHash": "e897ca8943cda8f487e8e55eb92452b9f71b2a384f8fc4b3b6a363c479168c30",
     "mutations": {
       "defaults": [
         {
@@ -2711,17 +2294,6 @@
           },
           "ref": {
             "entry": "AdminSession",
-            "field": "id",
-            "namespace": "public"
-          }
-        },
-        {
-          "onCreate": {
-            "id": "uuidv4",
-            "kind": "generator"
-          },
-          "ref": {
-            "entry": "ModerationAction",
             "field": "id",
             "namespace": "public"
           }

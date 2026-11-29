@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7a97e5e32f3ad758ea85128fa5d0b9337b595e087dbce4248c8a19127ffc1ff3'>;
+  StorageHashBase<'d551cc10a6f2ec0c851fb052660234846d67b1a7189aa7d872dc1bf38a3469b3'>;
 export type ExecutionHash =
-  ExecutionHashBase<'a9a136a681d49939032874c3b7159fe57ec5984ee7ade59ae73001ac6051d7a4'>;
+  ExecutionHashBase<'e897ca8943cda8f487e8e55eb92452b9f71b2a384f8fc4b3b6a363c479168c30'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -291,34 +291,6 @@ type FieldTypeOverrides = {
           readonly input: 'REGISTRATION' | 'AUTHENTICATION';
         };
       };
-      readonly ModerationAction: {
-        readonly action: {
-          readonly output:
-            | 'CONTENT_REMOVED'
-            | 'CONTENT_RESTORED'
-            | 'CONTENT_APPROVED'
-            | 'CONTENT_REJECTED'
-            | 'USER_SUSPENDED'
-            | 'USER_BANNED'
-            | 'USER_UNSUSPENDED'
-            | 'REPORT_RESOLVED'
-            | 'REPORT_DISMISSED';
-          readonly input:
-            | 'CONTENT_REMOVED'
-            | 'CONTENT_RESTORED'
-            | 'CONTENT_APPROVED'
-            | 'CONTENT_REJECTED'
-            | 'USER_SUSPENDED'
-            | 'USER_BANNED'
-            | 'USER_UNSUSPENDED'
-            | 'REPORT_RESOLVED'
-            | 'REPORT_DISMISSED';
-        };
-        readonly targetType: {
-          readonly output: 'USER' | 'POST' | 'COMMENT' | 'MEDIA' | 'AVATAR';
-          readonly input: 'USER' | 'POST' | 'COMMENT' | 'MEDIA' | 'AVATAR';
-        };
-      };
       readonly Report: {
         readonly reason: {
           readonly output:
@@ -383,34 +355,6 @@ type ColumnTypeOverrides = {
         readonly input: 'REGISTRATION' | 'AUTHENTICATION';
       };
     };
-    readonly ModerationAction: {
-      readonly action: {
-        readonly output:
-          | 'CONTENT_REMOVED'
-          | 'CONTENT_RESTORED'
-          | 'CONTENT_APPROVED'
-          | 'CONTENT_REJECTED'
-          | 'USER_SUSPENDED'
-          | 'USER_BANNED'
-          | 'USER_UNSUSPENDED'
-          | 'REPORT_RESOLVED'
-          | 'REPORT_DISMISSED';
-        readonly input:
-          | 'CONTENT_REMOVED'
-          | 'CONTENT_RESTORED'
-          | 'CONTENT_APPROVED'
-          | 'CONTENT_REJECTED'
-          | 'USER_SUSPENDED'
-          | 'USER_BANNED'
-          | 'USER_UNSUSPENDED'
-          | 'REPORT_RESOLVED'
-          | 'REPORT_DISMISSED';
-      };
-      readonly targetType: {
-        readonly output: 'USER' | 'POST' | 'COMMENT' | 'MEDIA' | 'AVATAR';
-        readonly input: 'USER' | 'POST' | 'COMMENT' | 'MEDIA' | 'AVATAR';
-      };
-    };
     readonly Report: {
       readonly reason: {
         readonly output:
@@ -473,7 +417,6 @@ export namespace Models {
     auditLogs: public_AdminAuditLog[];
     mfa: public_AdminMfa | null;
     mfaMethodSelection: public_AdminMfaMethodSelection | null;
-    moderationActions: public_ModerationAction[];
     passkeys: public_AdminPasskey[];
     recoveryCodes: public_AdminRecoveryCode[];
     sessions: public_AdminSession[];
@@ -482,7 +425,6 @@ export namespace Models {
       | 'auditLogs'
       | 'mfa'
       | 'mfaMethodSelection'
-      | 'moderationActions'
       | 'passkeys'
       | 'recoveryCodes'
       | 'sessions';
@@ -558,21 +500,6 @@ export namespace Models {
     admin: public_AdminAccount;
     readonly [RelationKeys]?: 'admin';
   };
-  export type public_ModerationAction = {
-    action: FieldOutputTypes['public']['ModerationAction']['action'];
-    adminId: FieldOutputTypes['public']['ModerationAction']['adminId'];
-    createdAt: FieldOutputTypes['public']['ModerationAction']['createdAt'];
-    details: FieldOutputTypes['public']['ModerationAction']['details'];
-    id: FieldOutputTypes['public']['ModerationAction']['id'];
-    idempotencyKey: FieldOutputTypes['public']['ModerationAction']['idempotencyKey'];
-    reason: FieldOutputTypes['public']['ModerationAction']['reason'];
-    reportId: FieldOutputTypes['public']['ModerationAction']['reportId'];
-    targetId: FieldOutputTypes['public']['ModerationAction']['targetId'];
-    targetType: FieldOutputTypes['public']['ModerationAction']['targetType'];
-    admin: public_AdminAccount;
-    report: public_Report | null;
-    readonly [RelationKeys]?: 'admin' | 'report';
-  };
   export type public_Report = {
     assignedToAdminId: FieldOutputTypes['public']['Report']['assignedToAdminId'];
     createdAt: FieldOutputTypes['public']['Report']['createdAt'];
@@ -585,9 +512,8 @@ export namespace Models {
     targetId: FieldOutputTypes['public']['Report']['targetId'];
     targetType: FieldOutputTypes['public']['Report']['targetType'];
     updatedAt: FieldOutputTypes['public']['Report']['updatedAt'];
-    actions: public_ModerationAction[];
     assignedTo: public_AdminAccount | null;
-    readonly [RelationKeys]?: 'actions' | 'assignedTo';
+    readonly [RelationKeys]?: 'assignedTo';
   };
 }
 
@@ -600,7 +526,6 @@ export declare const models: {
     AdminPasskey: Models.public_AdminPasskey;
     AdminRecoveryCode: Models.public_AdminRecoveryCode;
     AdminSession: Models.public_AdminSession;
-    ModerationAction: Models.public_ModerationAction;
     Report: Models.public_Report;
   };
 };
@@ -1179,125 +1104,6 @@ type ContractBase = Omit<
                 },
               ];
             };
-            readonly ModerationAction: {
-              columns: {
-                readonly action: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly adminId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly createdAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-string@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                  readonly many: false;
-                };
-                readonly details: {
-                  readonly dataType: 'pg/json';
-                  readonly codecId: 'pg/json@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly id: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly idempotencyKey: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly reason: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly reportId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly targetId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly targetType: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-              };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['idempotencyKey'] }];
-              indexes: readonly [
-                {
-                  readonly name: 'ModerationAction_adminId_createdAt_idx_5015ed56';
-                  readonly prefix: 'ModerationAction_adminId_createdAt_idx';
-                  readonly columns: readonly ['adminId', 'createdAt'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'ModerationAction_adminId_idx_530179db';
-                  readonly prefix: 'ModerationAction_adminId_idx';
-                  readonly columns: readonly ['adminId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'ModerationAction_reportId_idx_d163019e';
-                  readonly prefix: 'ModerationAction_reportId_idx';
-                  readonly columns: readonly ['reportId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'ModerationAction_targetType_targetId_idx_7a5ee9cb';
-                  readonly prefix: 'ModerationAction_targetType_targetId_idx';
-                  readonly columns: readonly ['targetType', 'targetId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'ModerationAction';
-                    readonly columns: readonly ['adminId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'AdminAccount';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'ModerationAction';
-                    readonly columns: readonly ['reportId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Report';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
-            };
             readonly Report: {
               columns: {
                 readonly assignedToAdminId: {
@@ -1443,20 +1249,6 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['PENDING', 'APPROVED', 'REJECTED'];
             };
-            readonly ModerationActionType: {
-              readonly kind: 'valueSet';
-              readonly values: readonly [
-                'CONTENT_REMOVED',
-                'CONTENT_RESTORED',
-                'CONTENT_APPROVED',
-                'CONTENT_REJECTED',
-                'USER_SUSPENDED',
-                'USER_BANNED',
-                'USER_UNSUSPENDED',
-                'REPORT_RESOLVED',
-                'REPORT_DISMISSED',
-              ];
-            };
             readonly ReportReason: {
               readonly kind: 'valueSet';
               readonly values: readonly [
@@ -1513,10 +1305,6 @@ type ContractBase = Omit<
     readonly AdminSession: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'AdminSession';
-    };
-    readonly ModerationAction: {
-      readonly namespace: 'public' & NamespaceId;
-      readonly model: 'ModerationAction';
     };
     readonly Report: { readonly namespace: 'public' & NamespaceId; readonly model: 'Report' };
   };
@@ -1617,17 +1405,6 @@ type ContractBase = Omit<
                 };
                 readonly cardinality: '1:1';
                 readonly nullable: true;
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['adminId'];
-                };
-              };
-              readonly moderationActions: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'ModerationAction';
-                };
-                readonly cardinality: '1:N';
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['adminId'];
@@ -2113,95 +1890,6 @@ type ContractBase = Omit<
               };
             };
           };
-          readonly ModerationAction: {
-            readonly fields: {
-              readonly action: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly adminId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly createdAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-string@1';
-                };
-              };
-              readonly details: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly idempotencyKey: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly reason: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly reportId: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly targetId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly targetType: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-            };
-            readonly relations: {
-              readonly admin: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'AdminAccount';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['adminId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly report: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Report';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: true;
-                readonly on: {
-                  readonly localFields: readonly ['reportId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'ModerationAction';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly action: { readonly column: 'action' };
-                readonly adminId: { readonly column: 'adminId' };
-                readonly createdAt: { readonly column: 'createdAt' };
-                readonly details: { readonly column: 'details' };
-                readonly id: { readonly column: 'id' };
-                readonly idempotencyKey: { readonly column: 'idempotencyKey' };
-                readonly reason: { readonly column: 'reason' };
-                readonly reportId: { readonly column: 'reportId' };
-                readonly targetId: { readonly column: 'targetId' };
-                readonly targetType: { readonly column: 'targetType' };
-              };
-            };
-          };
           readonly Report: {
             readonly fields: {
               readonly assignedToAdminId: {
@@ -2256,17 +1944,6 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly actions: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'ModerationAction';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['reportId'];
-                };
-              };
               readonly assignedTo: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2338,20 +2015,6 @@ type ContractBase = Omit<
               { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
             ];
           };
-          readonly ModerationActionType: {
-            readonly codecId: 'pg/text@1';
-            readonly members: readonly [
-              { readonly name: 'CONTENT_REMOVED'; readonly value: 'CONTENT_REMOVED' },
-              { readonly name: 'CONTENT_RESTORED'; readonly value: 'CONTENT_RESTORED' },
-              { readonly name: 'CONTENT_APPROVED'; readonly value: 'CONTENT_APPROVED' },
-              { readonly name: 'CONTENT_REJECTED'; readonly value: 'CONTENT_REJECTED' },
-              { readonly name: 'USER_SUSPENDED'; readonly value: 'USER_SUSPENDED' },
-              { readonly name: 'USER_BANNED'; readonly value: 'USER_BANNED' },
-              { readonly name: 'USER_UNSUSPENDED'; readonly value: 'USER_UNSUSPENDED' },
-              { readonly name: 'REPORT_RESOLVED'; readonly value: 'REPORT_RESOLVED' },
-              { readonly name: 'REPORT_DISMISSED'; readonly value: 'REPORT_DISMISSED' },
-            ];
-          };
           readonly ReportReason: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -2406,17 +2069,6 @@ type ContractBase = Omit<
             { readonly name: 'PENDING'; readonly value: 'PENDING' },
             { readonly name: 'APPROVED'; readonly value: 'APPROVED' },
             { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
-          ];
-          readonly ModerationActionType: readonly [
-            { readonly name: 'CONTENT_REMOVED'; readonly value: 'CONTENT_REMOVED' },
-            { readonly name: 'CONTENT_RESTORED'; readonly value: 'CONTENT_RESTORED' },
-            { readonly name: 'CONTENT_APPROVED'; readonly value: 'CONTENT_APPROVED' },
-            { readonly name: 'CONTENT_REJECTED'; readonly value: 'CONTENT_REJECTED' },
-            { readonly name: 'USER_SUSPENDED'; readonly value: 'USER_SUSPENDED' },
-            { readonly name: 'USER_BANNED'; readonly value: 'USER_BANNED' },
-            { readonly name: 'USER_UNSUSPENDED'; readonly value: 'USER_UNSUSPENDED' },
-            { readonly name: 'REPORT_RESOLVED'; readonly value: 'REPORT_RESOLVED' },
-            { readonly name: 'REPORT_DISMISSED'; readonly value: 'REPORT_DISMISSED' },
           ];
           readonly ReportReason: readonly [
             { readonly name: 'SPAM'; readonly value: 'SPAM' },
@@ -2545,14 +2197,6 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'AdminSession';
-            readonly field: 'id';
-            readonly namespace: 'public';
-          };
-        },
-        {
-          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
-          readonly ref: {
-            readonly entry: 'ModerationAction';
             readonly field: 'id';
             readonly namespace: 'public';
           };

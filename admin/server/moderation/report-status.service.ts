@@ -64,20 +64,6 @@ export async function updateReportStatus(
       assignedToAdminId: input.adminId,
     })
 
-    await tx.orm.public.ModerationAction.create({
-      adminId: input.adminId,
-      reportId: input.reportId,
-      action,
-      targetType: report.targetType,
-      targetId: report.targetId,
-      reason,
-      details: {
-        previousStatus: report.status,
-        newStatus: input.status,
-      },
-      idempotencyKey: null,
-    })
-
     await tx.orm.public.AdminAuditLog.create({
       adminId: input.adminId,
       event: action,

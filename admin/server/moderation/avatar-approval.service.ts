@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
 import { mainDb } from '../../src/prisma/main-db'
-import { recordModerationAction } from './moderation-action.service'
 
 import {
   deleteOriginalObject,
@@ -148,13 +147,6 @@ export async function approveAvatar(
     throw new Error('Avatar approval could not be completed.')
   }
 
-  await recordModerationAction({
-    adminId,
-    action: 'CONTENT_APPROVED',
-    targetType: 'AVATAR',
-    targetId: avatar.id,
-  })
-
   await sendModerationLiveEvent({
     type: 'avatar.approved',
     avatarId: approved.id,
@@ -223,14 +215,6 @@ export async function rejectAvatar(
   ) {
     throw new Error('Avatar rejection could not be completed.')
   }
-
-  await recordModerationAction({
-    adminId,
-    action: 'CONTENT_REJECTED',
-    targetType: 'AVATAR',
-    targetId: avatar.id,
-    reason: normalizedReason,
-  })
 
   await sendModerationLiveEvent({
     type: 'avatar.rejected',
