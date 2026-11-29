@@ -206,6 +206,14 @@ html.green-theme {
     }
   }
 
+  dl div {
+    @apply flex justify-between gap-4;
+
+    dt {
+      @apply font-semibold;
+    }
+  }
+
   /* Star rate */
 
   #star-rateing {

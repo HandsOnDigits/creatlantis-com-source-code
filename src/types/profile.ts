@@ -1,5 +1,4 @@
 export const PROFILE_WIDGET_TYPES = [
-  'header',
   'bio',
   'gallery',
   'journal',

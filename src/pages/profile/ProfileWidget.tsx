@@ -149,35 +149,60 @@ export default function ProfileWidget({
   const [isEditing, setIsEditing] = useState(false)
 
   switch (widget.type) {
-    case 'header':
-      return (
-        <header className="mb-4">
-          <p className="mt-2 text-sm opacity-60">@{profile.username}</p>
-        </header>
-      )
-
     case 'bio':
       return (
-        <header className="bg-background-blend mb-6 flex flex-col items-center">
-          <h1 className="mt-4 text-xl font-bold">About</h1>
+        <section
+          aria-labelledby="about-heading"
+          className="bg-background-blend mb-6 flex flex-col items-center"
+        >
+          <h1 id="about-heading" className="extra-big-text mt-4">
+            About <b>{profile.username}</b>
+          </h1>
 
           <HorizontalHR />
 
-          <article className="big-text">
-            Name: {profile.name ?? profile.username}{' '}
+          <div className="flex size-50 items-center justify-center">
+            <div>
+              <img
+                src={profile.avatarUrl}
+                alt="User avatar"
+                className="size-full min-h-25 min-w-25"
+              />
+            </div>
+          </div>
+
+          <HorizontalHR />
+
+          <dl className="big-text">
+            <div>
+              <dt>Name:</dt>
+              <dd>{profile.name ?? profile.username}</dd>
+            </div>
+
             {profile.birthDate && (
-              <>
-                / Date of birth:{' '}
-                {new Date(`${profile.birthDate}T00:00:00`).toLocaleDateString()}
-              </>
+              <div>
+                <dt>Date of birth:</dt>
+                <dd>
+                  <time dateTime={profile.birthDate}>
+                    {new Date(
+                      `${profile.birthDate}T00:00:00`,
+                    ).toLocaleDateString()}
+                  </time>
+                </dd>
+              </div>
             )}
-            {profile.gender && <>/ Gender: {profile.gender}</>}
-          </article>
+
+            {profile.gender && (
+              <div>
+                <dt>Gender:</dt>
+                <dd>{profile.gender}</dd>
+              </div>
+            )}
+          </dl>
 
           <HorizontalHR />
-
           <ProfileContent html={customization?.descriptionHtml ?? ''} />
-        </header>
+        </section>
       )
 
     case 'gallery':
@@ -193,7 +218,7 @@ export default function ProfileWidget({
             <p className="text-sm opacity-60">No artwork published yet.</p>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-3">
+              <div className="grid grid-cols-2 pl-4 sm:grid-cols-3">
                 {galleryPosts.map((post) => {
                   const firstImage = post.images?.[0]
 
