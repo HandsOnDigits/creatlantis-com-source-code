@@ -5,6 +5,8 @@ import { z } from 'zod'
 import { getPublicObjectUrl } from '../storage/b2.client'
 import { db } from '../../src/prisma/db'
 
+import { publishLiveEvent } from '../live/live.service'
+
 import { createNotification } from '../notifications/notifications.service'
 
 const router = Router()
@@ -68,6 +70,18 @@ router.post('/notify-message', async (req, res) => {
     if (!sender || !recipient) {
       return res.status(404).json({ error: 'User not found' })
     }
+
+    publishLiveEvent(
+      'notes.message.created',
+      {
+        conversationId: parsed.data.conversationId,
+        senderUserId: sender.id,
+        recipientUserId: recipient.id,
+      },
+      {
+        userIds: [sender.id, recipient.id],
+      },
+    )
 
     const notification = await createNotification({
       recipientId: recipient.id,

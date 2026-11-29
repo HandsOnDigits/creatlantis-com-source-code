@@ -17,6 +17,7 @@ export type LiveEventType =
   | 'profile.updated'
   | 'media.updated'
   | 'category.updated'
+  | 'notes.message.created'
 
 export interface LiveEvent<T = unknown> {
   id: string

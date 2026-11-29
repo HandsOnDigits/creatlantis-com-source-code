@@ -7,6 +7,9 @@ import {
   type NotesConversationMembership,
   type NotesMessage,
 } from '../api'
+
+import { useLive } from '../LiveContext'
+
 import NavTabs, { type NavTab, ProfileIcon, HorizontalHR } from '../Utilites'
 
 // Icons
@@ -15,6 +18,7 @@ import benIcon from '../assets/images/icons/benIcon.webp'
 
 function Notes() {
   const { user } = useAuth()
+  const { subscribe } = useLive()
 
   const [searchParams] = useSearchParams()
   const requestedConversationId = searchParams.get('conversationId')
@@ -140,6 +144,50 @@ function Notes() {
       cancelled = true
     }
   }, [selectedConversationId])
+
+  useEffect(() => {
+    const unsubscribe = subscribe((event) => {
+      if (event.type !== 'notes.message.created') return
+
+      const data = event.data as { conversationId?: unknown }
+
+      if (typeof data.conversationId !== 'string') return
+
+      const conversationId = data.conversationId
+
+      async function refreshConversation() {
+        try {
+          // Refresh inbox previews and unread counts.
+          const conversationsResponse = await notesApi.listConversations()
+          setConversations(conversationsResponse.conversations)
+
+          // Refresh messages if this conversation is currently open.
+          if (conversationId === selectedConversationId) {
+            const messagesResponse = await notesApi.listMessages(conversationId)
+
+            setMessages(messagesResponse.messages)
+
+            // Keep the open conversation marked as read.
+            await notesApi.markRead(conversationId)
+
+            setConversations((current) =>
+              current.map((conversation) =>
+                conversation.conversationId === conversationId
+                  ? { ...conversation, unreadCount: 0 }
+                  : conversation,
+              ),
+            )
+          }
+        } catch (error) {
+          console.error('Failed to refresh Notes after live message:', error)
+        }
+      }
+
+      void refreshConversation()
+    })
+
+    return unsubscribe
+  }, [subscribe, selectedConversationId])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
