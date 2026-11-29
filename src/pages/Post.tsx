@@ -311,7 +311,7 @@ function Post() {
               to={`/posts/${post.id}/edit`}
               className="mt-3 inline-block underline transition-opacity hover:opacity-60"
             >
-              Edit post
+              <button className="edit">Edit post</button>
             </Link>
           )}
 

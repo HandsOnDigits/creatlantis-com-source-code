@@ -95,7 +95,7 @@ function EditPost() {
       })
 
       setStatus('Post updated successfully.')
-      navigate(`/posts/pending`)
+      navigate(`/posts/${post.id}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update post.')
     } finally {
