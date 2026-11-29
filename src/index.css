@@ -133,8 +133,8 @@ html.green-theme {
   @layer components {
     /* Basic styling for ALL buttons */
     button {
-      @apply h-12 w-24 rounded-sm transition-colors duration-150;
-      @apply cursor-pointer self-center;
+      @apply inline-flex h-12 w-24 items-center justify-center rounded-sm font-semibold transition-colors duration-150;
+      @apply cursor-pointer;
 
       /* Base styling for when a button is disabled */
       &:disabled {

@@ -152,30 +152,32 @@ export default function ProfileWidget({
     case 'header':
       return (
         <header className="mb-4">
-          <h1 className="big-text bg-background-blend font-bold">
-            {profile.name ?? profile.username}
-          </h1>
-
           <p className="mt-2 text-sm opacity-60">@{profile.username}</p>
-
-          {profile.birthDate && (
-            <p className="mt-2 text-sm opacity-60">
-              Date of birth:{' '}
-              {new Date(`${profile.birthDate}T00:00:00`).toLocaleDateString()}
-            </p>
-          )}
         </header>
       )
 
     case 'bio':
       return (
-        <section className="bg-background-blend mb-6 flex flex-col items-center">
-          <h2 className="mt-4 text-xl font-bold">About</h2>
+        <header className="bg-background-blend mb-6 flex flex-col items-center">
+          <h1 className="mt-4 text-xl font-bold">About</h1>
+
+          <HorizontalHR />
+
+          <article className="big-text">
+            Name: {profile.name ?? profile.username}{' '}
+            {profile.birthDate && (
+              <>
+                / Date of birth:{' '}
+                {new Date(`${profile.birthDate}T00:00:00`).toLocaleDateString()}
+              </>
+            )}
+            {profile.gender && <>/ Gender: {profile.gender}</>}
+          </article>
 
           <HorizontalHR />
 
           <ProfileContent html={customization?.descriptionHtml ?? ''} />
-        </section>
+        </header>
       )
 
     case 'gallery':
@@ -339,10 +341,8 @@ export default function ProfileWidget({
                 type="button"
                 onClick={() => setIsEditing((current) => !current)}
                 className={isEditing ? 'submit' : 'bg-background-blend'}
-                title={isEditing ? 'View mode' : 'Edit mode'}
-                aria-label={
-                  isEditing ? 'Switch to view mode' : 'Edit custom text'
-                }
+                title={isEditing ? 'Save Custom Text' : 'Edit Custom Text'}
+                aria-label={isEditing ? 'Save Custom Text' : 'Edit Custom Text'}
               >
                 {isEditing ? 'Done' : <img src={editIcon} />}
               </button>
@@ -375,10 +375,7 @@ export default function ProfileWidget({
               )}
             </div>
           ) : (
-            <>
-              <HorizontalHR />
-              <ProfileContent html={widget.config?.content ?? ''} />
-            </>
+            <ProfileContent html={widget.config?.content ?? ''} />
           )}
         </section>
       )

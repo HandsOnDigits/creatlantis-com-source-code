@@ -87,14 +87,10 @@ function ProfileTab({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-3">
-      <div className="min-w-0 lg:col-span-2">
-        {mainColumn?.widgets.map(renderWidget)}
-      </div>
+    <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-2">
+      <div>{mainColumn?.widgets.map(renderWidget)}</div>
 
-      <aside className="min-w-0">
-        {sidebarColumn?.widgets.map(renderWidget)}
-      </aside>
+      <aside>{sidebarColumn?.widgets.map(renderWidget)}</aside>
     </div>
   )
 }
