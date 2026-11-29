@@ -9,14 +9,26 @@ const router = Router()
 
 const moderationEventSchema = z.discriminatedUnion('type', [
   z.object({
-    type: z.enum(['post.approved', 'post.rejected']),
+    type: z.literal('post.approved'),
     postId: z.number().int().positive(),
     authorId: z.number().int().positive(),
   }),
   z.object({
-    type: z.enum(['avatar.approved', 'avatar.rejected']),
+    type: z.literal('post.rejected'),
+    postId: z.number().int().positive(),
+    authorId: z.number().int().positive(),
+    reason: z.string().trim().min(1),
+  }),
+  z.object({
+    type: z.literal('avatar.approved'),
     avatarId: z.string().uuid(),
     userId: z.number().int().positive(),
+  }),
+  z.object({
+    type: z.literal('avatar.rejected'),
+    avatarId: z.string().uuid(),
+    userId: z.number().int().positive(),
+    reason: z.string().trim().min(1),
   }),
 ])
 
@@ -80,7 +92,7 @@ router.post('/moderation', async (req, res) => {
         message:
           event.type === 'post.approved'
             ? 'Your post has been approved and is now published.'
-            : 'Your post has been rejected. You can review its status in your posts.',
+            : `Your post was rejected for the following reason: ${event.reason}`,
         data: {
           postId: event.postId,
         },
@@ -95,9 +107,35 @@ router.post('/moderation', async (req, res) => {
   ) {
     publishLiveEvent(
       event.type,
-      { avatarId: event.avatarId },
+      event.type === 'avatar.rejected'
+        ? { avatarId: event.avatarId, reason: event.reason }
+        : { avatarId: event.avatarId },
       { userIds: [event.userId] },
     )
+
+    try {
+      await createNotification({
+        recipientId: event.userId,
+        type:
+          event.type === 'avatar.approved'
+            ? 'AVATAR_APPROVED'
+            : 'AVATAR_REJECTED',
+        title:
+          event.type === 'avatar.approved'
+            ? 'Avatar approved'
+            : 'Avatar rejected',
+        message:
+          event.type === 'avatar.approved'
+            ? 'Your avatar has been approved and is now active.'
+            : `Your avatar was rejected for the following reason: ${event.reason}`,
+        data: {
+          avatarId: event.avatarId,
+        },
+      })
+    } catch (error) {
+      // A notification failure must not interrupt a completed moderation action.
+      console.error('Failed to create avatar moderation notification:', error)
+    }
   }
 
   return res.status(202).json({

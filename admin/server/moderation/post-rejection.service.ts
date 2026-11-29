@@ -70,6 +70,7 @@ export async function rejectPost(
     type: 'post.rejected',
     postId,
     authorId: post.authorId,
+    reason: rejectedPost.rejectionReason,
   })
 
   const postMedia = await mainDb.orm.public.PostMedia.where({

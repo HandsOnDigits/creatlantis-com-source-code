@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'a6725a09d7b7c4d2168a447e6f45eaf66c0cb533a55d79a51003296d3e566202'>;
+  StorageHashBase<'d5f0d7f314ddb392e2f8687c56f4d836df355724d626f0936bce6eae585f1504'>;
 export type ExecutionHash =
   ExecutionHashBase<'169af2f3640aaf4a7a62ca5cccfffb0540e696aeb843390453b7b037b014b818'>;
 export type ProfileHash =
@@ -293,6 +293,8 @@ type FieldTypeOverrides = {
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
             | 'POST_REJECTED'
+            | 'AVATAR_APPROVED'
+            | 'AVATAR_REJECTED'
             | 'PRIVATE_MESSAGE'
             | 'CHAT_ROOM_INVITATION'
             | 'CHAT_ROOM_MENTION'
@@ -304,6 +306,8 @@ type FieldTypeOverrides = {
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
             | 'POST_REJECTED'
+            | 'AVATAR_APPROVED'
+            | 'AVATAR_REJECTED'
             | 'PRIVATE_MESSAGE'
             | 'CHAT_ROOM_INVITATION'
             | 'CHAT_ROOM_MENTION'
@@ -319,6 +323,8 @@ type FieldTypeOverrides = {
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
             | 'POST_REJECTED'
+            | 'AVATAR_APPROVED'
+            | 'AVATAR_REJECTED'
             | 'PRIVATE_MESSAGE'
             | 'CHAT_ROOM_INVITATION'
             | 'CHAT_ROOM_MENTION'
@@ -330,6 +336,8 @@ type FieldTypeOverrides = {
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
             | 'POST_REJECTED'
+            | 'AVATAR_APPROVED'
+            | 'AVATAR_REJECTED'
             | 'PRIVATE_MESSAGE'
             | 'CHAT_ROOM_INVITATION'
             | 'CHAT_ROOM_MENTION'
@@ -391,6 +399,8 @@ type ColumnTypeOverrides = {
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
           | 'POST_REJECTED'
+          | 'AVATAR_APPROVED'
+          | 'AVATAR_REJECTED'
           | 'PRIVATE_MESSAGE'
           | 'CHAT_ROOM_INVITATION'
           | 'CHAT_ROOM_MENTION'
@@ -402,6 +412,8 @@ type ColumnTypeOverrides = {
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
           | 'POST_REJECTED'
+          | 'AVATAR_APPROVED'
+          | 'AVATAR_REJECTED'
           | 'PRIVATE_MESSAGE'
           | 'CHAT_ROOM_INVITATION'
           | 'CHAT_ROOM_MENTION'
@@ -417,6 +429,8 @@ type ColumnTypeOverrides = {
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
           | 'POST_REJECTED'
+          | 'AVATAR_APPROVED'
+          | 'AVATAR_REJECTED'
           | 'PRIVATE_MESSAGE'
           | 'CHAT_ROOM_INVITATION'
           | 'CHAT_ROOM_MENTION'
@@ -428,6 +442,8 @@ type ColumnTypeOverrides = {
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
           | 'POST_REJECTED'
+          | 'AVATAR_APPROVED'
+          | 'AVATAR_REJECTED'
           | 'PRIVATE_MESSAGE'
           | 'CHAT_ROOM_INVITATION'
           | 'CHAT_ROOM_MENTION'
@@ -2298,6 +2314,8 @@ type ContractBase = Omit<
                 'COMMENT_REPLY',
                 'POST_APPROVED',
                 'POST_REJECTED',
+                'AVATAR_APPROVED',
+                'AVATAR_REJECTED',
                 'PRIVATE_MESSAGE',
                 'CHAT_ROOM_INVITATION',
                 'CHAT_ROOM_MENTION',
@@ -3805,6 +3823,8 @@ type ContractBase = Omit<
               { readonly name: 'COMMENT_REPLY'; readonly value: 'COMMENT_REPLY' },
               { readonly name: 'POST_APPROVED'; readonly value: 'POST_APPROVED' },
               { readonly name: 'POST_REJECTED'; readonly value: 'POST_REJECTED' },
+              { readonly name: 'AVATAR_APPROVED'; readonly value: 'AVATAR_APPROVED' },
+              { readonly name: 'AVATAR_REJECTED'; readonly value: 'AVATAR_REJECTED' },
               { readonly name: 'PRIVATE_MESSAGE'; readonly value: 'PRIVATE_MESSAGE' },
               { readonly name: 'CHAT_ROOM_INVITATION'; readonly value: 'CHAT_ROOM_INVITATION' },
               { readonly name: 'CHAT_ROOM_MENTION'; readonly value: 'CHAT_ROOM_MENTION' },
@@ -3853,6 +3873,8 @@ type ContractBase = Omit<
             { readonly name: 'COMMENT_REPLY'; readonly value: 'COMMENT_REPLY' },
             { readonly name: 'POST_APPROVED'; readonly value: 'POST_APPROVED' },
             { readonly name: 'POST_REJECTED'; readonly value: 'POST_REJECTED' },
+            { readonly name: 'AVATAR_APPROVED'; readonly value: 'AVATAR_APPROVED' },
+            { readonly name: 'AVATAR_REJECTED'; readonly value: 'AVATAR_REJECTED' },
             { readonly name: 'PRIVATE_MESSAGE'; readonly value: 'PRIVATE_MESSAGE' },
             { readonly name: 'CHAT_ROOM_INVITATION'; readonly value: 'CHAT_ROOM_INVITATION' },
             { readonly name: 'CHAT_ROOM_MENTION'; readonly value: 'CHAT_ROOM_MENTION' },

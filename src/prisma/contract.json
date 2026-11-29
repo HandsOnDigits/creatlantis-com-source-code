@@ -168,6 +168,14 @@
                 "value": "POST_REJECTED"
               },
               {
+                "name": "AVATAR_APPROVED",
+                "value": "AVATAR_APPROVED"
+              },
+              {
+                "name": "AVATAR_REJECTED",
+                "value": "AVATAR_REJECTED"
+              },
+              {
                 "name": "PRIVATE_MESSAGE",
                 "value": "PRIVATE_MESSAGE"
               },
@@ -3104,8 +3112,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "Notification_type_check_2f38823e",
+                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "Notification_type_check_5451d273",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -3254,8 +3262,8 @@
             "NotificationPreference": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "NotificationPreference_type_check_2f38823e",
+                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "NotificationPreference_type_check_5451d273",
                   "prefix": "NotificationPreference_type_check"
                 }
               ],
@@ -4405,6 +4413,8 @@
                 "COMMENT_REPLY",
                 "POST_APPROVED",
                 "POST_REJECTED",
+                "AVATAR_APPROVED",
+                "AVATAR_REJECTED",
                 "PRIVATE_MESSAGE",
                 "CHAT_ROOM_INVITATION",
                 "CHAT_ROOM_MENTION",
@@ -4433,7 +4443,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a6725a09d7b7c4d2168a447e6f45eaf66c0cb533a55d79a51003296d3e566202"
+    "storageHash": "d5f0d7f314ddb392e2f8687c56f4d836df355724d626f0936bce6eae585f1504"
   },
   "execution": {
     "executionHash": "169af2f3640aaf4a7a62ca5cccfffb0540e696aeb843390453b7b037b014b818",

@@ -155,6 +155,12 @@ export async function approveAvatar(
     targetId: avatar.id,
   })
 
+  await sendModerationLiveEvent({
+    type: 'avatar.approved',
+    avatarId: approved.id,
+    userId: approved.userId,
+  })
+
   // The staging key was saved before the approval update cleared it.
   // Re-read the original key from the initial record.
   if (avatar.stagingObjectKey) {
@@ -224,6 +230,13 @@ export async function rejectAvatar(
     targetType: 'AVATAR',
     targetId: avatar.id,
     reason: normalizedReason,
+  })
+
+  await sendModerationLiveEvent({
+    type: 'avatar.rejected',
+    avatarId: avatar.id,
+    userId: avatar.userId,
+    reason: rejected.rejectionReason,
   })
 
   if (stagingKey) {

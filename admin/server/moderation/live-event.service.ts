@@ -1,13 +1,25 @@
 type ModerationLiveEvent =
   | {
-      type: 'post.approved' | 'post.rejected'
+      type: 'post.approved'
       postId: number
       authorId: number
     }
   | {
-      type: 'avatar.approved' | 'avatar.rejected'
+      type: 'post.rejected'
+      postId: number
+      authorId: number
+      reason: string
+    }
+  | {
+      type: 'avatar.approved'
       avatarId: string
       userId: number
+    }
+  | {
+      type: 'avatar.rejected'
+      avatarId: string
+      userId: number
+      reason: string
     }
 
 export async function sendModerationLiveEvent(
