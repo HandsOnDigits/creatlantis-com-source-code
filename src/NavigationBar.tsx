@@ -228,6 +228,13 @@ function NavigationBar({
               </>
             )}
 
+            {/* Inbox */}
+            <div className="hidden max-lg:block">
+              <HorizontalHR />
+
+              <Inbox unreadCount={unreadCount} status={status} />
+            </div>
+
             <HorizontalHR />
 
             <div>
