@@ -31,9 +31,6 @@
   --color-hr-line: var(--theme-hr-line);
   --color-drop-down: var(--theme-drop-down);
   --color-shadow-color: var(--theme-shadow-color);
-
-  /* --- Assets --- */
-  --star-rate-mask: url('../images/5-stars.webp');
 }
 
 /* ==========================================
@@ -95,7 +92,6 @@ html.green-theme {
 @layer components {
   :root {
     --font-scale: 0.7;
-    --star-rating: 0%;
   }
 
   html {
@@ -212,36 +208,6 @@ html.green-theme {
     dt {
       @apply font-semibold;
     }
-  }
-
-  /* Star rate */
-
-  #star-rateing {
-    --star-rating-hover: 0%;
-    @apply mask-(--star-rate-mask) mask-type-alpha mask-contain mask-center mask-no-repeat;
-    @apply w-[12.5vw] max-w-50;
-    @apply bg-[linear-gradient(to_right,var(--color-yellow-400)_var(--star-rating),var(--color-gray-400)_var(--star-rating))];
-    @apply hover:bg-[linear-gradient(to_right,var(--color-yellow-400)_var(--star-rating-hover),var(--color-gray-400)_var(--star-rating-hover))];
-  }
-
-  .rate-star-element {
-    @apply h-full grow;
-  }
-
-  #star-rateing:has(#rate-1-star:hover) {
-    --star-rating-hover: 20%;
-  }
-  #star-rateing:has(#rate-2-star:hover) {
-    --star-rating-hover: 40%;
-  }
-  #star-rateing:has(#rate-3-star:hover) {
-    --star-rating-hover: 60%;
-  }
-  #star-rateing:has(#rate-4-star:hover) {
-    --star-rating-hover: 80%;
-  }
-  #star-rateing:has(#rate-5-star:hover) {
-    --star-rating-hover: 100%;
   }
 
   .selected-index {
