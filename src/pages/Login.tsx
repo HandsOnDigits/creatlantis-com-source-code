@@ -42,7 +42,7 @@ function Login() {
 
   return (
     <main className="mt-12 flex justify-center">
-      <form onSubmit={handleSubmit} id="login" className="w-2/3">
+      <form onSubmit={handleSubmit} id="login">
         <h1 className="extra-big-text">Log in</h1>
 
         {registrationComplete && (
