@@ -13,11 +13,17 @@ export function Journal({ contentHtml }: { contentHtml: string }) {
 // --- Responsive B2 Image Component ---
 export function Image({
   variants,
+  originalUrl,
+  width,
+  height,
   alt,
   onClick,
   className = '',
 }: {
   variants: PostImageVariant[]
+  originalUrl?: string | null
+  width?: number | null
+  height?: number | null
   alt: string
   onClick?: () => void
   className?: string
@@ -31,8 +37,9 @@ export function Image({
     .sort((a, b) => a.width - b.width)
 
   const fallback = webp.at(-1) ?? avif.at(-1)
+  const src = fallback?.url ?? originalUrl
 
-  if (!fallback) return null
+  if (!src) return null
 
   const makeSrcSet = (items: PostImageVariant[]) =>
     items.map((item) => `${item.url} ${item.width}w`).join(', ')
@@ -56,10 +63,10 @@ export function Image({
       )}
 
       <img
-        src={fallback.url}
+        src={src}
         alt={alt}
-        width={fallback.width}
-        height={fallback.height}
+        width={fallback?.width ?? width ?? undefined}
+        height={fallback?.height ?? height ?? undefined}
         loading="lazy"
         decoding="async"
         onClick={onClick}

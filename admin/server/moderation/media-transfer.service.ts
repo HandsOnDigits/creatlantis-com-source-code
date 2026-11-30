@@ -53,10 +53,6 @@ export async function getMediaTransferRecord(mediaId: string) {
     )
     .all()
 
-  if (variants.length === 0) {
-    throw new Error('Media has no processed variants.')
-  }
-
   return { media, variants }
 }
 

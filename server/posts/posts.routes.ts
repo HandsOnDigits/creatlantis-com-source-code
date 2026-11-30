@@ -196,7 +196,7 @@ router.get('/', async (req, res) => {
             id: item.mediaId,
             status: 'READY',
           })
-            .select('id', 'width', 'height')
+            .select('id', 'width', 'height', 'publicOriginalKey')
             .first()
 
           if (!media) return null
@@ -212,6 +212,9 @@ router.get('/', async (req, res) => {
             id: media.id,
             width: media.width,
             height: media.height,
+            originalUrl: media.publicOriginalKey
+              ? getPublicObjectUrl(media.publicOriginalKey)
+              : null,
             variants: variants
               .filter((variant) => variant.publicObjectKey !== null)
               .map((variant) => ({
@@ -859,7 +862,7 @@ router.get('/:id', async (req, res) => {
         id: item.mediaId,
         status: 'READY',
       })
-        .select('id', 'width', 'height')
+        .select('id', 'width', 'height', 'publicOriginalKey')
         .first()
 
       if (!media) return null
@@ -875,6 +878,9 @@ router.get('/:id', async (req, res) => {
         id: media.id,
         width: media.width,
         height: media.height,
+        originalUrl: media.publicOriginalKey
+          ? getPublicObjectUrl(media.publicOriginalKey)
+          : null,
         variants: variants
           .filter((variant) => variant.publicObjectKey !== null)
           .map((variant) => ({
@@ -1038,7 +1044,7 @@ router.get('/user/:username', async (req, res) => {
             id: item.mediaId,
             status: 'READY',
           })
-            .select('id', 'width', 'height')
+            .select('id', 'width', 'height', 'publicOriginalKey')
             .first()
 
           if (!media) return null
@@ -1054,6 +1060,9 @@ router.get('/user/:username', async (req, res) => {
             id: media.id,
             width: media.width,
             height: media.height,
+            originalUrl: media.publicOriginalKey
+              ? getPublicObjectUrl(media.publicOriginalKey)
+              : null,
             variants: variants
               .filter((variant) => variant.publicObjectKey !== null)
               .map((variant) => ({

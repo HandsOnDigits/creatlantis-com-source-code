@@ -182,6 +182,9 @@ function PostSelectorOverlay({
                             <Image
                               key={media.id}
                               variants={media.variants}
+                              originalUrl={media.originalUrl}
+                              width={media.width}
+                              height={media.height}
                               alt={post.title}
                             />
                           ))}

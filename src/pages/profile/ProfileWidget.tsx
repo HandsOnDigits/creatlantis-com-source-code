@@ -69,9 +69,13 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
     <div className="flex flex-col items-center">
       <div className="h-200 max-w-200 min-w-125">
         <Link to={`/posts/${post.id}`}>
-          {firstImage?.variants?.length ? (
+          {firstImage &&
+          (firstImage.variants.length > 0 || firstImage.originalUrl) ? (
             <Image
               variants={firstImage.variants}
+              originalUrl={firstImage.originalUrl}
+              width={firstImage.width}
+              height={firstImage.height}
               alt={post.title}
               className="object-contain"
             />
@@ -222,7 +226,11 @@ export default function ProfileWidget({
                 {galleryPosts.map((post) => {
                   const firstImage = post.images?.[0]
 
-                  if (!firstImage || firstImage.variants.length === 0) {
+                  if (
+                    !firstImage ||
+                    (firstImage.variants.length === 0 &&
+                      !firstImage.originalUrl)
+                  ) {
                     return null
                   }
 
@@ -235,6 +243,9 @@ export default function ProfileWidget({
                     >
                       <Image
                         variants={firstImage.variants}
+                        originalUrl={firstImage.originalUrl}
+                        width={firstImage.width}
+                        height={firstImage.height}
                         alt={post.title}
                         className="transition-transform duration-300 group-hover:scale-105"
                       />

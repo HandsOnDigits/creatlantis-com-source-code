@@ -38,7 +38,10 @@ function ContentTab({ posts, loading, hasMore, onLoadMore }: ContentTabProps) {
             {imagePosts.map((post) => {
               const firstImage = post.images?.[0]
 
-              if (!firstImage || firstImage.variants.length === 0) {
+              if (
+                !firstImage ||
+                (firstImage.variants.length === 0 && !firstImage.originalUrl)
+              ) {
                 return null
               }
 
@@ -50,6 +53,9 @@ function ContentTab({ posts, loading, hasMore, onLoadMore }: ContentTabProps) {
                 >
                   <Image
                     variants={firstImage.variants}
+                    originalUrl={firstImage.originalUrl}
+                    width={firstImage.width}
+                    height={firstImage.height}
                     alt={post.title}
                     className="transition-transform duration-300 group-hover:scale-105"
                   />

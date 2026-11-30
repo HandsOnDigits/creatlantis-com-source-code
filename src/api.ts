@@ -463,6 +463,7 @@ export interface PostImage {
   id: string
   width: number | null
   height: number | null
+  originalUrl: string | null
   variants: PostImageVariant[]
 }
 

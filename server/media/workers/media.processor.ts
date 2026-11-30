@@ -45,6 +45,20 @@ export async function processMediaJob(job: MediaJob): Promise<void> {
   const width = swapsDimensions ? metadata.height : metadata.width
   const height = swapsDimensions ? metadata.width : metadata.height
 
+  // Keep original WebP files and images below the optimization threshold.
+  if (metadata.format === 'webp' || width < 800 || height < 800) {
+    await db.orm.public.Media.where({ id: job.id }).update({
+      width,
+      height,
+      status: 'READY',
+      processedAt: new Date().toISOString(),
+      processingError: null,
+      nextAttemptAt: null,
+    })
+
+    return
+  }
+
   const variantWidths: number[] = VARIANT_WIDTHS.filter(
     (targetWidth) => targetWidth <= width,
   )
