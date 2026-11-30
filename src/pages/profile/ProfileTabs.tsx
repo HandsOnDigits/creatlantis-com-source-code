@@ -1,8 +1,15 @@
-import NavTabs, { ProfileIcon } from '../../Utilites'
+import NavTabs, { type NavTab } from '../../components/NavTabs'
+
+import { ProfileIcon } from '../../Utilites'
 
 import { type PublicProfile } from '../../api'
 
 type ProfileTabType = 'profile' | 'content' | 'faves'
+
+//images
+import infoIcon from '../../assets/images/icons/infoIcon.webp'
+import contentIcon from '../../assets/images/icons/contentIcon.webp'
+import faveIcon from '../../assets/images/icons/faveIcon.webp'
 
 interface ProfileTabsProps {
   activeTab: ProfileTabType
@@ -17,17 +24,22 @@ function ProfileTabs({
   profileInfo,
   showFaves,
 }: ProfileTabsProps) {
+  const tabs: NavTab<ProfileTabType>[] = [
+    { id: 'profile', label: 'Profile', icon: infoIcon },
+    { id: 'content', label: 'Content', icon: contentIcon },
+  ]
+
+  if (showFaves) {
+    tabs.push({ id: 'faves', label: 'Faves', icon: faveIcon })
+  }
+
   return (
     <>
-      <NavTabs
+      <NavTabs<ProfileTabType>
         ariaLabel="Profile navigation"
         activeTab={activeTab}
         onChange={onChange}
-        tabs={[
-          { id: 'profile', label: 'Profile' },
-          { id: 'content', label: 'Content' },
-          ...(showFaves ? [{ id: 'faves', label: 'Faves' }] : []),
-        ]}
+        tabs={tabs}
       >
         <ProfileIcon
           name={profileInfo.name ?? profileInfo.username}

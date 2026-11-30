@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { useNotifications } from '../NotificationContext'
-import NavTabs, { type NavTab, HorizontalHR } from '../Utilites'
+
+import NavTabs, { type NavTab } from '../components/NavTabs'
+
+import { HorizontalHR } from '../Utilites'
 
 type NotificationFilter = 'ALL' | 'UNREAD' | 'READ'
 

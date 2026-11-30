@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import NavTabs from '../../Utilites'
+import NavTabs from '../../components/NavTabs'
 
 import ProfileSettings from './components/ProfileSettings'
 import AccountSettings from './components/AccountSettings'
