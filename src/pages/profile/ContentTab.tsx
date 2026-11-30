@@ -56,7 +56,7 @@ function ContentTab({
                 <Link
                   key={post.id}
                   to={`/posts/${post.id}`}
-                  className="group block overflow-hidden rounded border border-current/10"
+                  className="group flex flex-col justify-center overflow-hidden rounded border border-current/10"
                 >
                   <Image
                     variants={firstImage.variants}
@@ -88,7 +88,7 @@ function ContentTab({
             No journal entries published yet.
           </p>
         ) : (
-          <div className="flex flex-col gap-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {journalPosts.map((post) => (
               <article
                 key={post.id}
