@@ -9,6 +9,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 
 import { HorizontalHR, ProfileIcon } from '../Utilites'
+import StarStatistics from '../components/StarStatistics'
 
 import {
   postsApi,
@@ -23,7 +24,6 @@ const MIN_ZOOM = 1
 const MAX_ZOOM = 8
 
 // Images
-import fiveStarsIcon from '../assets/images/5-stars.webp'
 import faveIcon from '../assets/images/icons/faveIcon.webp'
 import viewIcon from '../assets/images/icons/viewIcon.webp'
 
@@ -62,7 +62,6 @@ function Post() {
   const [feedbackError, setFeedbackError] = useState<string | null>(null)
   const [ratingSaving, setRatingSaving] = useState(false)
   const [favoriteSaving, setFavoriteSaving] = useState(false)
-  const [hoverRating, setHoverRating] = useState<number | null>(null)
 
   // Image viewer state
   const [selectedImage, setSelectedImage] = useState<{
@@ -518,76 +517,25 @@ function Post() {
                 {/* Rating */}
                 <div className="flex flex-col items-center gap-2">
                   {user ? (
-                    <div
-                      className="bg-background-blend relative h-12 w-60"
-                      onMouseLeave={() => setHoverRating(null)}
-                    >
-                      {/* Base stars */}
-                      <img
-                        src={fiveStarsIcon}
-                        className="feedback-icon absolute inset-0 h-full w-full object-contain"
-                      />
-
-                      {/* Rating overlay */}
-                      {(() => {
-                        const displayedRating =
-                          hoverRating ??
-                          feedback.userRating ??
-                          feedback.averageRating ??
-                          0
-
-                        return (
-                          <div
-                            className="absolute inset-y-0 left-0 overflow-hidden"
-                            style={{ width: `${(displayedRating / 5) * 100}%` }}
-                          >
-                            <img
-                              src={fiveStarsIcon}
-                              className="feedback-icon h-12 w-60 max-w-none object-contain"
-                              style={{
-                                filter:
-                                  'brightness(0) saturate(100%) invert(75%) sepia(75%) saturate(600%) hue-rotate(0deg)',
-                              }}
-                            />
-                          </div>
-                        )
-                      })()}
-
-                      {/* Clickable stars */}
-                      <div className="absolute inset-0 flex">
-                        {[1, 2, 3, 4, 5].map((value) => (
-                          <button
-                            key={value}
-                            type="button"
-                            onMouseEnter={() => setHoverRating(value)}
-                            onFocus={() => setHoverRating(value)}
-                            onBlur={() => setHoverRating(null)}
-                            onClick={() => handleRate(value)}
-                            disabled={ratingSaving}
-                            aria-label={`Rate ${value} out of 5 stars`}
-                            aria-pressed={feedback.userRating === value}
-                            className="h-full flex-1 disabled:cursor-not-allowed"
-                          />
-                        ))}
-                      </div>
-                    </div>
+                    <StarStatistics
+                      averageRating={feedback.averageRating}
+                      ratingCount={feedback.ratingCount}
+                      userRating={feedback.userRating}
+                      interactive
+                      disabled={ratingSaving}
+                      onRate={handleRate}
+                    />
                   ) : (
-                    <span className="text-sm opacity-60">
-                      Log in to rate this post.
-                    </span>
+                    <>
+                      <StarStatistics
+                        averageRating={feedback.averageRating}
+                        ratingCount={feedback.ratingCount}
+                      />
+                      <span className="text-sm opacity-60">
+                        Log in to rate this post.
+                      </span>
+                    </>
                   )}
-
-                  {/* Star statics */}
-                  <span>
-                    <var>
-                      {feedback.averageRating === null
-                        ? '—'
-                        : feedback.averageRating.toFixed(1)}{' '}
-                      / 5
-                    </var>{' '}
-                    of <var>{feedback.ratingCount}</var>{' '}
-                    {feedback.ratingCount === 1 ? 'rating' : 'ratings'}
-                  </span>
 
                   {user && feedback.userRating !== null && (
                     <button
@@ -601,7 +549,7 @@ function Post() {
                   )}
 
                   {ratingSaving && (
-                    <span className="edit ml-4 text-sm">Saving...</span>
+                    <span className="edit text-sm">Saving...</span>
                   )}
                 </div>
 
