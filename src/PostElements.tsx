@@ -45,7 +45,7 @@ export function Image({
     items.map((item) => `${item.url} ${item.width}w`).join(', ')
 
   return (
-    <picture className="post block max-w-full overflow-hidden">
+    <picture className="image post block max-w-full overflow-hidden">
       {avif.length > 0 && (
         <source
           type="image/avif"
@@ -82,7 +82,7 @@ export function Image({
               }
             : undefined
         }
-        className={`max-h-[75vh] w-full ${
+        className={`max-h-[75vh] w-full object-contain ${
           onClick ? 'cursor-zoom-in' : ''
         } ${className}`}
       />

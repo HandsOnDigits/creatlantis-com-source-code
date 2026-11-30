@@ -37,8 +37,6 @@ const availableWidgets: {
   label: string
 }[] = [
   { type: 'bio', label: 'BIO' },
-  { type: 'gallery', label: 'Gallery' },
-  { type: 'journal', label: 'Journal' },
   { type: 'statistics', label: 'Statistics' },
   { type: 'featured', label: 'Spotlight' },
   { type: 'customText', label: 'Custom text' },

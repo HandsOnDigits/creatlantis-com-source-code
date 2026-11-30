@@ -138,16 +138,8 @@ export default function ProfileWidget({
   widget,
   profile,
   customization,
-  galleryPosts,
-  galleryLoading,
-  galleryHasMore,
-  onLoadMoreGallery,
   spotlightPosts,
   onEditSpotlight,
-  journalPosts,
-  journalLoading,
-  journalHasMore,
-  onLoadMoreJournal,
   favoritePosts,
   favoritesLoading,
   canEditWidgets,
@@ -214,131 +206,6 @@ export default function ProfileWidget({
         </section>
       )
 
-    case 'gallery':
-      return (
-        <section className="bg-background-blend mb-6">
-          <h2 className="mb-4 p-4 pb-0 text-xl font-bold">Gallery</h2>
-
-          <HorizontalHR />
-
-          {galleryLoading && galleryPosts.length === 0 ? (
-            <p className="text-sm opacity-60">Loading gallery...</p>
-          ) : galleryPosts.length === 0 ? (
-            <p className="text-sm opacity-60">No artwork published yet.</p>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 pl-4 sm:grid-cols-3">
-                {galleryPosts.map((post) => {
-                  const firstImage = post.images?.[0]
-
-                  if (
-                    !firstImage ||
-                    (firstImage.variants.length === 0 &&
-                      !firstImage.originalUrl)
-                  ) {
-                    return null
-                  }
-
-                  return (
-                    <Link
-                      key={post.id}
-                      to={`/posts/${post.id}`}
-                      className="group block overflow-hidden rounded border border-current/10"
-                      title={post.title}
-                    >
-                      <Image
-                        variants={firstImage.variants}
-                        originalUrl={firstImage.originalUrl}
-                        width={firstImage.width}
-                        height={firstImage.height}
-                        alt={post.title}
-                        className="transition-transform duration-300 group-hover:scale-105"
-                      />
-
-                      <div className="truncate p-2 text-sm">{post.title}</div>
-                    </Link>
-                  )
-                })}
-              </div>
-
-              {galleryHasMore && (
-                <button
-                  type="button"
-                  onClick={onLoadMoreGallery}
-                  disabled={galleryLoading}
-                  className="mt-4 rounded border border-current/20 px-4 py-2 text-sm transition-opacity hover:opacity-60 disabled:opacity-40"
-                >
-                  {galleryLoading ? 'Loading...' : 'Load more'}
-                </button>
-              )}
-            </>
-          )}
-        </section>
-      )
-
-    case 'journal':
-      return (
-        <section className="bg-background-blend mb-6">
-          <h2 className="mb-4 p-4 pb-0 text-xl font-bold">Journal</h2>
-
-          <HorizontalHR />
-
-          {journalLoading && journalPosts.length === 0 ? (
-            <p className="text-sm opacity-60">Loading journal...</p>
-          ) : journalPosts.length === 0 ? (
-            <p className="text-sm opacity-60">
-              No journal entries published yet.
-            </p>
-          ) : (
-            <>
-              <div className="flex flex-col gap-6">
-                {journalPosts.map((post) => (
-                  <article
-                    key={post.id}
-                    className="rounded border border-current/10 p-4"
-                  >
-                    <header className="mb-3">
-                      <Link
-                        to={`/posts/${post.id}`}
-                        className="text-lg font-bold transition-opacity hover:opacity-60"
-                      >
-                        {post.title}
-                      </Link>
-
-                      <p className="mt-1 text-xs opacity-50">
-                        {new Date(post.createdAt).toLocaleDateString()}
-                      </p>
-                    </header>
-
-                    {post.content && (
-                      <Journal contentHtml={post.contentHtml ?? ''} />
-                    )}
-
-                    <Link
-                      to={`/posts/${post.id}`}
-                      className="mt-3 inline-block text-sm underline transition-opacity hover:opacity-60"
-                    >
-                      Read journal
-                    </Link>
-                  </article>
-                ))}
-              </div>
-
-              {journalHasMore && (
-                <button
-                  type="button"
-                  onClick={onLoadMoreJournal}
-                  disabled={journalLoading}
-                  className="mt-4 rounded border border-current/20 px-4 py-2 text-sm transition-opacity hover:opacity-60 disabled:opacity-40"
-                >
-                  {journalLoading ? 'Loading...' : 'Load more'}
-                </button>
-              )}
-            </>
-          )}
-        </section>
-      )
-
     case 'favorites':
       if (!profile.favoritesArePublic && !canEditWidgets) {
         return null
@@ -355,7 +222,7 @@ export default function ProfileWidget({
           ) : favoritePosts.length === 0 ? (
             <p className="text-sm opacity-60">No favorite posts yet.</p>
           ) : (
-            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
+            <div className="content-view">
               {favoritePosts.map((post) => {
                 const firstImage = post.images?.[0]
 
@@ -374,7 +241,6 @@ export default function ProfileWidget({
                         width={firstImage.width}
                         height={firstImage.height}
                         alt={post.title}
-                        className="max-h-64 object-contain"
                       />
                     ) : post.type === 'JOURNAL' && post.content ? (
                       <div className="max-h-48 overflow-hidden p-3">

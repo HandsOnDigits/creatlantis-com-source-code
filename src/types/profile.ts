@@ -1,7 +1,5 @@
 export const PROFILE_WIDGET_TYPES = [
   'bio',
-  'gallery',
-  'journal',
   'statistics',
   'featured',
   'customText',

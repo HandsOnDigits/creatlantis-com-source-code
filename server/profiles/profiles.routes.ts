@@ -83,14 +83,14 @@ const DEFAULT_PROFILE_LAYOUT: z.infer<typeof profileLayoutSchema> = {
       id: 'main',
       widgets: [
         { id: 'bio', type: 'bio' },
-        { id: 'gallery', type: 'gallery' },
+        { id: 'spotlight', type: 'featured' },
       ],
     },
     {
       id: 'sidebar',
       widgets: [
         { id: 'statistics', type: 'statistics' },
-        { id: 'journal', type: 'journal' },
+        { id: 'links', type: 'links' },
       ],
     },
   ],

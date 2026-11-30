@@ -33,7 +33,7 @@ function ContentTab({
   return (
     <div className="flex flex-col gap-12 p-6">
       {/* Images */}
-      <section className="bg-background-blend">
+      <section className="bg-background-blend overflow-x-scroll overflow-y-hidden">
         <h2 className="mb-4 text-2xl font-bold">Images</h2>
 
         <HorizontalHR />
@@ -78,7 +78,7 @@ function ContentTab({
       </section>
 
       {/* Journals */}
-      <section className="bg-background-blend">
+      <section className="bg-background-blend overflow-x-scroll overflow-y-hidden">
         <h2 className="mb-4 text-2xl font-bold">Journals</h2>
 
         <HorizontalHR />
