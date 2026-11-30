@@ -207,6 +207,10 @@ html.green-theme {
 
     & .submit-input {
       @apply flex items-center justify-between gap-4 max-sm:mx-12 lg:mx-50 landscape:mx-100;
+
+      input {
+        @apply px-2;
+      }
     }
   }
 
