@@ -335,6 +335,7 @@ export interface PublicProfile {
   id: number
   identityId: string
   username: string
+  favoritesArePublic: boolean
   name?: string
   birthDate?: string
   gender?: string
@@ -380,6 +381,12 @@ export const profilesApi = {
     return api.get<ApiResponse<PublicProfile>>(
       `/api/profiles/username/${encodeURIComponent(username)}`,
       { authenticated: false },
+    )
+  },
+
+  getFavoritesByUsername(username: string) {
+    return api.get<ApiResponse<Post[]>>(
+      `/api/profiles/username/${encodeURIComponent(username)}/favorites`,
     )
   },
 

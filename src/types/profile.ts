@@ -7,6 +7,7 @@ export const PROFILE_WIDGET_TYPES = [
   'customText',
   'links',
   'friends',
+  'favorites',
 ] as const
 
 export type ProfileWidgetType = (typeof PROFILE_WIDGET_TYPES)[number]

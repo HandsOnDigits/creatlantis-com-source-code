@@ -44,6 +44,7 @@ const availableWidgets: {
   { type: 'customText', label: 'Custom text' },
   { type: 'links', label: 'Links' },
   { type: 'friends', label: 'Friends' },
+  { type: 'favorites', label: 'Favorites' },
 ]
 
 function getWidgetLabel(type: ProfileWidget['type']) {

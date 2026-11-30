@@ -2,15 +2,21 @@ import NavTabs, { ProfileIcon } from '../../Utilites'
 
 import { type PublicProfile } from '../../api'
 
-type ProfileTabType = 'profile' | 'content'
+type ProfileTabType = 'profile' | 'content' | 'faves'
 
 interface ProfileTabsProps {
   activeTab: ProfileTabType
   onChange: (tab: ProfileTabType) => void
   profileInfo: PublicProfile
+  showFaves: boolean
 }
 
-function ProfileTabs({ activeTab, onChange, profileInfo }: ProfileTabsProps) {
+function ProfileTabs({
+  activeTab,
+  onChange,
+  profileInfo,
+  showFaves,
+}: ProfileTabsProps) {
   return (
     <>
       <NavTabs
@@ -20,6 +26,7 @@ function ProfileTabs({ activeTab, onChange, profileInfo }: ProfileTabsProps) {
         tabs={[
           { id: 'profile', label: 'Profile' },
           { id: 'content', label: 'Content' },
+          ...(showFaves ? [{ id: 'faves', label: 'Faves' }] : []),
         ]}
       >
         <ProfileIcon

@@ -14,6 +14,7 @@ import usersRoutes from './users/users.routes'
 import profilesRoutes from './profiles/profiles.routes'
 import mediaRoutes from './media/media.routes'
 import postsRoutes from './posts/posts.routes'
+import postFeedbackRoutes from './posts/post-feedback.routes'
 import categoriesRoutes from './categories/categories.routes'
 import reportsRoutes from './reports/reports.routes'
 import liveRoutes from './live/live.routes'
@@ -68,6 +69,7 @@ app.use('/api/users', usersRoutes)
 app.use('/api/profiles', profilesRoutes)
 app.use('/api/media', mediaRoutes)
 app.use('/api/avatars', avatarRoutes)
+app.use('/api/posts', postFeedbackRoutes)
 app.use('/api/posts', postsRoutes)
 app.use('/api/categories', categoriesRoutes)
 app.use('/api/reports', reportsRoutes)

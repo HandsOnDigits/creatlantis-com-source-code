@@ -81,6 +81,13 @@ model User {
   posts    Post[]
   sessions Session[]
 
+  // Post feedback
+  favoritesArePublic Boolean @default(false)
+
+  postRatings   PostRating[]
+  postFavorites PostFavorite[]
+  postViews     PostView[]
+
   createdAt TimestamptzString @default(now())
   updatedAt temporal.UpdatedAtString
 
@@ -246,6 +253,11 @@ model Post {
 
   categories CategoryPost[]
   tags       PostTag[]
+
+  // Post feedback
+  ratings   PostRating[]
+  favorites PostFavorite[]
+  views     PostView[]
 }
 
 model PostMedia {
@@ -350,6 +362,55 @@ model PostTag {
   @@index([tagId, postId])
 }
 
+model PostRating {
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId Int
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+
+  rating Int
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.UpdatedAtString
+
+  @@id([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model PostFavorite {
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId Int
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+
+  createdAt TimestamptzString @default(now())
+
+  @@id([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model PostView {
+  id String @id @onCreate(uuid())
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId Int
+
+  // Present for authenticated viewers; null for anonymous viewers.
+  user   User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int?
+
+  // "user:<id>" or "browser:<sha256 hash>".
+  // Never store the raw anonymous browser cookie identifier.
+  viewerKey String
+
+  createdAt TimestamptzString @default(now())
+
+  @@unique([postId, viewerKey])
+  @@index([postId, createdAt])
+}
+
 model Notification {
   id String @id @onCreate(uuid())
 
@@ -397,3 +458,4 @@ model InviteKey {
 
   @@index([expiresAt])
 }
+

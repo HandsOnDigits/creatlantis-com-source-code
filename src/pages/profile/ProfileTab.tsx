@@ -25,6 +25,9 @@ interface ProfileTabProps {
   journalHasMore: boolean
   onLoadMoreJournal: () => void
 
+  favoritePosts: Post[]
+  favoritesLoading: boolean
+
   canEditWidgets: boolean
   onUpdateWidgetConfig: (
     widgetId: string,
@@ -47,6 +50,8 @@ function ProfileTab({
   journalLoading,
   journalHasMore,
   onLoadMoreJournal,
+  favoritePosts,
+  favoritesLoading,
   spotlightPosts,
   onEditSpotlight,
   canEditWidgets,
@@ -76,6 +81,8 @@ function ProfileTab({
         journalLoading={journalLoading}
         journalHasMore={journalHasMore}
         onLoadMoreJournal={onLoadMoreJournal}
+        favoritePosts={favoritePosts}
+        favoritesLoading={favoritesLoading}
         canEditWidgets={canEditWidgets}
         onUpdateWidgetConfig={onUpdateWidgetConfig}
         savingWidgetConfig={savingWidgetConfig}

@@ -31,6 +31,10 @@ const userDirectoryQuerySchema = z.object({
   search: z.string().trim().min(1).max(50).optional(),
 })
 
+const favoritesVisibilitySchema = z.object({
+  favoritesArePublic: z.boolean(),
+})
+
 function isValidDateOnly(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false
@@ -324,6 +328,41 @@ router.patch('/:id', requireAuth, async (req, res) => {
       gender: user.gender,
       genderIsPublic: user.genderIsPublic,
       createdAt: user.createdAt,
+    },
+  })
+})
+
+// Update favorite visibility.
+router.patch('/:id/favorites-visibility', requireAuth, async (req, res) => {
+  const id = parseUserId(req.params.id)
+
+  if (id === null) {
+    return res.status(400).json({ error: 'Invalid user ID' })
+  }
+
+  if (id !== req.auth!.userId) {
+    return res.status(404).json({ error: 'User not found' })
+  }
+
+  const parsed = favoritesVisibilitySchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Invalid favorites visibility setting',
+    })
+  }
+
+  const user = await db.orm.public.User.where({ id }).update({
+    favoritesArePublic: parsed.data.favoritesArePublic,
+  })
+
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' })
+  }
+
+  return res.json({
+    data: {
+      favoritesArePublic: user.favoritesArePublic,
     },
   })
 })

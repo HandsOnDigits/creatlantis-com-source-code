@@ -28,6 +28,7 @@ import {
 function Profile() {
   const { username } = useParams<{ username: string }>()
   const { user } = useAuth()
+
   const [isNoteComposerOpen, setIsNoteComposerOpen] = useState(false)
   const [noteContent, setNoteContent] = useState('')
   const [noteSending, setNoteSending] = useState(false)
@@ -46,10 +47,24 @@ function Profile() {
 
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const activeTab =
-    searchParams.get('tab') === 'content' ? 'content' : 'profile'
+  const [favoritePosts, setFavoritePosts] = useState<Post[]>([])
+  const [favoritesLoading, setFavoritesLoading] = useState(false)
 
-  function changeTab(tab: 'profile' | 'content') {
+  const isOwnProfile = user?.identityId === profile?.identityId
+
+  const showFaves =
+    profile !== null && (profile.favoritesArePublic || isOwnProfile)
+
+  const requestedTab = searchParams.get('tab')
+
+  const activeTab: 'profile' | 'content' | 'faves' =
+    requestedTab === 'content'
+      ? 'content'
+      : requestedTab === 'faves' && showFaves
+        ? 'faves'
+        : 'profile'
+
+  function changeTab(tab: 'profile' | 'content' | 'faves') {
     const nextParams = new URLSearchParams(searchParams)
 
     if (tab === 'profile') {
@@ -338,6 +353,53 @@ function Profile() {
     }
   }, [username])
 
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadFavorites() {
+      setFavoritePosts([])
+
+      if (
+        !username ||
+        !profile ||
+        (!profile.favoritesArePublic && !isOwnProfile)
+      ) {
+        setFavoritesLoading(false)
+        return
+      }
+
+      try {
+        setFavoritesLoading(true)
+
+        const response = await profilesApi.getFavoritesByUsername(username)
+
+        if (!cancelled) {
+          setFavoritePosts(response.data)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Failed to load profile favorites:', err)
+          setFavoritePosts([])
+        }
+      } finally {
+        if (!cancelled) {
+          setFavoritesLoading(false)
+        }
+      }
+    }
+
+    void loadFavorites()
+
+    return () => {
+      cancelled = true
+    }
+  }, [
+    username,
+    profile?.favoritesArePublic,
+    profile?.identityId,
+    user?.identityId,
+  ])
+
   if (loading) {
     return <div className="p-8">Loading profile...</div>
   }
@@ -505,6 +567,7 @@ function Profile() {
         activeTab={activeTab}
         onChange={changeTab}
         profileInfo={profile}
+        showFaves={showFaves}
       />
 
       <SpotlightEditor
@@ -542,6 +605,8 @@ function Profile() {
           onLoadMoreJournal={loadMoreJournal}
           spotlightPosts={spotlightPosts}
           onEditSpotlight={openSpotlightEditor}
+          favoritePosts={favoritePosts}
+          favoritesLoading={favoritesLoading}
         />
       )}
 
@@ -552,6 +617,17 @@ function Profile() {
           loading={contentLoading}
           hasMore={contentHasMore}
           onLoadMore={loadMoreContent}
+        />
+      )}
+
+      {/* Faves tab */}
+      {activeTab === 'faves' && showFaves && (
+        <ContentTab
+          posts={favoritePosts}
+          loading={favoritesLoading}
+          hasMore={false}
+          onLoadMore={() => {}}
+          emptyMessage="No favorite posts yet."
         />
       )}
     </main>

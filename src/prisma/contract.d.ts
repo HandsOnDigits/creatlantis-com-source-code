@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d5f0d7f314ddb392e2f8687c56f4d836df355724d626f0936bce6eae585f1504'>;
+  StorageHashBase<'2475cefb4533072e1af474ebd6c7d406052757b691784b033e4e883b56bddbe0'>;
 export type ExecutionHash =
-  ExecutionHashBase<'169af2f3640aaf4a7a62ca5cccfffb0540e696aeb843390453b7b037b014b818'>;
+  ExecutionHashBase<'927f253620e2f1a9ea1e477d91cf80bb586fa8ab25a110a04160f262696e745f'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -596,9 +596,21 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Post']['updatedAt'];
     author: public_User;
     categories: public_CategoryPost[];
+    favorites: public_PostFavorite[];
     media: public_PostMedia[];
+    ratings: public_PostRating[];
     tags: public_PostTag[];
-    readonly [RelationKeys]?: 'author' | 'categories' | 'media' | 'tags';
+    views: public_PostView[];
+    readonly [RelationKeys]?:
+      'author' | 'categories' | 'favorites' | 'media' | 'ratings' | 'tags' | 'views';
+  };
+  export type public_PostFavorite = {
+    createdAt: FieldOutputTypes['public']['PostFavorite']['createdAt'];
+    postId: FieldOutputTypes['public']['PostFavorite']['postId'];
+    userId: FieldOutputTypes['public']['PostFavorite']['userId'];
+    post: public_Post;
+    user: public_User;
+    readonly [RelationKeys]?: 'post' | 'user';
   };
   export type public_PostMedia = {
     mediaId: FieldOutputTypes['public']['PostMedia']['mediaId'];
@@ -608,6 +620,16 @@ export namespace Models {
     post: public_Post;
     readonly [RelationKeys]?: 'media' | 'post';
   };
+  export type public_PostRating = {
+    createdAt: FieldOutputTypes['public']['PostRating']['createdAt'];
+    postId: FieldOutputTypes['public']['PostRating']['postId'];
+    rating: FieldOutputTypes['public']['PostRating']['rating'];
+    updatedAt: FieldOutputTypes['public']['PostRating']['updatedAt'];
+    userId: FieldOutputTypes['public']['PostRating']['userId'];
+    post: public_Post;
+    user: public_User;
+    readonly [RelationKeys]?: 'post' | 'user';
+  };
   export type public_PostTag = {
     createdAt: FieldOutputTypes['public']['PostTag']['createdAt'];
     postId: FieldOutputTypes['public']['PostTag']['postId'];
@@ -615,6 +637,16 @@ export namespace Models {
     post: public_Post;
     tag: public_Tag;
     readonly [RelationKeys]?: 'post' | 'tag';
+  };
+  export type public_PostView = {
+    createdAt: FieldOutputTypes['public']['PostView']['createdAt'];
+    id: FieldOutputTypes['public']['PostView']['id'];
+    postId: FieldOutputTypes['public']['PostView']['postId'];
+    userId: FieldOutputTypes['public']['PostView']['userId'];
+    viewerKey: FieldOutputTypes['public']['PostView']['viewerKey'];
+    post: public_Post;
+    user: public_User | null;
+    readonly [RelationKeys]?: 'post' | 'user';
   };
   export type public_ProfileCustomization = {
     createdAt: FieldOutputTypes['public']['ProfileCustomization']['createdAt'];
@@ -670,6 +702,7 @@ export namespace Models {
     birthDateIsPublic: FieldOutputTypes['public']['User']['birthDateIsPublic'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
+    favoritesArePublic: FieldOutputTypes['public']['User']['favoritesArePublic'];
     gender: FieldOutputTypes['public']['User']['gender'];
     genderIsPublic: FieldOutputTypes['public']['User']['genderIsPublic'];
     id: FieldOutputTypes['public']['User']['id'];
@@ -686,6 +719,9 @@ export namespace Models {
     notificationPreferences: public_NotificationPreference[];
     notificationsActed: public_Notification[];
     notificationsReceived: public_Notification[];
+    postFavorites: public_PostFavorite[];
+    postRatings: public_PostRating[];
+    postViews: public_PostView[];
     posts: public_Post[];
     profileCustomization: public_ProfileCustomization | null;
     profileLayout: public_ProfileLayout | null;
@@ -698,6 +734,9 @@ export namespace Models {
       | 'notificationPreferences'
       | 'notificationsActed'
       | 'notificationsReceived'
+      | 'postFavorites'
+      | 'postRatings'
+      | 'postViews'
       | 'posts'
       | 'profileCustomization'
       | 'profileLayout'
@@ -739,8 +778,11 @@ export declare const models: {
     Notification: Models.public_Notification;
     NotificationPreference: Models.public_NotificationPreference;
     Post: Models.public_Post;
+    PostFavorite: Models.public_PostFavorite;
     PostMedia: Models.public_PostMedia;
+    PostRating: Models.public_PostRating;
     PostTag: Models.public_PostTag;
+    PostView: Models.public_PostView;
     ProfileCustomization: Models.public_ProfileCustomization;
     ProfileLayout: Models.public_ProfileLayout;
     Session: Models.public_Session;
@@ -1565,6 +1607,77 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly PostFavorite: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly postId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['postId', 'userId'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'PostFavorite_postId_idx_a7a72715';
+                  readonly prefix: 'PostFavorite_postId_idx';
+                  readonly columns: readonly ['postId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PostFavorite_userId_createdAt_idx_f726f04a';
+                  readonly prefix: 'PostFavorite_userId_createdAt_idx';
+                  readonly columns: readonly ['userId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PostFavorite_userId_idx_a489d58a';
+                  readonly prefix: 'PostFavorite_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PostFavorite';
+                    readonly columns: readonly ['postId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Post';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PostFavorite';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly PostMedia: {
               columns: {
                 readonly mediaId: {
@@ -1622,6 +1735,89 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Media';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly PostRating: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly postId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly rating: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['postId', 'userId'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'PostRating_postId_idx_a7a72715';
+                  readonly prefix: 'PostRating_postId_idx';
+                  readonly columns: readonly ['postId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PostRating_userId_createdAt_idx_f726f04a';
+                  readonly prefix: 'PostRating_userId_createdAt_idx';
+                  readonly columns: readonly ['userId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PostRating_userId_idx_a489d58a';
+                  readonly prefix: 'PostRating_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PostRating';
+                    readonly columns: readonly ['postId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Post';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PostRating';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1693,6 +1889,89 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Tag';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly PostView: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly postId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly viewerKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['postId', 'viewerKey'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'PostView_postId_createdAt_idx_b244c517';
+                  readonly prefix: 'PostView_postId_createdAt_idx';
+                  readonly columns: readonly ['postId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PostView_postId_idx_a7a72715';
+                  readonly prefix: 'PostView_postId_idx';
+                  readonly columns: readonly ['postId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PostView_userId_idx_a489d58a';
+                  readonly prefix: 'PostView_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PostView';
+                    readonly columns: readonly ['postId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Post';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PostView';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -2049,6 +2328,16 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly favoritesArePublic: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly gender: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2365,8 +2654,17 @@ type ContractBase = Omit<
       readonly model: 'NotificationPreference';
     };
     readonly Post: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+    readonly PostFavorite: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PostFavorite';
+    };
     readonly PostMedia: { readonly namespace: 'public' & NamespaceId; readonly model: 'PostMedia' };
+    readonly PostRating: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PostRating';
+    };
     readonly PostTag: { readonly namespace: 'public' & NamespaceId; readonly model: 'PostTag' };
+    readonly PostView: { readonly namespace: 'public' & NamespaceId; readonly model: 'PostView' };
     readonly ProfileCustomization: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ProfileCustomization';
@@ -3037,6 +3335,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['postId'];
                 };
               };
+              readonly favorites: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PostFavorite';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['postId'];
+                };
+              };
               readonly media: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3048,10 +3357,32 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['postId'];
                 };
               };
+              readonly ratings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PostRating';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['postId'];
+                };
+              };
               readonly tags: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'PostTag';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['postId'];
+                };
+              };
+              readonly views: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PostView';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -3075,6 +3406,54 @@ type ContractBase = Omit<
                 readonly title: { readonly column: 'title' };
                 readonly type: { readonly column: 'type' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly PostFavorite: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly postId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly post: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['postId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PostFavorite';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly postId: { readonly column: 'postId' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -3126,6 +3505,67 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly PostRating: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly postId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly rating: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly post: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['postId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PostRating';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly postId: { readonly column: 'postId' };
+                readonly rating: { readonly column: 'rating' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly PostTag: {
             readonly fields: {
               readonly createdAt: {
@@ -3171,6 +3611,64 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly postId: { readonly column: 'postId' };
                 readonly tagId: { readonly column: 'tagId' };
+              };
+            };
+          };
+          readonly PostView: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly postId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly viewerKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly post: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['postId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PostView';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly postId: { readonly column: 'postId' };
+                readonly userId: { readonly column: 'userId' };
+                readonly viewerKey: { readonly column: 'viewerKey' };
               };
             };
           };
@@ -3474,6 +3972,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly favoritesArePublic: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly gender: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3590,6 +4092,39 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['recipientId'];
                 };
               };
+              readonly postFavorites: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PostFavorite';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly postRatings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PostRating';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly postViews: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PostView';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly posts: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
                 readonly cardinality: '1:N';
@@ -3653,6 +4188,7 @@ type ContractBase = Omit<
                 readonly birthDateIsPublic: { readonly column: 'birthDateIsPublic' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
+                readonly favoritesArePublic: { readonly column: 'favoritesArePublic' };
                 readonly gender: { readonly column: 'gender' };
                 readonly genderIsPublic: { readonly column: 'genderIsPublic' };
                 readonly id: { readonly column: 'id' };
@@ -3999,6 +4535,23 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Post';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'PostRating';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'PostView';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

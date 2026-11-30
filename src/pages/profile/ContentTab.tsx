@@ -9,9 +9,16 @@ interface ContentTabProps {
   loading: boolean
   hasMore: boolean
   onLoadMore: () => void
+  emptyMessage?: string
 }
 
-function ContentTab({ posts, loading, hasMore, onLoadMore }: ContentTabProps) {
+function ContentTab({
+  posts,
+  loading,
+  hasMore,
+  onLoadMore,
+  emptyMessage = 'No published content yet.',
+}: ContentTabProps) {
   const imagePosts = posts.filter((post) => post.type === 'IMAGE')
   const journalPosts = posts.filter((post) => post.type === 'JOURNAL')
 
@@ -20,7 +27,7 @@ function ContentTab({ posts, loading, hasMore, onLoadMore }: ContentTabProps) {
   }
 
   if (posts.length === 0) {
-    return <p className="text-sm opacity-60">No published content yet.</p>
+    return <p className="text-sm opacity-60">{emptyMessage}</p>
   }
 
   return (

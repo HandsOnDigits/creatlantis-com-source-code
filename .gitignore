@@ -29,3 +29,5 @@ dist/
 !.env.example
 migrations/
 contract-test**
+
+migration-backups/
