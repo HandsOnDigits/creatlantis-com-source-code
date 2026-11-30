@@ -7,7 +7,7 @@ interface NumberDisplayProps {
   className?: string
 }
 
-export function NumberDisplay({
+function NumberDisplay({
   value,
   locale = 'en',
   maximumFractionDigits = 1,
@@ -39,7 +39,9 @@ export function NumberDisplay({
       aria-label={full}
       aria-pressed={expanded}
     >
-      {showFull ? full : compact}
+      <var>{showFull ? full : compact}</var>
     </button>
   )
 }
+
+export default NumberDisplay

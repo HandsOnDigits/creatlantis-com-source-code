@@ -1,5 +1,8 @@
 import { useState } from 'react'
 
+import NumberDisplay from './NumberDisplay'
+
+// Images
 import fiveStarsIcon from '../assets/images/5-stars.webp'
 
 interface StarStatisticsProps {
@@ -75,8 +78,19 @@ function StarStatistics({
 
       {/* Star statistics */}
       <span>
-        <var>{averageRating === null ? '—' : averageRating.toFixed(1)} / 5</var>{' '}
-        of <var>{ratingCount}</var> {ratingCount === 1 ? 'rating' : 'ratings'}
+        <var>
+          {averageRating === null ? (
+            '—'
+          ) : (
+            <NumberDisplay value={averageRating} maximumFractionDigits={1} />
+          )}{' '}
+          / 5
+        </var>{' '}
+        of{' '}
+        <var>
+          <NumberDisplay value={ratingCount} />
+        </var>{' '}
+        {ratingCount === 1 ? 'rating' : 'ratings'}
       </span>
     </div>
   )

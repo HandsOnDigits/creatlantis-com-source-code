@@ -20,6 +20,8 @@ import {
 
 import { Image, Journal } from '../PostElements'
 
+import NumberDisplay from '../components/NumberDisplay'
+
 const MIN_ZOOM = 1
 const MAX_ZOOM = 8
 
@@ -581,7 +583,7 @@ function Post() {
 
                   {/* Fave statics */}
                   <span>
-                    <var>{feedback.favoriteCount}</var>{' '}
+                    <NumberDisplay value={feedback.favoriteCount} />{' '}
                     {feedback.favoriteCount === 1 ? 'favorite' : 'favorites'}
                   </span>
                 </div>
@@ -590,7 +592,7 @@ function Post() {
                 <div className="flex flex-col items-center">
                   <img src={viewIcon} className="feedback-icon" />
                   <span>
-                    <var>{feedback.viewCount}</var>{' '}
+                    <NumberDisplay value={feedback.viewCount} />{' '}
                     {feedback.viewCount === 1 ? 'view' : 'views'}
                   </span>
                 </div>
