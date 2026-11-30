@@ -846,7 +846,6 @@ router.get('/:id', async (req, res) => {
   const avatar = author
     ? await db.orm.public.UserAvatar.where({
         userId: author.id,
-        status: 'APPROVED',
       })
         .select('publicObjectKey')
         .first()
