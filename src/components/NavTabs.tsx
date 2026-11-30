@@ -39,7 +39,7 @@ function NavTabs<T extends string>({
               src={tab.icon}
               alt={tab.iconAlt ?? ''}
               aria-hidden={!tab.iconAlt}
-              className="navigation-icon p-2"
+              className="navigation-icon p-1"
             />
           )}
 

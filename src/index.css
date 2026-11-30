@@ -98,6 +98,14 @@ html.green-theme {
     @apply leading-tight subpixel-antialiased;
   }
 
+  img:not(.navigation-icon) {
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -o-crisp-edges;
+    image-rendering: crisp-edges;
+    -ms-interpolation-mode: nearest-neighbor;
+  }
+
   /* Default text size */
   html:not(.big-text):not(.extra-big-text) {
     @apply text-[calc(clamp(1rem,0vw,2rem)*var(--font-scale))];
@@ -173,7 +181,7 @@ html.green-theme {
   /* Icon scales */
 
   .navigation-icon {
-    @apply max-w-12;
+    @apply max-w-10;
   }
 
   /* Submit */

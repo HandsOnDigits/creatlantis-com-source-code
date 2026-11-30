@@ -82,7 +82,7 @@ export function Image({
               }
             : undefined
         }
-        className={`mx-auto block max-h-[75vh] w-auto max-w-full object-contain ${
+        className={`max-h-[75vh] w-full ${
           onClick ? 'cursor-zoom-in' : ''
         } ${className}`}
       />

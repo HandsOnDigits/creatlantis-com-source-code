@@ -122,7 +122,7 @@ function ProfileSettings() {
             autoComplete="username"
           />
 
-          <div className="flex self-center">
+          <div className="flex gap-4 self-center">
             <button
               type="button"
               onClick={saveUsername}
@@ -180,7 +180,7 @@ function ProfileSettings() {
               {tagline.length}/160
             </span>
 
-            <div className="self-center">
+            <div className="flex gap-4 self-center">
               <button
                 type="button"
                 onClick={saveTagline}

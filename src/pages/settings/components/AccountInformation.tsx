@@ -270,7 +270,7 @@ function AccountInformation() {
             </p>
           )}
 
-          <div className="flex self-center">
+          <div className="flex gap-4 self-center">
             <button
               type="button"
               onClick={handleSave}

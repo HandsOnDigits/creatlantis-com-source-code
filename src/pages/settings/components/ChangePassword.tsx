@@ -134,7 +134,7 @@ function ChangePassword() {
         Show passwords
       </label>
 
-      <div className="flex justify-center">
+      <div className="flex justify-center gap-4">
         <button
           type="button"
           onClick={savePassword}
