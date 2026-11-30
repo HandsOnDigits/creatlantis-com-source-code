@@ -10,12 +10,21 @@ import { useAuth } from '../AuthContext'
 
 import { HorizontalHR, ProfileIcon } from '../Utilites'
 
-import { postsApi, type Post as PostData, type PostImageVariant } from '../api'
+import {
+  postsApi,
+  type Post as PostData,
+  type PostImageVariant,
+  type PostFeedback,
+} from '../api'
 
 import { Image, Journal } from '../PostElements'
 
 const MIN_ZOOM = 1
 const MAX_ZOOM = 8
+
+// Images
+import fiveStarsIcon from '../assets/images/5-stars.webp'
+import faveIcon from '../assets/images/icons/faveIcon.webp'
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
@@ -46,6 +55,13 @@ function Post() {
   const [post, setPost] = useState<PostData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  const [feedback, setFeedback] = useState<PostFeedback | null>(null)
+  const [feedbackLoading, setFeedbackLoading] = useState(false)
+  const [feedbackError, setFeedbackError] = useState<string | null>(null)
+  const [ratingSaving, setRatingSaving] = useState(false)
+  const [favoriteSaving, setFavoriteSaving] = useState(false)
+  const [hoverRating, setHoverRating] = useState<number | null>(null)
 
   // Image viewer state
   const [selectedImage, setSelectedImage] = useState<{
@@ -108,6 +124,120 @@ function Post() {
       cancelled = true
     }
   }, [id])
+
+  // Load post feedback and record a unique view.
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadFeedback() {
+      if (!post?.id) {
+        setFeedback(null)
+        return
+      }
+
+      try {
+        setFeedbackLoading(true)
+        setFeedbackError(null)
+
+        // Record the view before loading counts.
+        try {
+          await postsApi.recordView(post.id)
+        } catch (err) {
+          console.error('Failed to record post view:', err)
+        }
+
+        const response = await postsApi.getFeedback(post.id)
+
+        if (!cancelled) {
+          setFeedback(response.data)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setFeedbackError(
+            err instanceof Error
+              ? err.message
+              : 'Failed to load post feedback.',
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setFeedbackLoading(false)
+        }
+      }
+    }
+
+    void loadFeedback()
+
+    return () => {
+      cancelled = true
+    }
+  }, [post?.id, user?.id])
+
+  async function refreshFeedback() {
+    if (!post) return
+
+    const response = await postsApi.getFeedback(post.id)
+    setFeedback(response.data)
+  }
+
+  async function handleRate(rating: number) {
+    if (!post || ratingSaving) return
+
+    try {
+      setRatingSaving(true)
+      setFeedbackError(null)
+
+      await postsApi.rate(post.id, rating)
+      await refreshFeedback()
+    } catch (err) {
+      setFeedbackError(
+        err instanceof Error ? err.message : 'Failed to save rating.',
+      )
+    } finally {
+      setRatingSaving(false)
+    }
+  }
+
+  async function handleRemoveRating() {
+    if (!post || ratingSaving) return
+
+    try {
+      setRatingSaving(true)
+      setFeedbackError(null)
+
+      await postsApi.removeRating(post.id)
+      await refreshFeedback()
+    } catch (err) {
+      setFeedbackError(
+        err instanceof Error ? err.message : 'Failed to remove rating.',
+      )
+    } finally {
+      setRatingSaving(false)
+    }
+  }
+
+  async function handleToggleFavorite() {
+    if (!post || !feedback || favoriteSaving) return
+
+    try {
+      setFavoriteSaving(true)
+      setFeedbackError(null)
+
+      if (feedback.isFavorited) {
+        await postsApi.removeFavorite(post.id)
+      } else {
+        await postsApi.addFavorite(post.id)
+      }
+
+      await refreshFeedback()
+    } catch (err) {
+      setFeedbackError(
+        err instanceof Error ? err.message : 'Failed to update favorite.',
+      )
+    } finally {
+      setFavoriteSaving(false)
+    }
+  }
 
   // Reset viewer
   function closeViewer() {
@@ -334,7 +464,7 @@ function Post() {
         </header>
 
         {/* Post Content */}
-        <section className="">
+        <section>
           {post.type === 'IMAGE' && (
             <div className="flex w-full flex-col items-center gap-4">
               {(post.images ?? []).map((media) => {
@@ -392,6 +522,154 @@ function Post() {
               </div>
             )}
           </div>
+        </section>
+
+        {/* Post Feedback */}
+        <section className="border-style bg-background-blend my-4 flex flex-col gap-4 p-4">
+          {feedbackLoading && !feedback ? (
+            <p className="text-sm opacity-60">Loading feedback...</p>
+          ) : feedback ? (
+            <>
+              {/* Statistics */}
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                <span>
+                  <strong>
+                    {feedback.averageRating === null
+                      ? '—'
+                      : feedback.averageRating.toFixed(1)}
+                  </strong>{' '}
+                  / 5 · {feedback.ratingCount}{' '}
+                  {feedback.ratingCount === 1 ? 'rating' : 'ratings'}
+                </span>
+
+                <span>
+                  ♥ {feedback.favoriteCount}{' '}
+                  {feedback.favoriteCount === 1 ? 'favorite' : 'favorites'}
+                </span>
+
+                <span>
+                  {feedback.viewCount}{' '}
+                  {feedback.viewCount === 1 ? 'view' : 'views'}
+                </span>
+              </div>
+
+              <HorizontalHR />
+
+              {/* Rating */}
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-sm font-semibold">Your rating:</span>
+
+                {user ? (
+                  <div
+                    className="relative h-6 w-30"
+                    onMouseLeave={() => setHoverRating(null)}
+                  >
+                    {/* Base stars */}
+                    <img
+                      src={fiveStarsIcon}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-contain"
+                    />
+
+                    {/* Hover preview */}
+                    {(hoverRating ?? feedback.userRating) !== null && (
+                      <div
+                        className="absolute inset-0 overflow-hidden"
+                        style={{
+                          width: `${(hoverRating ?? feedback.userRating ?? 0) * 20}%`,
+                        }}
+                      >
+                        <img
+                          src={fiveStarsIcon}
+                          alt=""
+                          className="h-full w-30 max-w-none object-contain brightness-125"
+                          style={{
+                            filter:
+                              'brightness(0) saturate(100%) invert(75%) sepia(90%) saturate(600%) hue-rotate(5deg)',
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    {/* Clickable stars */}
+                    <div className="absolute inset-0 flex">
+                      {[1, 2, 3, 4, 5].map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          onMouseEnter={() => setHoverRating(value)}
+                          onFocus={() => setHoverRating(value)}
+                          onBlur={() => setHoverRating(null)}
+                          onClick={() => handleRate(value)}
+                          disabled={ratingSaving}
+                          aria-label={`Rate ${value} out of 5 stars`}
+                          aria-pressed={feedback.userRating === value}
+                          className="h-full flex-1 disabled:cursor-not-allowed"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <span className="text-sm opacity-60">
+                    Log in to rate this post.
+                  </span>
+                )}
+
+                {user && feedback.userRating !== null && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveRating}
+                    disabled={ratingSaving}
+                    className="text-sm underline transition-opacity hover:opacity-60 disabled:opacity-40"
+                  >
+                    Remove rating
+                  </button>
+                )}
+
+                {ratingSaving && (
+                  <span className="text-xs opacity-60">Saving...</span>
+                )}
+              </div>
+
+              {/* Favorite */}
+              <div className="flex flex-wrap items-center gap-3">
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={handleToggleFavorite}
+                    disabled={favoriteSaving}
+                    aria-pressed={feedback.isFavorited}
+                    className="border-style px-4 py-2 transition-opacity hover:opacity-70 disabled:opacity-40"
+                  >
+                    <>
+                      <img
+                        src={faveIcon}
+                        alt=""
+                        className={`inline-block h-5 w-5 object-contain ${feedback.isFavorited ? '' : 'opacity-50'}`}
+                        title={
+                          feedback.isFavorited
+                            ? ' Remove from favorites'
+                            : ' Add to favorites'
+                        }
+                      />
+                    </>
+                  </button>
+                ) : (
+                  <span className="text-sm opacity-60">
+                    Log in to add this post to your favorites.
+                  </span>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="text-sm opacity-60">
+              {feedbackError ?? 'Feedback is currently unavailable.'}
+            </p>
+          )}
+
+          {feedbackError && feedback && (
+            <p className="error-feedback text-sm">{feedbackError}</p>
+          )}
         </section>
       </main>
 

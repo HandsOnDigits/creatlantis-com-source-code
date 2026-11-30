@@ -506,6 +506,15 @@ export interface Post {
   images?: PostImage[]
 }
 
+export interface PostFeedback {
+  averageRating: number | null
+  ratingCount: number
+  favoriteCount: number
+  viewCount: number
+  userRating: number | null
+  isFavorited: boolean
+}
+
 export interface CreatePostInput {
   type?: PostType
   title: string
@@ -637,6 +646,44 @@ export const postsApi = {
       `/api/posts/user/${encodeURIComponent(username)}?${params}`,
       { authenticated: false },
     )
+  },
+
+  // GET /api/posts/:id/feedback
+  getFeedback(id: number) {
+    return api.get<ApiResponse<PostFeedback>>(`/api/posts/${id}/feedback`)
+  },
+
+  // PUT /api/posts/:id/rating
+  rate(id: number, rating: number) {
+    return api.put<
+      ApiResponse<{
+        postId: number
+        userId: number
+        rating: number
+        createdAt: string
+        updatedAt: string
+      }>
+    >(`/api/posts/${id}/rating`, { rating })
+  },
+
+  // DELETE /api/posts/:id/rating
+  removeRating(id: number) {
+    return api.delete<void>(`/api/posts/${id}/rating`)
+  },
+
+  // PUT /api/posts/:id/favorite
+  addFavorite(id: number) {
+    return api.put<void>(`/api/posts/${id}/favorite`, {})
+  },
+
+  // DELETE /api/posts/:id/favorite
+  removeFavorite(id: number) {
+    return api.delete<void>(`/api/posts/${id}/favorite`)
+  },
+
+  // POST /api/posts/:id/view
+  recordView(id: number) {
+    return api.post<ApiResponse<{ counted: boolean }>>(`/api/posts/${id}/view`)
   },
 }
 
