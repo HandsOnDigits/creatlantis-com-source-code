@@ -25,6 +25,7 @@ const MAX_ZOOM = 8
 // Images
 import fiveStarsIcon from '../assets/images/5-stars.webp'
 import faveIcon from '../assets/images/icons/faveIcon.webp'
+import viewIcon from '../assets/images/icons/viewIcon.webp'
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
@@ -507,6 +508,157 @@ function Post() {
 
             {post.type === 'MODEL' && <p>Model posts are not available yet.</p>}
 
+            <HorizontalHR />
+
+            {/* Post Feedback */}
+            {feedbackLoading && !feedback ? (
+              <p className="text-sm opacity-60">Loading feedback...</p>
+            ) : feedback ? (
+              <div className="flex justify-center">
+                {/* Rating */}
+                <div className="flex flex-col items-center gap-2">
+                  {user ? (
+                    <div
+                      className="bg-background-blend relative h-12 w-60"
+                      onMouseLeave={() => setHoverRating(null)}
+                    >
+                      {/* Base stars */}
+                      <img
+                        src={fiveStarsIcon}
+                        className="feedback-icon absolute inset-0 h-full w-full object-contain"
+                      />
+
+                      {/* Rating overlay */}
+                      {(() => {
+                        const displayedRating =
+                          hoverRating ??
+                          feedback.userRating ??
+                          feedback.averageRating ??
+                          0
+
+                        return (
+                          <div
+                            className="absolute inset-y-0 left-0 overflow-hidden"
+                            style={{ width: `${(displayedRating / 5) * 100}%` }}
+                          >
+                            <img
+                              src={fiveStarsIcon}
+                              className="feedback-icon h-12 w-60 max-w-none object-contain"
+                              style={{
+                                filter:
+                                  'brightness(0) saturate(100%) invert(75%) sepia(75%) saturate(600%) hue-rotate(0deg)',
+                              }}
+                            />
+                          </div>
+                        )
+                      })()}
+
+                      {/* Clickable stars */}
+                      <div className="absolute inset-0 flex">
+                        {[1, 2, 3, 4, 5].map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onMouseEnter={() => setHoverRating(value)}
+                            onFocus={() => setHoverRating(value)}
+                            onBlur={() => setHoverRating(null)}
+                            onClick={() => handleRate(value)}
+                            disabled={ratingSaving}
+                            aria-label={`Rate ${value} out of 5 stars`}
+                            aria-pressed={feedback.userRating === value}
+                            className="h-full flex-1 disabled:cursor-not-allowed"
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="text-sm opacity-60">
+                      Log in to rate this post.
+                    </span>
+                  )}
+
+                  {/* Star statics */}
+                  <span>
+                    <var>
+                      {feedback.averageRating === null
+                        ? '—'
+                        : feedback.averageRating.toFixed(1)}{' '}
+                      / 5
+                    </var>{' '}
+                    of <var>{feedback.ratingCount}</var>{' '}
+                    {feedback.ratingCount === 1 ? 'rating' : 'ratings'}
+                  </span>
+
+                  {user && feedback.userRating !== null && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveRating}
+                      disabled={ratingSaving}
+                      className="edit text-sm"
+                    >
+                      Remove rating
+                    </button>
+                  )}
+
+                  {ratingSaving && (
+                    <span className="edit ml-4 text-sm">Saving...</span>
+                  )}
+                </div>
+
+                {/* Favorite */}
+                <div className="flex flex-col items-center gap-2">
+                  {user ? (
+                    <button
+                      type="button"
+                      onClick={handleToggleFavorite}
+                      disabled={favoriteSaving}
+                      aria-pressed={feedback.isFavorited}
+                      className="transition-opacity hover:opacity-70 disabled:opacity-40"
+                    >
+                      <img
+                        src={faveIcon}
+                        className={`feedback-icon h-12 w-12 object-contain ${feedback.isFavorited ? '' : 'opacity-50'}`}
+                        title={
+                          feedback.isFavorited
+                            ? ' Remove from favorites'
+                            : ' Add to favorites'
+                        }
+                      />
+                    </button>
+                  ) : (
+                    <span className="text-sm opacity-60">
+                      Log in to add this post to your favorites.
+                    </span>
+                  )}
+
+                  {/* Fave statics */}
+                  <span>
+                    <var>{feedback.favoriteCount}</var>{' '}
+                    {feedback.favoriteCount === 1 ? 'favorite' : 'favorites'}
+                  </span>
+                </div>
+
+                {/* View statistics */}
+                <div className="flex flex-col items-center">
+                  <img src={viewIcon} className="feedback-icon" />
+                  <span>
+                    <var>{feedback.viewCount}</var>{' '}
+                    {feedback.viewCount === 1 ? 'view' : 'views'}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm opacity-60">
+                {feedbackError ?? 'Feedback is currently unavailable.'}
+              </p>
+            )}
+
+            {feedbackError && feedback && (
+              <p className="error-feedback text-sm">{feedbackError}</p>
+            )}
+
+            <HorizontalHR />
+
             {/* Tags */}
             {post.tags && post.tags.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">
@@ -522,154 +674,6 @@ function Post() {
               </div>
             )}
           </div>
-        </section>
-
-        {/* Post Feedback */}
-        <section className="border-style bg-background-blend my-4 flex flex-col gap-4 p-4">
-          {feedbackLoading && !feedback ? (
-            <p className="text-sm opacity-60">Loading feedback...</p>
-          ) : feedback ? (
-            <>
-              {/* Statistics */}
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-                <span>
-                  <strong>
-                    {feedback.averageRating === null
-                      ? '—'
-                      : feedback.averageRating.toFixed(1)}
-                  </strong>{' '}
-                  / 5 · {feedback.ratingCount}{' '}
-                  {feedback.ratingCount === 1 ? 'rating' : 'ratings'}
-                </span>
-
-                <span>
-                  ♥ {feedback.favoriteCount}{' '}
-                  {feedback.favoriteCount === 1 ? 'favorite' : 'favorites'}
-                </span>
-
-                <span>
-                  {feedback.viewCount}{' '}
-                  {feedback.viewCount === 1 ? 'view' : 'views'}
-                </span>
-              </div>
-
-              <HorizontalHR />
-
-              {/* Rating */}
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-semibold">Your rating:</span>
-
-                {user ? (
-                  <div
-                    className="relative h-6 w-30"
-                    onMouseLeave={() => setHoverRating(null)}
-                  >
-                    {/* Base stars */}
-                    <img
-                      src={fiveStarsIcon}
-                      alt=""
-                      className="absolute inset-0 h-full w-full object-contain"
-                    />
-
-                    {/* Hover preview */}
-                    {(hoverRating ?? feedback.userRating) !== null && (
-                      <div
-                        className="absolute inset-0 overflow-hidden"
-                        style={{
-                          width: `${(hoverRating ?? feedback.userRating ?? 0) * 20}%`,
-                        }}
-                      >
-                        <img
-                          src={fiveStarsIcon}
-                          alt=""
-                          className="h-full w-30 max-w-none object-contain brightness-125"
-                          style={{
-                            filter:
-                              'brightness(0) saturate(100%) invert(75%) sepia(90%) saturate(600%) hue-rotate(5deg)',
-                          }}
-                        />
-                      </div>
-                    )}
-
-                    {/* Clickable stars */}
-                    <div className="absolute inset-0 flex">
-                      {[1, 2, 3, 4, 5].map((value) => (
-                        <button
-                          key={value}
-                          type="button"
-                          onMouseEnter={() => setHoverRating(value)}
-                          onFocus={() => setHoverRating(value)}
-                          onBlur={() => setHoverRating(null)}
-                          onClick={() => handleRate(value)}
-                          disabled={ratingSaving}
-                          aria-label={`Rate ${value} out of 5 stars`}
-                          aria-pressed={feedback.userRating === value}
-                          className="h-full flex-1 disabled:cursor-not-allowed"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <span className="text-sm opacity-60">
-                    Log in to rate this post.
-                  </span>
-                )}
-
-                {user && feedback.userRating !== null && (
-                  <button
-                    type="button"
-                    onClick={handleRemoveRating}
-                    disabled={ratingSaving}
-                    className="text-sm underline transition-opacity hover:opacity-60 disabled:opacity-40"
-                  >
-                    Remove rating
-                  </button>
-                )}
-
-                {ratingSaving && (
-                  <span className="text-xs opacity-60">Saving...</span>
-                )}
-              </div>
-
-              {/* Favorite */}
-              <div className="flex flex-wrap items-center gap-3">
-                {user ? (
-                  <button
-                    type="button"
-                    onClick={handleToggleFavorite}
-                    disabled={favoriteSaving}
-                    aria-pressed={feedback.isFavorited}
-                    className="border-style px-4 py-2 transition-opacity hover:opacity-70 disabled:opacity-40"
-                  >
-                    <>
-                      <img
-                        src={faveIcon}
-                        alt=""
-                        className={`inline-block h-5 w-5 object-contain ${feedback.isFavorited ? '' : 'opacity-50'}`}
-                        title={
-                          feedback.isFavorited
-                            ? ' Remove from favorites'
-                            : ' Add to favorites'
-                        }
-                      />
-                    </>
-                  </button>
-                ) : (
-                  <span className="text-sm opacity-60">
-                    Log in to add this post to your favorites.
-                  </span>
-                )}
-              </div>
-            </>
-          ) : (
-            <p className="text-sm opacity-60">
-              {feedbackError ?? 'Feedback is currently unavailable.'}
-            </p>
-          )}
-
-          {feedbackError && feedback && (
-            <p className="error-feedback text-sm">{feedbackError}</p>
-          )}
         </section>
       </main>
 
