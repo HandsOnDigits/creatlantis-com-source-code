@@ -23,12 +23,12 @@ import { Image, Journal } from '../PostElements'
 import PostComments from './PostComments'
 
 import NumberDisplay from '../components/NumberDisplay'
+import Favorite from '../components/Favorite'
 
 const MIN_ZOOM = 1
 const MAX_ZOOM = 8
 
 // Images
-import faveIcon from '../assets/images/icons/faveIcon.webp'
 import viewIcon from '../assets/images/icons/viewIcon.webp'
 
 function clamp(value: number, min: number, max: number) {
@@ -558,39 +558,13 @@ function Post() {
                 </div>
 
                 {/* Favorite */}
-                <div className="flex flex-col items-center gap-2">
-                  {user ? (
-                    <button
-                      type="button"
-                      onClick={handleToggleFavorite}
-                      disabled={favoriteSaving}
-                      aria-pressed={feedback.isFavorited}
-                      className="transition-opacity hover:opacity-70 disabled:opacity-40"
-                    >
-                      <img
-                        src={faveIcon}
-                        className={`feedback-icon h-12 w-12 object-contain ${feedback.isFavorited ? '' : 'opacity-50'}`}
-                        title={
-                          feedback.isFavorited
-                            ? ' Remove from favorites'
-                            : ' Add to favorites'
-                        }
-                      />
-                    </button>
-                  ) : (
-                    <span className="text-sm opacity-60">
-                      Log in to add this post to your favorites.
-                    </span>
-                  )}
-
-                  {/* Fave statics */}
-                  <div className="flex items-center">
-                    <NumberDisplay value={feedback.favoriteCount} />
-                    <p>
-                      {feedback.favoriteCount === 1 ? 'favorite' : 'favorites'}
-                    </p>
-                  </div>
-                </div>
+                <Favorite
+                  isFavorited={feedback.isFavorited}
+                  favoriteCount={feedback.favoriteCount}
+                  isAuthenticated={!!user}
+                  disabled={favoriteSaving}
+                  onToggle={handleToggleFavorite}
+                />
 
                 {/* View statistics */}
                 <div className="flex flex-col items-center">

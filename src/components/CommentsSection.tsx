@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext'
 import { commentsApi, type Comment } from '../api'
 
 import ReportDialog from './reports/ReportDialog'
+import Favorite from './Favorite'
 
 import ProfileContent from '../pages/profile/ProfileContent'
 
@@ -323,28 +324,30 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
 
             {!comment.isDeleted && (
               <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-                {user && (
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void toggleLike(comment)}
-                    className="hover:underline"
-                  >
-                    {comment.likedByMe ? 'Unlike' : 'Like'} ({comment.likeCount}
-                    )
-                  </button>
-                )}
+                <Favorite
+                  isFavorited={comment.likedByMe}
+                  favoriteCount={comment.likeCount}
+                  isAuthenticated={!!user}
+                  disabled={isBusy}
+                  onToggle={() => void toggleLike(comment)}
+                  countLabel={{ singular: 'like', plural: 'likes' }}
+                  loginMessage="Log in to like this comment."
+                  className="inline-flex items-center gap-1"
+                  buttonClassName="transition-opacity hover:opacity-70 disabled:opacity-40 w-fit"
+                  iconClassName="feedback-icon h-5 w-5 object-contain"
+                />
 
                 {!isReply && user && (
                   <button
                     type="button"
+                    aria-label="Reply"
                     onClick={() => {
                       setReplyingTo(
                         replyingTo === comment.id ? null : comment.id,
                       )
                       setReplyContent('')
                     }}
-                    className="hover:underline"
+                    className="edit"
                   >
                     Reply
                   </button>
@@ -383,12 +386,6 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
                   >
                     Delete
                   </button>
-                )}
-
-                {!user && (
-                  <span className="text-xs opacity-50">
-                    {comment.likeCount} likes
-                  </span>
                 )}
               </div>
             )}
