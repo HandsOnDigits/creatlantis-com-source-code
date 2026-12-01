@@ -6,6 +6,7 @@ import { commentsApi, type Comment } from '../api'
 
 import ReportDialog from './reports/ReportDialog'
 import Favorite from './Favorite'
+import { HorizontalHR } from './HRLines'
 
 import RichContent from './RichContent'
 
@@ -255,7 +256,7 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
           isReply ? 'ml-6 pl-4 sm:ml-10' : ''
         }`}
       >
-        <div className="bg-background-blend flex items-start gap-3 p-2">
+        <div className="bg-background-blend border-style flex items-start gap-3 p-2">
           <Link
             to={`/profile/${encodeURIComponent(comment.author.username)}`}
             className="shrink-0"
@@ -337,7 +338,10 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
                     {reportedIds.includes(comment.id) ? (
                       'Reported'
                     ) : (
-                      <img src={reportIcon} className="feedback-icon size-8" />
+                      <img
+                        src={reportIcon}
+                        className="feedback-icon mr-2 size-8"
+                      />
                     )}
                   </button>
                 )}
@@ -446,17 +450,21 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
 
   return (
     <section className="bg-background-blend mb-6 p-4">
-      <div className="flex gap-4">
-        <img src={commentIcon} className="feedback-icon size-10" />
+      <div>
+        <div className="flex gap-4">
+          <img src={commentIcon} className="feedback-icon size-10" />
 
-        <h2 className="mb-3 text-xl font-bold">
-          Comments
-          {comments.length > 0 && (
-            <span className="ml-2 text-sm font-normal opacity-50">
-              ({comments.length})
-            </span>
-          )}
-        </h2>
+          <h2 className="text-xl font-bold">
+            Comments
+            {comments.length > 0 && (
+              <span className="ml-2 text-sm font-normal opacity-50">
+                ({comments.length})
+              </span>
+            )}
+          </h2>
+        </div>
+
+        <HorizontalHR />
       </div>
 
       <div className="mb-4">
@@ -472,7 +480,7 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
                   ? `Leave a comment on ${target.username}'s profile...`
                   : 'Write a comment on this post...'
               }
-              className="w-full rounded border border-current/20 bg-transparent p-3"
+              className="border-style bg-background-blend w-full rounded p-3"
             />
 
             <div className="flex justify-end">
