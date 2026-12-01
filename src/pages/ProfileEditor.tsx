@@ -27,7 +27,7 @@ import { CSS } from '@dnd-kit/utilities'
 
 import { profilesApi, type ProfileLayout, type ProfileWidget } from '../api'
 
-import { HorizontalHR } from '../Utilites'
+import { HorizontalHR } from '../components/HRLines'
 
 // Images
 import benIcon from '../assets/images/icons/benIcon.webp'

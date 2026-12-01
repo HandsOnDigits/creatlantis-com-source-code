@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Image, Journal } from '../../PostElements'
 import type { Post } from '../../api'
 
-import { HorizontalHR } from '../../Utilites'
+import { HorizontalHR } from '../../components/HRLines'
 
 interface ContentTabProps {
   posts: Post[]

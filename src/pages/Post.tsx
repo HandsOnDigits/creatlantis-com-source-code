@@ -8,7 +8,8 @@ import { Link, useParams } from 'react-router-dom'
 
 import { useAuth } from '../AuthContext'
 
-import { HorizontalHR, ProfileIcon } from '../Utilites'
+import { ProfileIcon } from '../components/ProfileIcon'
+import { HorizontalHR } from '../components/HRLines'
 import StarStatistics from '../components/StarStatistics'
 
 import {

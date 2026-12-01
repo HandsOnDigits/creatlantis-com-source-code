@@ -8,7 +8,7 @@ import {
   type PostType as ApiPostType,
 } from '../api'
 
-import { VerticalHR } from '../Utilites'
+import { VerticalHR } from '../components/HRLines'
 
 /* Images */
 import upload_icon from '../assets/images/icons/uploadIcon.webp'

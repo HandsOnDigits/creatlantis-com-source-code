@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { usersApi } from '../../../api'
 import { useAuth } from '../../../AuthContext'
 
-import { HorizontalHR } from '../../../Utilites'
+import { HorizontalHR } from '../../../components/HRLines'
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Non-binary']
 

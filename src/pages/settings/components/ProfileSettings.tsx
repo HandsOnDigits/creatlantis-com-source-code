@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { profilesApi, usersApi } from '../../../api'
 import { useAuth } from '../../../AuthContext'
 
-import { HorizontalHR } from '../../../Utilites'
+import { HorizontalHR } from '../../../components/HRLines'
 
 import ProfilePicture from './ProfilePicture'
 

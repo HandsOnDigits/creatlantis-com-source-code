@@ -3,7 +3,7 @@ import { useNotifications } from '../NotificationContext'
 
 import NavTabs, { type NavTab } from '../components/NavTabs'
 
-import { HorizontalHR } from '../Utilites'
+import { HorizontalHR } from '../components/HRLines'
 
 type NotificationFilter = 'ALL' | 'UNREAD' | 'READ'
 

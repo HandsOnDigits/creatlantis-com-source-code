@@ -5,7 +5,7 @@ import { reportsApi } from '../../api'
 import { reportReasons } from './reportReasons'
 import type { ReportDialogProps } from './report.types'
 
-import { HorizontalHR, VerticalHR } from '../../Utilites'
+import { HorizontalHR, VerticalHR } from '../HRLines'
 
 function ReportDialog({
   targetType,

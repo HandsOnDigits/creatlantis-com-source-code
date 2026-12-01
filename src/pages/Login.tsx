@@ -2,7 +2,7 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth, AuthStatus } from '../AuthContext'
 
-import { VerticalHR } from '../Utilites'
+import { VerticalHR } from '../components/HRLines'
 
 function Login() {
   const { login, status } = useAuth()

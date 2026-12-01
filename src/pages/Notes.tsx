@@ -12,7 +12,8 @@ import { useLive } from '../LiveContext'
 
 import NavTabs, { type NavTab } from '../components/NavTabs'
 
-import { ProfileIcon, HorizontalHR } from '../Utilites'
+import { HorizontalHR } from '../components/HRLines'
+import { ProfileIcon } from '../components/ProfileIcon'
 
 // Icons
 import editIcon from '../assets/images/icons/editIcon.webp'

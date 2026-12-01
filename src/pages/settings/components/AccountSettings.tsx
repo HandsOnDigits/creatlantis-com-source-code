@@ -1,7 +1,7 @@
 import AccountInformation from './AccountInformation'
 import ChangePassword from './ChangePassword'
 
-import { HorizontalHR } from '../../../Utilites'
+import { HorizontalHR } from '../../../components/HRLines'
 
 function AccountSettings() {
   return (

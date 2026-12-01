@@ -5,7 +5,7 @@ import { Image, Journal } from '../../PostElements'
 import ProfileContent from './ProfileContent'
 import ProfileComments from './ProfileComments'
 
-import { HorizontalHR } from '../../Utilites'
+import { HorizontalHR } from '../../components/HRLines'
 
 /* Icons */
 import editIcon from '../../assets/images/icons/editIcon.webp'

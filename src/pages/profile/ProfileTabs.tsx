@@ -1,6 +1,5 @@
 import NavTabs, { type NavTab } from '../../components/NavTabs'
-
-import { ProfileIcon } from '../../Utilites'
+import { ProfileIcon } from '../../components/ProfileIcon'
 
 import { type PublicProfile } from '../../api'
 

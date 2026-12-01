@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import type { CollectionType, CollectionSort } from './SearchAndFilter'
 
 import { Journal, Image } from './PostElements'
-import { HorizontalHR } from './Utilites'
+import { HorizontalHR } from './components/HRLines'
 import {
   categoriesApi,
   postsApi,

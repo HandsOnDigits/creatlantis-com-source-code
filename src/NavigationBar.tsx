@@ -4,7 +4,7 @@ import { useAuth, AuthStatus } from './AuthContext'
 
 import { profilesApi, type PublicProfile } from './api'
 
-import { VerticalHR, HorizontalHR } from './Utilites'
+import { VerticalHR, HorizontalHR } from './components/HRLines'
 
 import { useNotifications } from './NotificationContext'
 

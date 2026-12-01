@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { postsApi, type Post } from '../api'
 
-import { HorizontalHR } from '../Utilites'
+import { HorizontalHR } from '../components/HRLines'
 
 /* Images */
 import editIcon from '../assets/images/icons/editIcon.webp'

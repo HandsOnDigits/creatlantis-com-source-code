@@ -7,7 +7,7 @@ import {
   type EditablePost,
 } from '../api'
 
-import { VerticalHR } from '../Utilites'
+import { VerticalHR } from '../components/HRLines'
 
 function EditPost() {
   const { id } = useParams<{ id: string }>()
