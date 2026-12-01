@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Image, Journal } from '../../PostElements'
-import ProfileContent from './ProfileContent'
+import RichContent from '../../components/RichContent'
 import ProfileComments from './ProfileComments'
 
 import { HorizontalHR } from '../../components/HRLines'
@@ -203,7 +203,7 @@ export default function ProfileWidget({
           </dl>
 
           <HorizontalHR />
-          <ProfileContent html={customization?.descriptionHtml ?? ''} />
+          <RichContent html={customization?.descriptionHtml ?? ''} />
         </section>
       )
 
@@ -347,7 +347,7 @@ export default function ProfileWidget({
               )}
             </div>
           ) : (
-            <ProfileContent html={widget.config?.content ?? ''} />
+            <RichContent html={widget.config?.content ?? ''} />
           )}
         </section>
       )

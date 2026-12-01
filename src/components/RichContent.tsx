@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react'
 
-function ProfileContent({ html }: { html: string }) {
+/*
+ * !IMPORTENT DETAIL!
+ * content.innerHTML = html assumes the HTML has already been sanitized.
+ * Keep that sanitization responsibility in the existing content pipeline; don't treat this component as a sanitizer.
+ */
+function RichContent({ html }: { html: string }) {
   const hostRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -48,4 +53,4 @@ function ProfileContent({ html }: { html: string }) {
   return <div ref={hostRef} className="w-full" />
 }
 
-export default ProfileContent
+export default RichContent

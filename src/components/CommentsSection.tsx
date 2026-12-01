@@ -7,7 +7,7 @@ import { commentsApi, type Comment } from '../api'
 import ReportDialog from './reports/ReportDialog'
 import Favorite from './Favorite'
 
-import ProfileContent from '../pages/profile/ProfileContent'
+import RichContent from './RichContent'
 
 // Images
 import reportIcon from '../assets/images/icons/reportIcon.webp'
@@ -322,7 +322,7 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
               </div>
             ) : (
               <div className="mt-2 flex">
-                <ProfileContent html={comment.contentHtml} />
+                <RichContent html={comment.contentHtml} />
 
                 {/* Report icon */}
                 {user && !isAuthor && (
