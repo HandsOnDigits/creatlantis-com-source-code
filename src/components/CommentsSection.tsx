@@ -9,6 +9,10 @@ import Favorite from './Favorite'
 
 import ProfileContent from '../pages/profile/ProfileContent'
 
+// Images
+import reportIcon from '../assets/images/icons/reportIcon.webp'
+import commentIcon from '../assets/images/icons/commentIcon.webp'
+
 type CommentsTarget =
   | {
       type: 'profile'
@@ -317,8 +321,26 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
                 </div>
               </div>
             ) : (
-              <div className="mt-2">
+              <div className="mt-2 flex">
                 <ProfileContent html={comment.contentHtml} />
+
+                {/* Report icon */}
+                {user && !isAuthor && (
+                  <button
+                    type="button"
+                    disabled={isBusy || reportedIds.includes(comment.id)}
+                    onClick={() => setReportingCommentId(comment.id)}
+                    className="w-fit hover:opacity-50"
+                    title="Report"
+                    aria-label="Report"
+                  >
+                    {reportedIds.includes(comment.id) ? (
+                      'Reported'
+                    ) : (
+                      <img src={reportIcon} className="feedback-icon size-8" />
+                    )}
+                  </button>
+                )}
               </div>
             )}
 
@@ -334,7 +356,7 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
                   loginMessage="Log in to like this comment."
                   className="inline-flex items-center gap-1"
                   buttonClassName="transition-opacity hover:opacity-70 disabled:opacity-40 w-fit"
-                  iconClassName="feedback-icon h-5 w-5 object-contain"
+                  iconClassName="feedback-icon size-5 object-contain"
                 />
 
                 {!isReply && user && (
@@ -350,17 +372,6 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
                     className="edit"
                   >
                     Reply
-                  </button>
-                )}
-
-                {user && !isAuthor && (
-                  <button
-                    type="button"
-                    disabled={isBusy || reportedIds.includes(comment.id)}
-                    onClick={() => setReportingCommentId(comment.id)}
-                    className="hover:underline"
-                  >
-                    {reportedIds.includes(comment.id) ? 'Reported' : 'Report'}
                   </button>
                 )}
 
@@ -435,14 +446,18 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
 
   return (
     <section className="bg-background-blend mb-6 p-4">
-      <h2 className="mb-3 text-xl font-bold">
-        Comments
-        {comments.length > 0 && (
-          <span className="ml-2 text-sm font-normal opacity-50">
-            ({comments.length})
-          </span>
-        )}
-      </h2>
+      <div className="flex gap-4">
+        <img src={commentIcon} className="feedback-icon size-10" />
+
+        <h2 className="mb-3 text-xl font-bold">
+          Comments
+          {comments.length > 0 && (
+            <span className="ml-2 text-sm font-normal opacity-50">
+              ({comments.length})
+            </span>
+          )}
+        </h2>
+      </div>
 
       <div className="mb-4">
         {user ? (
@@ -467,7 +482,7 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
                 disabled={!content.trim() || sending}
                 onClick={() => void submitComment()}
               >
-                {sending ? 'Posting...' : 'Post comment'}
+                {sending ? 'Posting...' : 'Comment'}
               </button>
             </div>
           </div>
