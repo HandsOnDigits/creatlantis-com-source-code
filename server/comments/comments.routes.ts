@@ -494,7 +494,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
   })
 })
 
-// Soft-delete a comment. Its author or the owner of the commented profile can delete it.
+// Soft-delete a comment. Permanently remove the thread when all its comments are deleted.
 router.delete('/:id', requireAuth, async (req, res) => {
   const commentId = parseId(req.params.id)
 
@@ -502,30 +502,132 @@ router.delete('/:id', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'Invalid comment ID' })
   }
 
-  const result = await mainQueryPool.query(
-    `
-    UPDATE public."Comment"
-    SET
-      "deletedAt" = NOW(),
-      "updatedAt" = NOW()
-    WHERE "id" = $1
-      AND "deletedAt" IS NULL
-      AND (
-        "authorId" = $2
-        OR ("profileId" IS NOT NULL AND "profileId" = $2)
+  const client = await mainQueryPool.connect()
+  let transactionStarted = false
+
+  try {
+    await client.query('BEGIN')
+    transactionStarted = true
+
+    // Find the thread root. Replies share their parent's root.
+    const initialResult = await client.query<{
+      id: number
+      parentId: number | null
+    }>(
+      `
+      SELECT "id", "parentId"
+      FROM public."Comment"
+      WHERE "id" = $1
+      `,
+      [commentId],
+    )
+
+    const initialComment = initialResult.rows[0]
+
+    if (!initialComment) {
+      await client.query('ROLLBACK')
+      transactionStarted = false
+      return res.status(404).json({
+        error: 'Comment not found or you cannot delete it',
+      })
+    }
+
+    const rootId = initialComment.parentId ?? initialComment.id
+
+    // Serialize deletions within this thread.
+    const rootResult = await client.query(
+      `
+      SELECT "id"
+      FROM public."Comment"
+      WHERE "id" = $1
+      FOR UPDATE
+      `,
+      [rootId],
+    )
+
+    if (rootResult.rowCount === 0) {
+      await client.query('ROLLBACK')
+      transactionStarted = false
+      return res.status(404).json({
+        error: 'Comment not found or you cannot delete it',
+      })
+    }
+
+    // Re-check the comment and permissions after acquiring the thread lock.
+    const commentResult = await client.query<{
+      authorId: number
+      profileId: number | null
+    }>(
+      `
+      SELECT "authorId", "profileId"
+      FROM public."Comment"
+      WHERE "id" = $1
+        AND "deletedAt" IS NULL
+      `,
+      [commentId],
+    )
+
+    const comment = commentResult.rows[0]
+
+    if (
+      !comment ||
+      (comment.authorId !== req.auth!.userId &&
+        comment.profileId !== req.auth!.userId)
+    ) {
+      await client.query('ROLLBACK')
+      transactionStarted = false
+      return res.status(404).json({
+        error: 'Comment not found or you cannot delete it',
+      })
+    }
+
+    // Soft-delete the requested comment.
+    await client.query(
+      `
+      UPDATE public."Comment"
+      SET
+        "deletedAt" = NOW(),
+        "updatedAt" = NOW()
+      WHERE "id" = $1
+      `,
+      [commentId],
+    )
+
+    // Check whether any comment in this thread is still active.
+    const remainingResult = await client.query<{ count: number }>(
+      `
+      SELECT COUNT(*)::int AS "count"
+      FROM public."Comment"
+      WHERE ("id" = $1 OR "parentId" = $1)
+        AND "deletedAt" IS NULL
+      `,
+      [rootId],
+    )
+
+    if (remainingResult.rows[0].count === 0) {
+      // ON DELETE CASCADE removes replies and associated likes.
+      await client.query(
+        `
+        DELETE FROM public."Comment"
+        WHERE "id" = $1
+        `,
+        [rootId],
       )
-    RETURNING "id"
-    `,
-    [commentId, req.auth!.userId],
-  )
+    }
 
-  if (result.rowCount === 0) {
-    return res.status(404).json({
-      error: 'Comment not found or you cannot delete it',
-    })
+    await client.query('COMMIT')
+    transactionStarted = false
+
+    return res.status(204).send()
+  } catch (error) {
+    if (transactionStarted) {
+      await client.query('ROLLBACK')
+    }
+
+    throw error
+  } finally {
+    client.release()
   }
-
-  return res.status(204).send()
 })
 
 // Like a comment.

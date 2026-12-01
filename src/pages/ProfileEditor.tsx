@@ -338,6 +338,10 @@ function WidgetPicker({ layout, onAdd }: WidgetPickerProps) {
     widgets.some(({ type }) => type === 'bio'),
   )
 
+  const hasComments = layout.columns.some(({ widgets }) =>
+    widgets.some(({ type }) => type === 'comments'),
+  )
+
   return (
     <div className="bg-background-blend rounded border border-current/20 p-4">
       <h3 className="mb-3 font-bold">Add widgets</h3>
@@ -348,7 +352,10 @@ function WidgetPicker({ layout, onAdd }: WidgetPickerProps) {
             key={item.type}
             type="button"
             onClick={() => onAdd(item.type)}
-            disabled={item.type === 'bio' && hasBio}
+            disabled={
+              (item.type === 'bio' && hasBio) ||
+              (item.type === 'comments' && hasComments)
+            }
             className="bg-background-blend rounded border border-current/30 px-3 py-2 text-sm transition-opacity hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-30"
           >
             + {item.label}
@@ -557,19 +564,18 @@ function ProfileEditor() {
     setLayout((current) => {
       if (!current) return current
 
-      // Only one BIO widget is needed because the description
-      // belongs to the profile itself.
+      // Only one BIO and one Comments widget are allowed.
       if (
-        type === 'bio' &&
+        (type === 'bio' || type === 'comments') &&
         current.columns.some(({ widgets }) =>
-          widgets.some(({ type }) => type === 'bio'),
+          widgets.some(({ type: existingType }) => existingType === type),
         )
       ) {
         return current
       }
 
       const newWidget: ProfileWidget = {
-        id: `${type}-${crypto.randomUUID()}`,
+        id: type === 'comments' ? 'comments' : `${type}-${crypto.randomUUID()}`,
         type,
       }
 
@@ -604,13 +610,19 @@ function ProfileEditor() {
   }
 
   function removeWidget(widgetId: string) {
-    setLayout((current) =>
-      current
-        ? updateLayoutWidgets(current, (widget) =>
-            widget.id === widgetId ? null : widget,
-          )
-        : current,
-    )
+    setLayout((current) => {
+      if (!current) return current
+
+      const widget = current.columns
+        .flatMap((column) => column.widgets)
+        .find((item) => item.id === widgetId)
+
+      if (widget?.type === 'comments') return current
+
+      return updateLayoutWidgets(current, (widget) =>
+        widget.id === widgetId ? null : widget,
+      )
+    })
 
     setLayoutSuccess(false)
   }

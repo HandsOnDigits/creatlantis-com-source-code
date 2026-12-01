@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { Image, Journal } from '../../PostElements'
 import ProfileContent from './ProfileContent'
+import ProfileComments from './ProfileComments'
 
 import { HorizontalHR } from '../../Utilites'
 
@@ -205,6 +206,9 @@ export default function ProfileWidget({
           <ProfileContent html={customization?.descriptionHtml ?? ''} />
         </section>
       )
+
+    case 'comments':
+      return <ProfileComments profile={profile} />
 
     case 'favorites':
       if (!profile.favoritesArePublic && !canEditWidgets) {

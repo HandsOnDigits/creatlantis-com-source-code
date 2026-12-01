@@ -72,6 +72,16 @@ const profileLayoutSchema = z
     },
     { message: 'Widget IDs must be unique' },
   )
+  .refine(
+    (layout) =>
+      layout.columns.reduce(
+        (count, column) =>
+          count +
+          column.widgets.filter((widget) => widget.type === 'comments').length,
+        0,
+      ) <= 1,
+    { message: 'Only one Comments widget is allowed' },
+  )
 
 const updateProfileLayoutSchema = z.object({
   layout: profileLayoutSchema,
@@ -84,13 +94,14 @@ const DEFAULT_PROFILE_LAYOUT: z.infer<typeof profileLayoutSchema> = {
       widgets: [
         { id: 'bio', type: 'bio' },
         { id: 'spotlight', type: 'featured' },
+        { id: 'links', type: 'links' },
       ],
     },
     {
       id: 'sidebar',
       widgets: [
+        { id: 'comments', type: 'comments' },
         { id: 'statistics', type: 'statistics' },
-        { id: 'links', type: 'links' },
       ],
     },
   ],
