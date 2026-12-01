@@ -1033,6 +1033,40 @@ export interface CommentListResponse {
 }
 
 export const commentsApi = {
+  // GET /api/comments/posts/:id
+  listPost(
+    postId: number,
+    page = 1,
+    limit = 20,
+    sort: 'newest' | 'oldest' = 'newest',
+  ) {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(limit),
+      sort,
+    })
+
+    return api.get<ApiResponse<CommentListResponse>>(
+      `/api/comments/posts/${postId}?${params}`,
+    )
+  },
+
+  // POST /api/comments/posts/:id
+  createPost(postId: number, content: string, parentId?: number) {
+    return api.post<
+      ApiResponse<{
+        id: number
+        content: string
+        contentHtml: string
+        parentId: number | null
+        createdAt: string
+      }>
+    >(`/api/comments/posts/${postId}`, {
+      content,
+      ...(parentId !== undefined ? { parentId } : {}),
+    })
+  },
+
   // GET /api/comments/profiles/:username
   listProfile(
     username: string,

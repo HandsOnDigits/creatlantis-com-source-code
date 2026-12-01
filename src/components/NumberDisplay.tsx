@@ -29,7 +29,7 @@ function NumberDisplay({
   return (
     <button
       type="button"
-      className={`inline cursor-pointer tabular-nums ${className}`}
+      className={`h-5 w-fit cursor-pointer ${className}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
@@ -39,7 +39,7 @@ function NumberDisplay({
       aria-label={full}
       aria-pressed={expanded}
     >
-      <var>{showFull ? full : compact}</var>
+      <var className="mr-1">{showFull ? full : compact}</var>
     </button>
   )
 }

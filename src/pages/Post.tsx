@@ -19,6 +19,7 @@ import {
 } from '../api'
 
 import { Image, Journal } from '../PostElements'
+import PostComments from './PostComments'
 
 import NumberDisplay from '../components/NumberDisplay'
 
@@ -582,10 +583,12 @@ function Post() {
                   )}
 
                   {/* Fave statics */}
-                  <span>
-                    <NumberDisplay value={feedback.favoriteCount} />{' '}
-                    {feedback.favoriteCount === 1 ? 'favorite' : 'favorites'}
-                  </span>
+                  <div className="flex items-center">
+                    <NumberDisplay value={feedback.favoriteCount} />
+                    <p>
+                      {feedback.favoriteCount === 1 ? 'favorite' : 'favorites'}
+                    </p>
+                  </div>
                 </div>
 
                 {/* View statistics */}
@@ -625,6 +628,8 @@ function Post() {
             )}
           </div>
         </section>
+
+        <PostComments postId={post.id} authorId={post.authorId} />
       </main>
 
       {/* Fullscreen Image Viewer */}
