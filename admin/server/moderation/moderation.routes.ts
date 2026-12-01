@@ -625,6 +625,110 @@ router.get(
         }
       }
 
+      if (report.targetType === 'COMMENT') {
+        const commentId = Number(report.targetId)
+
+        if (Number.isSafeInteger(commentId) && commentId > 0) {
+          const comment = await mainDb.orm.public.Comment.where({
+            id: commentId,
+          })
+            .select(
+              'id',
+              'content',
+              'authorId',
+              'parentId',
+              'postId',
+              'profileId',
+              'createdAt',
+              'editedAt',
+              'deletedAt',
+            )
+            .first()
+
+          if (comment) {
+            const author = await mainDb.orm.public.User.where({
+              id: comment.authorId,
+            })
+              .select('id', 'username', 'name', 'nameIsPublic')
+              .first()
+
+            const parentComment = comment.parentId
+              ? await mainDb.orm.public.Comment.where({
+                  id: comment.parentId,
+                })
+                  .select('id', 'content', 'authorId', 'createdAt', 'deletedAt')
+                  .first()
+              : null
+
+            const parentAuthor = parentComment
+              ? await mainDb.orm.public.User.where({
+                  id: parentComment.authorId,
+                })
+                  .select('id', 'username')
+                  .first()
+              : null
+
+            const post = comment.postId
+              ? await mainDb.orm.public.Post.where({
+                  id: comment.postId,
+                })
+                  .select('id', 'title', 'publicationStatus')
+                  .first()
+              : null
+
+            const profile = comment.profileId
+              ? await mainDb.orm.public.User.where({
+                  id: comment.profileId,
+                })
+                  .select('id', 'username')
+                  .first()
+              : null
+
+            target = {
+              id: comment.id,
+              content: comment.content,
+              createdAt: comment.createdAt,
+              editedAt: comment.editedAt,
+              deletedAt: comment.deletedAt,
+              author: author
+                ? {
+                    id: author.id,
+                    username: author.username,
+                    name: author.nameIsPublic ? author.name : null,
+                  }
+                : null,
+              parent: parentComment
+                ? {
+                    id: parentComment.id,
+                    content: parentComment.content,
+                    createdAt: parentComment.createdAt,
+                    deletedAt: parentComment.deletedAt,
+                    author: parentAuthor
+                      ? {
+                          id: parentAuthor.id,
+                          username: parentAuthor.username,
+                        }
+                      : null,
+                  }
+                : null,
+              post: post
+                ? {
+                    id: post.id,
+                    title: post.title,
+                    publicationStatus: post.publicationStatus,
+                  }
+                : null,
+              profile: profile
+                ? {
+                    id: profile.id,
+                    username: profile.username,
+                  }
+                : null,
+            }
+          }
+        }
+      }
+
       if (report.targetType === 'MEDIA') {
         const mediaRecord = await mainDb.orm.public.Media.where({
           id: report.targetId,

@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../AuthContext'
 import { commentsApi, type Comment } from '../../api'
 
+import ReportDialog from '../../components/reports/ReportDialog'
+
 import ProfileContent from './ProfileContent'
 
 type CommentsTarget =
@@ -47,6 +49,10 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
   const [editContent, setEditContent] = useState('')
 
   const [busyIds, setBusyIds] = useState<number[]>([])
+  const [reportingCommentId, setReportingCommentId] = useState<number | null>(
+    null,
+  )
+  const [reportedIds, setReportedIds] = useState<number[]>([])
 
   const isOwner = target.type === 'profile' && user?.id === target.ownerId
 
@@ -348,6 +354,17 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
                   </button>
                 )}
 
+                {user && !isAuthor && (
+                  <button
+                    type="button"
+                    disabled={isBusy || reportedIds.includes(comment.id)}
+                    onClick={() => setReportingCommentId(comment.id)}
+                    className="hover:underline"
+                  >
+                    {reportedIds.includes(comment.id) ? 'Reported' : 'Report'}
+                  </button>
+                )}
+
                 {isAuthor && editingId !== comment.id && (
                   <button
                     type="button"
@@ -498,6 +515,21 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
             {loadingMore ? 'Loading...' : 'Load more comments'}
           </button>
         </div>
+      )}
+
+      {reportingCommentId !== null && (
+        <ReportDialog
+          targetType="COMMENT"
+          targetId={reportingCommentId}
+          onClose={() => setReportingCommentId(null)}
+          onSubmitted={() => {
+            setReportedIds((current) =>
+              current.includes(reportingCommentId)
+                ? current
+                : [...current, reportingCommentId],
+            )
+          }}
+        />
       )}
     </section>
   )

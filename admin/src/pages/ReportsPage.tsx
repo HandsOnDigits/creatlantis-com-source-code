@@ -90,7 +90,37 @@ type ReportDetails = AdminReport & {
       }
     | {
         targetType: 'COMMENT'
-        target: null
+        target: {
+          id: number
+          content: string
+          createdAt: string
+          editedAt: string | null
+          deletedAt: string | null
+          author: {
+            id: number
+            username: string
+            name: string | null
+          } | null
+          parent: {
+            id: number
+            content: string
+            createdAt: string
+            deletedAt: string | null
+            author: {
+              id: number
+              username: string
+            } | null
+          } | null
+          post: {
+            id: number
+            title: string
+            publicationStatus: string
+          } | null
+          profile: {
+            id: number
+            username: string
+          } | null
+        } | null
       }
   )
 
@@ -382,11 +412,106 @@ export default function ReportsPage() {
               </div>
             )}
 
-            {selectedReport.targetType === 'COMMENT' && (
-              <p className="mt-2 text-sm">
-                Comment inspection is not available yet.
-              </p>
-            )}
+            {selectedReport.targetType === 'COMMENT' &&
+              selectedReport.target && (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <h4 className="text-admin-muted text-sm font-semibold">
+                      Reported comment
+                    </h4>
+                    <div className="mt-2 rounded-lg border border-white/10 bg-white/5 p-4">
+                      <p className="text-sm wrap-break-word whitespace-pre-wrap">
+                        {selectedReport.target.content}
+                      </p>
+
+                      <div className="text-admin-muted mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                        <span>
+                          Author:{' '}
+                          {selectedReport.target.author
+                            ? `@${selectedReport.target.author.username}`
+                            : 'Unavailable'}
+                        </span>
+                        <span>Comment ID: {selectedReport.target.id}</span>
+                        <span>
+                          {new Date(
+                            selectedReport.target.createdAt,
+                          ).toLocaleString()}
+                        </span>
+                      </div>
+
+                      {selectedReport.target.editedAt && (
+                        <p className="text-admin-muted mt-2 text-xs">
+                          Edited:{' '}
+                          {new Date(
+                            selectedReport.target.editedAt,
+                          ).toLocaleString()}
+                        </p>
+                      )}
+
+                      {selectedReport.target.deletedAt && (
+                        <p className="mt-2 text-xs font-medium text-red-400">
+                          This comment has been deleted.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {selectedReport.target.parent && (
+                    <div>
+                      <h4 className="text-admin-muted text-sm font-semibold">
+                        Parent comment
+                      </h4>
+                      <div className="mt-2 rounded-lg border border-white/10 p-3">
+                        <p className="text-sm wrap-break-word whitespace-pre-wrap">
+                          {selectedReport.target.parent.content}
+                        </p>
+                        <p className="text-admin-muted mt-2 text-xs">
+                          {selectedReport.target.parent.author
+                            ? `@${selectedReport.target.parent.author.username}`
+                            : 'Author unavailable'}
+                          {' · '}
+                          Comment #{selectedReport.target.parent.id}
+                        </p>
+                        {selectedReport.target.parent.deletedAt && (
+                          <p className="mt-1 text-xs text-red-400">
+                            Parent comment deleted
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedReport.target.post && (
+                    <div>
+                      <h4 className="text-admin-muted text-sm font-semibold">
+                        Related post
+                      </h4>
+                      <p className="mt-1 text-sm">
+                        {selectedReport.target.post.title}
+                      </p>
+                      <p className="text-admin-muted text-xs">
+                        Post #{selectedReport.target.post.id}
+                        {' · '}
+                        {selectedReport.target.post.publicationStatus}
+                      </p>
+                    </div>
+                  )}
+
+                  {selectedReport.target.profile && (
+                    <div>
+                      <h4 className="text-admin-muted text-sm font-semibold">
+                        Related profile
+                      </h4>
+                      <p className="mt-1 text-sm">
+                        @{selectedReport.target.profile.username}
+                      </p>
+                      <p className="text-admin-muted text-xs">
+                        User #{selectedReport.target.profile.id}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
             {!selectedReport.target && (
               <p className="text-admin-muted mt-2 text-sm">
