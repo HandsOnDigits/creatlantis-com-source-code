@@ -41,6 +41,17 @@ router.post('/', requireAuth, async (req, res) => {
     )
   }
 
+  if (targetType === 'COMMENT') {
+    targetExists = Boolean(
+      await db.orm.public.Comment.where({
+        id: Number(targetId),
+        deletedAt: null,
+      })
+        .select('id')
+        .first(),
+    )
+  }
+
   if (targetType === 'MEDIA') {
     const media = await db.orm.public.Media.where({
       id: targetId,

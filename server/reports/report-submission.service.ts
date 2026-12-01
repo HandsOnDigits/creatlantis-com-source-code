@@ -31,7 +31,7 @@ const reportsPool = new Pool({
 
 export interface SubmitReportInput {
   reporterUserId: number
-  targetType: 'USER' | 'POST' | 'MEDIA'
+  targetType: 'USER' | 'POST' | 'COMMENT' | 'MEDIA'
   targetId: string
   reason:
     | 'SPAM'

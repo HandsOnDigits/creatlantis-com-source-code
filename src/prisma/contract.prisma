@@ -36,6 +36,7 @@ enum NotificationType {
   FOLLOW
   POST_LIKE
   POST_COMMENT
+  PROFILE_COMMENT
   COMMENT_REPLY
   POST_APPROVED
   POST_REJECTED
@@ -102,6 +103,11 @@ model User {
   notificationsReceived   Notification[]           @relation(name: "NotificationRecipient")
   notificationsActed      Notification[]           @relation(name: "NotificationActor")
   notificationPreferences NotificationPreference[]
+
+  // Comments
+  commentsAuthored        Comment[]     @relation("CommentAuthor")
+  profileCommentsReceived Comment[]     @relation("ProfileComments")
+  commentLikes            CommentLike[]
 }
 
 model UserAvatar {
@@ -258,6 +264,7 @@ model Post {
   ratings   PostRating[]
   favorites PostFavorite[]
   views     PostView[]
+  comments  Comment[]
 }
 
 model PostMedia {
@@ -411,6 +418,51 @@ model PostView {
   @@index([postId, createdAt])
 }
 
+model Comment {
+  id Int @id @default(autoincrement())
+
+  author   User @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  authorId Int
+
+  // Exactly one target must be set: postId or profileId.
+  post   Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId Int?
+
+  profile   User? @relation("ProfileComments", fields: [profileId], references: [id], onDelete: Cascade)
+  profileId Int?
+
+  // Replies belong to another comment.
+  parent   Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  parentId Int?
+  replies  Comment[] @relation("CommentReplies")
+
+  content   String
+  createdAt TimestamptzString  @default(now())
+  updatedAt temporal.UpdatedAtString
+  editedAt  TimestamptzString?
+  deletedAt TimestamptzString?
+
+  likes CommentLike[]
+
+  @@index([postId, createdAt])
+  @@index([profileId, createdAt])
+  @@index([parentId, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model CommentLike {
+  comment   Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  commentId Int
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+
+  createdAt TimestamptzString @default(now())
+
+  @@id([commentId, userId])
+  @@index([userId, createdAt])
+}
+
 model Notification {
   id String @id @onCreate(uuid())
 
@@ -458,4 +510,3 @@ model InviteKey {
 
   @@index([expiresAt])
 }
-

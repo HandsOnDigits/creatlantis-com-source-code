@@ -13,6 +13,7 @@ const notificationTypes = [
   'FOLLOW',
   'POST_LIKE',
   'POST_COMMENT',
+  'PROFILE_COMMENT',
   'COMMENT_REPLY',
   'POST_APPROVED',
   'POST_REJECTED',

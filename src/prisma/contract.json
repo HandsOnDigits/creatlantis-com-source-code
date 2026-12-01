@@ -16,6 +16,14 @@
       "model": "CategoryPost",
       "namespace": "public"
     },
+    "Comment": {
+      "model": "Comment",
+      "namespace": "public"
+    },
+    "CommentLike": {
+      "model": "CommentLike",
+      "namespace": "public"
+    },
     "InviteKey": {
       "model": "InviteKey",
       "namespace": "public"
@@ -166,6 +174,10 @@
               {
                 "name": "POST_COMMENT",
                 "value": "POST_COMMENT"
+              },
+              {
+                "name": "PROFILE_COMMENT",
+                "value": "PROFILE_COMMENT"
               },
               {
                 "name": "COMMENT_REPLY",
@@ -518,6 +530,286 @@
               },
               "namespaceId": "public",
               "table": "CategoryPost"
+            }
+          },
+          "Comment": {
+            "fields": {
+              "authorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "content": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "editedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "parentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "postId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "profileId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "author": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "authorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "likes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "commentId"
+                  ]
+                },
+                "to": {
+                  "model": "CommentLike",
+                  "namespace": "public"
+                }
+              },
+              "parent": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "parentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Comment",
+                  "namespace": "public"
+                }
+              },
+              "post": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "postId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Post",
+                  "namespace": "public"
+                }
+              },
+              "profile": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "profileId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "replies": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "parentId"
+                  ]
+                },
+                "to": {
+                  "model": "Comment",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "authorId": {
+                  "column": "authorId"
+                },
+                "content": {
+                  "column": "content"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "deletedAt": {
+                  "column": "deletedAt"
+                },
+                "editedAt": {
+                  "column": "editedAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "parentId": {
+                  "column": "parentId"
+                },
+                "postId": {
+                  "column": "postId"
+                },
+                "profileId": {
+                  "column": "profileId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Comment"
+            }
+          },
+          "CommentLike": {
+            "fields": {
+              "commentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "comment": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "commentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Comment",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "commentId": {
+                  "column": "commentId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "CommentLike"
             }
           },
           "InviteKey": {
@@ -1284,6 +1576,21 @@
                 },
                 "to": {
                   "model": "CategoryPost",
+                  "namespace": "public"
+                }
+              },
+              "comments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "postId"
+                  ]
+                },
+                "to": {
+                  "model": "Comment",
                   "namespace": "public"
                 }
               },
@@ -2385,6 +2692,36 @@
                   "namespace": "public"
                 }
               },
+              "commentLikes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "CommentLike",
+                  "namespace": "public"
+                }
+              },
+              "commentsAuthored": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "authorId"
+                  ]
+                },
+                "to": {
+                  "model": "Comment",
+                  "namespace": "public"
+                }
+              },
               "media": {
                 "cardinality": "1:N",
                 "on": {
@@ -2502,6 +2839,21 @@
                 },
                 "to": {
                   "model": "Post",
+                  "namespace": "public"
+                }
+              },
+              "profileCommentsReceived": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "profileId"
+                  ]
+                },
+                "to": {
+                  "model": "Comment",
                   "namespace": "public"
                 }
               },
@@ -3125,6 +3477,325 @@
               },
               "uniques": []
             },
+            "Comment": {
+              "columns": {
+                "authorId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "content": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "editedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "parentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "postId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "profileId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Comment_authorId_idx_e47547ed"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "authorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Comment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Comment_postId_idx_a7a72715"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "postId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Comment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Post"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Comment_profileId_idx_d9cdfcaf"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "profileId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Comment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Comment_parentId_idx_6a68f597"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "parentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Comment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Comment"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "authorId",
+                    "createdAt"
+                  ],
+                  "name": "Comment_authorId_createdAt_idx_854b4c86",
+                  "prefix": "Comment_authorId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "authorId"
+                  ],
+                  "name": "Comment_authorId_idx_e47547ed",
+                  "prefix": "Comment_authorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "parentId",
+                    "createdAt"
+                  ],
+                  "name": "Comment_parentId_createdAt_idx_d5e7872e",
+                  "prefix": "Comment_parentId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "parentId"
+                  ],
+                  "name": "Comment_parentId_idx_6a68f597",
+                  "prefix": "Comment_parentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "postId",
+                    "createdAt"
+                  ],
+                  "name": "Comment_postId_createdAt_idx_b244c517",
+                  "prefix": "Comment_postId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "postId"
+                  ],
+                  "name": "Comment_postId_idx_a7a72715",
+                  "prefix": "Comment_postId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "profileId",
+                    "createdAt"
+                  ],
+                  "name": "Comment_profileId_createdAt_idx_38b1bc1b",
+                  "prefix": "Comment_profileId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "profileId"
+                  ],
+                  "name": "Comment_profileId_idx_d9cdfcaf",
+                  "prefix": "Comment_profileId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "CommentLike": {
+              "columns": {
+                "commentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "CommentLike_commentId_idx_b5a4f615"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "commentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CommentLike"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Comment"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "CommentLike_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CommentLike"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "commentId"
+                  ],
+                  "name": "CommentLike_commentId_idx_b5a4f615",
+                  "prefix": "CommentLike_commentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId",
+                    "createdAt"
+                  ],
+                  "name": "CommentLike_userId_createdAt_idx_f726f04a",
+                  "prefix": "CommentLike_userId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "CommentLike_userId_idx_a489d58a",
+                  "prefix": "CommentLike_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "commentId",
+                  "userId"
+                ]
+              },
+              "uniques": []
+            },
             "InviteKey": {
               "columns": {
                 "createdAt": {
@@ -3486,8 +4157,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "Notification_type_check_5451d273",
+                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "Notification_type_check_28bdaee5",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -3636,8 +4307,8 @@
             "NotificationPreference": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "NotificationPreference_type_check_5451d273",
+                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "NotificationPreference_type_check_28bdaee5",
                   "prefix": "NotificationPreference_type_check"
                 }
               ],
@@ -5116,6 +5787,7 @@
                 "FOLLOW",
                 "POST_LIKE",
                 "POST_COMMENT",
+                "PROFILE_COMMENT",
                 "COMMENT_REPLY",
                 "POST_APPROVED",
                 "POST_REJECTED",
@@ -5149,10 +5821,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2475cefb4533072e1af474ebd6c7d406052757b691784b033e4e883b56bddbe0"
+    "storageHash": "5c13fc876d0d86d69a6df4e1d396087c74256f8eabd8989f8d4c2f674bf2d622"
   },
   "execution": {
-    "executionHash": "927f253620e2f1a9ea1e477d91cf80bb586fa8ab25a110a04160f262696e745f",
+    "executionHash": "33dfc616988fc15012f62eda43d24045e4f7535e8ecc31134a77c2ceffc60393",
     "mutations": {
       "defaults": [
         {
@@ -5177,6 +5849,21 @@
           },
           "ref": {
             "entry": "Category",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestamptzStringNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestamptzStringNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Comment",
             "field": "updatedAt",
             "namespace": "public"
           }

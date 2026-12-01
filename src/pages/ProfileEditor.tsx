@@ -43,6 +43,7 @@ const availableWidgets: {
   { type: 'links', label: 'Links' },
   { type: 'friends', label: 'Friends' },
   { type: 'favorites', label: 'Favorites' },
+  { type: 'comments', label: 'Comments' },
 ]
 
 function getWidgetLabel(type: ProfileWidget['type']) {

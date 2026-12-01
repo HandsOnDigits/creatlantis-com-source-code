@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const createReportSchema = z
   .object({
-    targetType: z.enum(['USER', 'POST', 'MEDIA']),
+    targetType: z.enum(['USER', 'POST', 'COMMENT', 'MEDIA']),
     targetId: z.string().trim().min(1).max(100),
     reason: z.enum([
       'SPAM',
