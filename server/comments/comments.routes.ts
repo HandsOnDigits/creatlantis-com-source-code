@@ -116,7 +116,6 @@ const commentSelect = `
     ON u."id" = c."authorId"
   LEFT JOIN public."UserAvatar" ua
     ON ua."userId" = u."id"
-    AND ua."status" = 'APPROVED'
     AND ua."publicObjectKey" IS NOT NULL
 `
 

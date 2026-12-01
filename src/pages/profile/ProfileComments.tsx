@@ -1,6 +1,6 @@
 import type { PublicProfile } from '../../api'
 
-import CommentsSection from './CommentsSection'
+import CommentsSection from '../../components/CommentsSection'
 
 interface ProfileCommentsProps {
   profile: PublicProfile

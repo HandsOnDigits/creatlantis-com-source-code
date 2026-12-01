@@ -1,4 +1,4 @@
-import CommentsSection from './profile/CommentsSection'
+import CommentsSection from '../components/CommentsSection'
 
 interface PostCommentsProps {
   postId: number

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { useAuth } from '../../AuthContext'
-import { commentsApi, type Comment } from '../../api'
+import { useAuth } from '../AuthContext'
+import { commentsApi, type Comment } from '../api'
 
-import ReportDialog from '../../components/reports/ReportDialog'
+import ReportDialog from './reports/ReportDialog'
 
-import ProfileContent from './ProfileContent'
+import ProfileContent from '../pages/profile/ProfileContent'
 
 type CommentsTarget =
   | {
@@ -250,17 +250,13 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
           isReply ? 'ml-6 pl-4 sm:ml-10' : ''
         }`}
       >
-        <div className="flex items-start gap-3">
+        <div className="bg-background-blend flex items-start gap-3 p-2">
           <Link
             to={`/profile/${encodeURIComponent(comment.author.username)}`}
             className="shrink-0"
           >
             {comment.author.avatarUrl ? (
-              <img
-                src={comment.author.avatarUrl}
-                alt=""
-                className="size-10 rounded-full object-cover"
-              />
+              <img src={comment.author.avatarUrl} className="size-10" />
             ) : (
               <div className="flex size-10 items-center justify-center rounded-full bg-current/10 text-sm">
                 {comment.author.username.charAt(0).toUpperCase()}
@@ -508,11 +504,11 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
         <div className="mt-4 flex justify-center">
           <button
             type="button"
-            className="cancel"
+            className="edit"
             disabled={loadingMore}
             onClick={() => void loadMore()}
           >
-            {loadingMore ? 'Loading...' : 'Load more comments'}
+            {loadingMore ? 'Loading...' : 'Load more'}
           </button>
         </div>
       )}
