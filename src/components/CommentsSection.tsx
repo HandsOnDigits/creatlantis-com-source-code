@@ -4,14 +4,13 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import { commentsApi, type Comment } from '../api'
 
-import ReportDialog from './reports/ReportDialog'
+import ReportButton from './ReportButton'
 import Favorite from './Favorite'
 import { HorizontalHR } from './HRLines'
 
 import RichContent from './RichContent'
 
 // Images
-import reportIcon from '../assets/images/icons/reportIcon.webp'
 import commentIcon from '../assets/images/icons/commentIcon.webp'
 
 type CommentsTarget =
@@ -55,10 +54,6 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
   const [editContent, setEditContent] = useState('')
 
   const [busyIds, setBusyIds] = useState<number[]>([])
-  const [reportingCommentId, setReportingCommentId] = useState<number | null>(
-    null,
-  )
-  const [reportedIds, setReportedIds] = useState<number[]>([])
 
   const isOwner = target.type === 'profile' && user?.id === target.ownerId
 
@@ -327,23 +322,11 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
 
                 {/* Report icon */}
                 {user && !isAuthor && (
-                  <button
-                    type="button"
-                    disabled={isBusy || reportedIds.includes(comment.id)}
-                    onClick={() => setReportingCommentId(comment.id)}
-                    className="w-fit hover:opacity-50"
-                    title="Report"
-                    aria-label="Report"
-                  >
-                    {reportedIds.includes(comment.id) ? (
-                      'Reported'
-                    ) : (
-                      <img
-                        src={reportIcon}
-                        className="feedback-icon mr-2 size-8"
-                      />
-                    )}
-                  </button>
+                  <ReportButton
+                    targetType="COMMENT"
+                    targetId={comment.id}
+                    disabled={isBusy}
+                  />
                 )}
               </div>
             )}
@@ -531,21 +514,6 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
             {loadingMore ? 'Loading...' : 'Load more'}
           </button>
         </div>
-      )}
-
-      {reportingCommentId !== null && (
-        <ReportDialog
-          targetType="COMMENT"
-          targetId={reportingCommentId}
-          onClose={() => setReportingCommentId(null)}
-          onSubmitted={() => {
-            setReportedIds((current) =>
-              current.includes(reportingCommentId)
-                ? current
-                : [...current, reportingCommentId],
-            )
-          }}
-        />
       )}
     </section>
   )

@@ -11,6 +11,7 @@ import { useAuth } from '../AuthContext'
 import { ProfileIcon } from '../components/ProfileIcon'
 import { HorizontalHR } from '../components/HRLines'
 import StarStatistics from '../components/StarStatistics'
+import ReportButton from '../components/ReportButton'
 
 import {
   postsApi,
@@ -517,7 +518,7 @@ function Post() {
             {feedbackLoading && !feedback ? (
               <p className="text-sm opacity-60">Loading feedback...</p>
             ) : feedback ? (
-              <div className="flex justify-center">
+              <div className="flex items-center justify-center">
                 {/* Rating */}
                 <div className="flex flex-col items-center gap-2">
                   {user ? (
@@ -574,6 +575,14 @@ function Post() {
                     {feedback.viewCount === 1 ? 'view' : 'views'}
                   </span>
                 </div>
+
+                {user && user.id !== post.authorId && (
+                  <ReportButton
+                    targetType="POST"
+                    targetId={post.id}
+                    className="ml-4 w-fit"
+                  />
+                )}
               </div>
             ) : (
               <p className="text-sm opacity-60">
