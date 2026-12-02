@@ -1,5 +1,5 @@
 // Images
-import search_icon from './assets/images/icons/searchIcon.webp'
+import search_icon from '../assets/images/icons/searchIcon.webp'
 
 export type CollectionType = 'posts' | 'users'
 export type CollectionSort = 'newest' | 'oldest' | 'alphabetical'

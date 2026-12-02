@@ -8,8 +8,8 @@ import {
 } from 'react'
 
 import { AuthStatus, useAuth } from './AuthContext'
-import { notificationsApi } from './api'
-import type { Notification as NotificationItem } from './api'
+import { notificationsApi } from '../api'
+import type { Notification as NotificationItem } from '../api'
 import { useLive } from './LiveContext'
 
 interface NotificationContextValue {

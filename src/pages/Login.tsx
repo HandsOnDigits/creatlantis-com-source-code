@@ -1,6 +1,6 @@
 ﻿import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { useAuth, AuthStatus } from '../AuthContext'
+import { useAuth, AuthStatus } from '../components/AuthContext'
 
 import { VerticalHR } from '../components/HRLines'
 

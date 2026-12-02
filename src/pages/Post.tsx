@@ -6,7 +6,7 @@ import {
 } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-import { useAuth } from '../AuthContext'
+import { useAuth } from '../components/AuthContext'
 
 import { ProfileIcon } from '../components/ProfileIcon'
 import { HorizontalHR } from '../components/HRLines'
@@ -21,7 +21,7 @@ import {
   type PostFeedback,
 } from '../api'
 
-import { Image, Journal } from '../PostElements'
+import { Image, Journal } from '../components/PostElements'
 import PostComments from './PostComments'
 
 import NumberDisplay from '../components/NumberDisplay'

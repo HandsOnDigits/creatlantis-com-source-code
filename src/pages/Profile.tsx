@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 
-import { useAuth } from '../AuthContext'
+import { useAuth } from '../components/AuthContext'
 
 // Taps
 import ProfileTabs from './profile/ProfileTabs'

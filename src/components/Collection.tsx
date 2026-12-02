@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import type { CollectionType, CollectionSort } from './SearchAndFilter'
 
 import { Journal, Image } from './PostElements'
-import { HorizontalHR } from './components/HRLines'
+import { HorizontalHR } from './HRLines'
 import {
   categoriesApi,
   postsApi,
@@ -12,7 +12,7 @@ import {
   type Category,
   type Post,
   type UserDirectoryEntry,
-} from './api'
+} from '../api'
 
 interface CollectionProps {
   collectionType: CollectionType

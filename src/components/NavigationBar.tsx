@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth, AuthStatus } from './AuthContext'
 
-import { profilesApi, type PublicProfile } from './api'
+import { profilesApi, type PublicProfile } from '../api'
 
-import { VerticalHR, HorizontalHR } from './components/HRLines'
+import { VerticalHR, HorizontalHR } from './HRLines'
 
 import { useNotifications } from './NotificationContext'
 
@@ -16,9 +16,9 @@ import SearchAndFilter, {
 import Inbox from './Inbox'
 
 // Images
-import test_icon from './assets/images/test_icon.webp'
-import default_pp from './assets/images/default_pp.webp'
-import more_icon from './assets/images/icons/moreIcon.webp'
+import test_icon from '../assets/images/test_icon.webp'
+import default_pp from '../assets/images/default_pp.webp'
+import more_icon from '../assets/images/icons/moreIcon.webp'
 
 interface NavigationBarProps {
   collectionType: CollectionType

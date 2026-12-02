@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { Image, Journal } from '../../PostElements'
+import { Image, Journal } from '../../components/PostElements'
 import RichContent from '../../components/RichContent'
 import ProfileComments from './ProfileComments'
 

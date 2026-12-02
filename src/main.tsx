@@ -2,9 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { AuthProvider } from './AuthContext.tsx'
-import { LiveProvider } from './LiveContext'
-import { NotificationProvider } from './NotificationContext'
+import { AuthProvider } from './components/AuthContext.tsx'
+import { LiveProvider } from './components/LiveContext.tsx'
+import { NotificationProvider } from './components/NotificationContext.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

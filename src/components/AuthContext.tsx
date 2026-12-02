@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import { api, ApiError, clearAccessToken, setAccessToken } from './api'
+import { api, ApiError, clearAccessToken, setAccessToken } from '../api'
 
 interface ApiResponse<T> {
   data: T

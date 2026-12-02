@@ -1,12 +1,12 @@
 ﻿import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
-import type { CollectionType, CollectionSort } from './SearchAndFilter'
+import type { CollectionType, CollectionSort } from './components/SearchAndFilter'
 
-import { useLive } from './LiveContext'
+import { useLive } from './components/LiveContext'
 
 // Pages
-import NavigationBar from './NavigationBar'
+import NavigationBar from './components/NavigationBar'
 import Home from './pages/Home'
 import Upload from './pages/Upload'
 import Login from './pages/Login'
@@ -14,7 +14,7 @@ import Register from './pages/Register'
 import Post from './pages/Post'
 import EditPost from './pages/EditPost'
 import PendingPosts from './pages/PendingPosts'
-import ProtectedRoute from './ProtectedRoute'
+import ProtectedRoute from './components/ProtectedRoute'
 import Profile from './pages/Profile'
 import ProfileEditor from './pages/ProfileEditor'
 import Settings from './pages/settings'

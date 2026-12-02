@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Image, Journal } from '../../PostElements'
+import { Image, Journal } from '../../components/PostElements'
 import type { Post } from '../../api'
 
 import { HorizontalHR } from '../../components/HRLines'

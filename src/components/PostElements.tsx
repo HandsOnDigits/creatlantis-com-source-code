@@ -1,6 +1,6 @@
-import type { PostImageVariant } from './api'
+import type { PostImageVariant } from '../api'
 
-import RichContent from './components/RichContent'
+import RichContent from './RichContent'
 
 // --- Journal Component ---
 export function Journal({ contentHtml }: { contentHtml: string }) {

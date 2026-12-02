@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-import { useAuth } from '../AuthContext'
+import { useAuth } from '../components/AuthContext'
 import {
   notesApi,
   type NotesConversationMembership,
   type NotesMessage,
 } from '../api'
 
-import { useLive } from '../LiveContext'
+import { useLive } from '../components/LiveContext'
 
 import NavTabs, { type NavTab } from '../components/NavTabs'
 

@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom'
 import { AuthStatus } from './AuthContext'
 
 // Images
-import inbox_icon from './assets/images/icons/inboxIcon.webp'
-import bell_icon from './assets/images/icons/bellIcon.webp'
+import inbox_icon from '../assets/images/icons/inboxIcon.webp'
+import bell_icon from '../assets/images/icons/bellIcon.webp'
 
 interface InboxProps {
   status: AuthStatus

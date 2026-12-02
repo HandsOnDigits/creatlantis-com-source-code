@@ -1,5 +1,5 @@
-import Collection from '../Collection'
-import type { CollectionType, CollectionSort } from '../SearchAndFilter'
+import Collection from '../components/Collection'
+import type { CollectionType, CollectionSort } from '../components/SearchAndFilter'
 
 interface HomeProps {
   collectionType: CollectionType

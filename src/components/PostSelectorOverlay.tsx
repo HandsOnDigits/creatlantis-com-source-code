@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { postsApi, type Post } from '../api'
 
-import { Image, Journal } from '../PostElements'
+import { Image, Journal } from './PostElements'
 
 // Icon
 import searchIcon from '../assets/images/icons/searchIcon.webp'

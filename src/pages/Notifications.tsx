@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNotifications } from '../NotificationContext'
+import { useNotifications } from '../components/NotificationContext'
 
 import NavTabs, { type NavTab } from '../components/NavTabs'
 

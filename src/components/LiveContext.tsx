@@ -9,7 +9,7 @@ import {
 } from 'react'
 
 import { AuthStatus, useAuth } from './AuthContext'
-import { authApi, getAccessToken, getApiUrl } from './api'
+import { authApi, getAccessToken, getApiUrl } from '../api'
 
 export type LiveEventType =
   | 'post.created'
