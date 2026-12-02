@@ -21,6 +21,7 @@ interface PendingPost {
   type: string
   title: string
   content: string | null
+  contentHtml: string
   createdAt: string
   author: {
     id: number
@@ -193,10 +194,11 @@ export default function PostsPage() {
                 </time>
               </div>
 
-              {post.content && (
-                <p className="mb-4 text-sm whitespace-pre-wrap text-white/80">
-                  {post.content}
-                </p>
+              {post.contentHtml && (
+                <div
+                  className="post-content mb-5 text-sm text-white/80"
+                  dangerouslySetInnerHTML={{ __html: post.contentHtml }}
+                />
               )}
 
               {post.media.length > 0 && (

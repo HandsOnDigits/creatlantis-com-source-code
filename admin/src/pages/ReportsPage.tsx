@@ -1,9 +1,26 @@
 import { useCallback, useEffect, useState } from 'react'
 
+interface ReportMediaPreview {
+  id: string
+  originalFilename: string
+  originalMimeType: string
+  originalSize: number | null
+  width: number | null
+  height: number | null
+  status: string
+  originalUrl: string | null
+  variants: {
+    width: number
+    height: number
+    format: string
+    url: string
+  }[]
+}
+
 interface AdminReport {
   id: string
   reporterUserId: number | null
-  targetType: 'USER' | 'POST' | 'COMMENT' | 'MEDIA'
+  targetType: 'USER' | 'POST' | 'COMMENT' | 'MEDIA' | 'AVATAR'
   targetId: string
   reason:
     | 'SPAM'
@@ -49,6 +66,7 @@ type ReportDetails = AdminReport & {
           type: string
           title: string
           content: string | null
+          contentHtml?: string
           authorId: number
           publicationStatus: string
           createdAt: string
@@ -57,15 +75,7 @@ type ReportDetails = AdminReport & {
             username: string
             name: string | null
           } | null
-          media: {
-            id: string
-            originalFilename: string
-            originalMimeType: string
-            originalSize: number
-            width: number | null
-            height: number | null
-            status: string
-          }[]
+          media: ReportMediaPreview[]
         } | null
       }
     | {
@@ -75,11 +85,13 @@ type ReportDetails = AdminReport & {
           userId: number
           originalFilename: string
           originalMimeType: string
-          originalSize: number
+          originalSize: number | null
           width: number | null
           height: number | null
           status: string
           createdAt: string
+          originalUrl: string | null
+          variants: ReportMediaPreview['variants']
           post: {
             id: number
             title: string
@@ -115,6 +127,15 @@ type ReportDetails = AdminReport & {
             id: number
             title: string
             publicationStatus: string
+            type?: string
+            content?: string | null
+            contentHtml?: string
+            author?: {
+              id: number
+              username: string
+              name: string | null
+            } | null
+            media?: ReportMediaPreview[]
           } | null
           profile: {
             id: number
@@ -122,9 +143,74 @@ type ReportDetails = AdminReport & {
           } | null
         } | null
       }
+    | {
+        targetType: 'AVATAR'
+        target: {
+          id: string
+          userId: number
+          originalFilename: string
+          mimeType: string
+          size: number | null
+          width: number | null
+          height: number | null
+          status: string
+          rejectionReason: string | null
+          reviewedAt: string | null
+          createdAt: string
+          previewUrl: string | null
+          author: {
+            id: number
+            username: string
+            name: string | null
+          } | null
+        } | null
+      }
   )
 
 const API_URL = 'http://localhost:3001/api'
+
+function MediaPreview({ media }: { media: ReportMediaPreview }) {
+  const imageUrl = media.variants[0]?.url ?? media.originalUrl
+
+  return (
+    <div className="min-w-0 overflow-hidden rounded-lg border border-white/10 bg-black/20">
+      {imageUrl ? (
+        <a
+          href={media.originalUrl ?? imageUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="block"
+        >
+          <img
+            src={imageUrl}
+            alt={media.originalFilename}
+            loading="lazy"
+            className="max-h-130 w-full object-contain"
+          />
+        </a>
+      ) : (
+        <div className="text-admin-muted flex min-h-32 items-center justify-center p-4 text-sm">
+          Preview unavailable ({media.status})
+        </div>
+      )}
+
+      <div className="text-admin-muted border-t border-white/10 p-3 text-xs">
+        <p className="font-medium break-all text-white">
+          {media.originalFilename}
+        </p>
+        <p className="mt-1">
+          {media.width ?? '?'} × {media.height ?? '?'}
+          {' · '}
+          {media.originalMimeType}
+          {' · '}
+          {media.originalSize === null
+            ? 'Unknown size'
+            : `${(media.originalSize / 1024).toFixed(1)} KB`}
+        </p>
+      </div>
+    </div>
+  )
+}
 
 export default function ReportsPage() {
   const [reports, setReports] = useState<AdminReport[]>([])
@@ -358,59 +444,155 @@ export default function ReportsPage() {
             )}
 
             {selectedReport.targetType === 'POST' && selectedReport.target && (
-              <div className="mt-2 space-y-1 text-sm">
-                <p>
-                  <strong>Title:</strong> {selectedReport.target.title}
-                </p>
-                <p>
-                  <strong>Type:</strong> {selectedReport.target.type}
-                </p>
-                <p>
-                  <strong>Author:</strong>{' '}
-                  {selectedReport.target.author?.username || 'Unavailable'}
-                </p>
-                <p>
-                  <strong>Publication status:</strong>{' '}
-                  {selectedReport.target.publicationStatus}
-                </p>
-                <p>
-                  <strong>Content:</strong>{' '}
-                  {selectedReport.target.content || 'No text content.'}
-                </p>
-                <p>
-                  <strong>Media:</strong> {selectedReport.target.media.length}
-                </p>
+              <div className="mt-4 space-y-4">
+                <div className="space-y-1 text-sm">
+                  <p>
+                    <strong>Title:</strong> {selectedReport.target.title}
+                  </p>
+                  <p>
+                    <strong>Type:</strong> {selectedReport.target.type}
+                  </p>
+                  <p>
+                    <strong>Author:</strong>{' '}
+                    {selectedReport.target.author?.username || 'Unavailable'}
+                  </p>
+                  <p>
+                    <strong>Publication status:</strong>{' '}
+                    {selectedReport.target.publicationStatus}
+                  </p>
+                  <p>
+                    <strong>Post ID:</strong> {selectedReport.target.id}
+                  </p>
+                </div>
+
+                {selectedReport.target.contentHtml ? (
+                  <div
+                    className="prose prose-invert max-w-none overflow-hidden rounded-lg border border-white/10 bg-white/5 p-4 text-sm"
+                    dangerouslySetInnerHTML={{
+                      __html: selectedReport.target.contentHtml,
+                    }}
+                  />
+                ) : selectedReport.target.content ? (
+                  <div className="rounded-lg border border-white/10 bg-white/5 p-4 text-sm wrap-break-word whitespace-pre-wrap">
+                    {selectedReport.target.content}
+                  </div>
+                ) : null}
+
+                {selectedReport.target.media.length > 0 && (
+                  <div>
+                    <h4 className="mb-3 text-sm font-semibold">
+                      Attached media ({selectedReport.target.media.length})
+                    </h4>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      {selectedReport.target.media.map((media) => (
+                        <MediaPreview key={media.id} media={media} />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
             {selectedReport.targetType === 'MEDIA' && selectedReport.target && (
-              <div className="mt-2 space-y-1 text-sm">
-                <p>
-                  <strong>Filename:</strong>{' '}
-                  {selectedReport.target.originalFilename}
-                </p>
-                <p>
-                  <strong>MIME type:</strong>{' '}
-                  {selectedReport.target.originalMimeType}
-                </p>
-                <p>
-                  <strong>Size:</strong> {selectedReport.target.originalSize}{' '}
-                  bytes
-                </p>
-                <p>
-                  <strong>Status:</strong> {selectedReport.target.status}
-                </p>
-                <p>
-                  <strong>Dimensions:</strong>{' '}
-                  {selectedReport.target.width ?? '?'} ×{' '}
-                  {selectedReport.target.height ?? '?'}
-                </p>
-                <p>
-                  <strong>Linked post:</strong>{' '}
-                  {selectedReport.target.post?.title || 'Unavailable'}
-                </p>
+              <div className="mt-4 space-y-4">
+                <div className="space-y-1 text-sm">
+                  <p>
+                    <strong>Filename:</strong>{' '}
+                    {selectedReport.target.originalFilename}
+                  </p>
+                  <p>
+                    <strong>MIME type:</strong>{' '}
+                    {selectedReport.target.originalMimeType}
+                  </p>
+                  <p>
+                    <strong>Size:</strong>{' '}
+                    {selectedReport.target.originalSize === null
+                      ? 'Unknown'
+                      : `${selectedReport.target.originalSize} bytes`}
+                  </p>
+                  <p>
+                    <strong>Status:</strong> {selectedReport.target.status}
+                  </p>
+                  <p>
+                    <strong>Dimensions:</strong>{' '}
+                    {selectedReport.target.width ?? '?'} ×{' '}
+                    {selectedReport.target.height ?? '?'}
+                  </p>
+                  <p>
+                    <strong>Linked post:</strong>{' '}
+                    {selectedReport.target.post?.title || 'Unavailable'}
+                  </p>
+                </div>
+
+                <MediaPreview
+                  media={{
+                    id: selectedReport.target.id,
+                    originalFilename: selectedReport.target.originalFilename,
+                    originalMimeType: selectedReport.target.originalMimeType,
+                    originalSize: selectedReport.target.originalSize,
+                    width: selectedReport.target.width,
+                    height: selectedReport.target.height,
+                    status: selectedReport.target.status,
+                    originalUrl: selectedReport.target.originalUrl,
+                    variants: selectedReport.target.variants,
+                  }}
+                />
               </div>
             )}
+
+            {selectedReport.targetType === 'AVATAR' &&
+              selectedReport.target && (
+                <div className="mt-4 space-y-4">
+                  <div className="space-y-1 text-sm">
+                    <p>
+                      <strong>Username:</strong>{' '}
+                      {selectedReport.target.author?.username || 'Unavailable'}
+                    </p>
+                    <p>
+                      <strong>Filename:</strong>{' '}
+                      {selectedReport.target.originalFilename}
+                    </p>
+                    <p>
+                      <strong>MIME type:</strong>{' '}
+                      {selectedReport.target.mimeType}
+                    </p>
+                    <p>
+                      <strong>Status:</strong> {selectedReport.target.status}
+                    </p>
+                    <p>
+                      <strong>Dimensions:</strong>{' '}
+                      {selectedReport.target.width ?? '?'} ×{' '}
+                      {selectedReport.target.height ?? '?'}
+                    </p>
+                    {selectedReport.target.rejectionReason && (
+                      <p>
+                        <strong>Rejection reason:</strong>{' '}
+                        {selectedReport.target.rejectionReason}
+                      </p>
+                    )}
+                  </div>
+
+                  {selectedReport.target.previewUrl ? (
+                    <div className="max-w-sm overflow-hidden rounded-lg border border-white/10 bg-black/20">
+                      <a
+                        href={selectedReport.target.previewUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <img
+                          src={selectedReport.target.previewUrl}
+                          alt={`Avatar for ${selectedReport.target.author?.username ?? 'user'}`}
+                          className="max-h-96 w-full object-contain"
+                        />
+                      </a>
+                    </div>
+                  ) : (
+                    <p className="text-admin-muted text-sm">
+                      Avatar preview unavailable.
+                    </p>
+                  )}
+                </div>
+              )}
 
             {selectedReport.targetType === 'COMMENT' &&
               selectedReport.target && (
@@ -486,14 +668,39 @@ export default function ReportsPage() {
                       <h4 className="text-admin-muted text-sm font-semibold">
                         Related post
                       </h4>
-                      <p className="mt-1 text-sm">
+
+                      <p className="mt-1 text-sm font-medium">
                         {selectedReport.target.post.title}
                       </p>
+
                       <p className="text-admin-muted text-xs">
                         Post #{selectedReport.target.post.id}
                         {' · '}
                         {selectedReport.target.post.publicationStatus}
+                        {selectedReport.target.post.author &&
+                          ` · @${selectedReport.target.post.author.username}`}
                       </p>
+
+                      {selectedReport.target.post.contentHtml ? (
+                        <div
+                          className="prose prose-invert mt-3 max-w-none overflow-hidden rounded-lg border border-white/10 bg-white/5 p-4 text-sm"
+                          dangerouslySetInnerHTML={{
+                            __html: selectedReport.target.post.contentHtml,
+                          }}
+                        />
+                      ) : selectedReport.target.post.content ? (
+                        <p className="mt-3 rounded-lg border border-white/10 bg-white/5 p-3 text-sm wrap-break-word whitespace-pre-wrap">
+                          {selectedReport.target.post.content}
+                        </p>
+                      ) : null}
+
+                      {(selectedReport.target.post.media?.length ?? 0) > 0 && (
+                        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          {selectedReport.target.post.media?.map((media) => (
+                            <MediaPreview key={media.id} media={media} />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
 

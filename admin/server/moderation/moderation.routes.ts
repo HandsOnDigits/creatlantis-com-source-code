@@ -12,11 +12,110 @@ import {
   getPublicObjectUrl,
 } from '../../../server/storage/b2.client'
 
+import { renderContent } from '../../../server/utils/rendering'
+
 import { approvePost, rejectPost } from './post-moderation.service'
 import { approveAvatar, rejectAvatar } from './avatar-approval.service'
 import { ReportStatusError, updateReportStatus } from './report-status.service'
 
 const router = Router()
+
+async function getReportMediaPreview(
+  mediaId: string,
+  publicationStatus: string | null,
+) {
+  const record = await mainDb.orm.public.Media.where({
+    id: mediaId,
+  })
+    .select(
+      'id',
+      'originalKey',
+      'publicOriginalKey',
+      'originalFilename',
+      'originalMimeType',
+      'originalSize',
+      'width',
+      'height',
+      'status',
+    )
+    .first()
+
+  if (!record) return null
+
+  const base = {
+    id: record.id,
+    originalFilename: record.originalFilename,
+    originalMimeType: record.originalMimeType,
+    originalSize:
+      record.originalSize === null ? null : Number(record.originalSize),
+    width: record.width,
+    height: record.height,
+    status: record.status,
+  }
+
+  if (record.status !== 'READY') {
+    return {
+      ...base,
+      originalUrl: null,
+      variants: [],
+    }
+  }
+
+  // Approved media lives in public storage.
+  if (publicationStatus === 'APPROVED') {
+    const variants = await mainDb.orm.public.MediaVariant.where({
+      mediaId: record.id,
+    })
+      .orderBy((variant) => variant.width.asc())
+      .select('width', 'height', 'format', 'publicObjectKey')
+      .all()
+
+    return {
+      ...base,
+      originalUrl: record.publicOriginalKey
+        ? getPublicObjectUrl(record.publicOriginalKey)
+        : null,
+      variants: variants
+        .filter((variant) => variant.publicObjectKey !== null)
+        .map((variant) => ({
+          width: variant.width,
+          height: variant.height,
+          format: variant.format,
+          url: getPublicObjectUrl(variant.publicObjectKey!),
+        })),
+    }
+  }
+
+  // Rejected media has had its staging objects deleted.
+  if (publicationStatus !== 'PENDING_APPROVAL') {
+    return {
+      ...base,
+      originalUrl: null,
+      variants: [],
+    }
+  }
+
+  // Pending media still lives in private staging storage.
+  const variants = await mainDb.orm.public.MediaVariant.where({
+    mediaId: record.id,
+  })
+    .orderBy((variant) => variant.width.asc())
+    .select('width', 'height', 'format', 'objectKey')
+    .all()
+
+  return {
+    ...base,
+    originalUrl: await createOriginalDownloadUrl(record.originalKey),
+    variants: await Promise.all(
+      variants.map(async (variant) => ({
+        width: variant.width,
+        height: variant.height,
+        format: variant.format,
+        url: await createOriginalDownloadUrl(variant.objectKey),
+      })),
+    ),
+  }
+}
 
 router.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store')
@@ -198,6 +297,9 @@ router.get(
 
           return {
             ...post,
+            contentHtml: post.content
+              ? renderContent(post.content, { context: 'post' })
+              : '',
             author: author
               ? {
                   id: author.id,
@@ -581,37 +683,16 @@ router.get(
               .all()
 
             const media = await Promise.all(
-              postMedia.map(async (item) => {
-                const record = await mainDb.orm.public.Media.where({
-                  id: item.mediaId,
-                })
-                  .select(
-                    'id',
-                    'originalFilename',
-                    'originalMimeType',
-                    'originalSize',
-                    'width',
-                    'height',
-                    'status',
-                  )
-                  .first()
-
-                if (!record) return null
-
-                return {
-                  id: record.id,
-                  originalFilename: record.originalFilename,
-                  originalMimeType: record.originalMimeType,
-                  originalSize: Number(record.originalSize),
-                  width: record.width,
-                  height: record.height,
-                  status: record.status,
-                }
-              }),
+              postMedia.map((item) =>
+                getReportMediaPreview(item.mediaId, post.publicationStatus),
+              ),
             )
 
             target = {
               ...post,
+              contentHtml: post.content
+                ? renderContent(post.content, { context: 'post' })
+                : '',
               author: author
                 ? {
                     id: author.id,
@@ -761,16 +842,26 @@ router.get(
                 .first()
             : null
 
+          const preview = await getReportMediaPreview(
+            mediaRecord.id,
+            post?.publicationStatus ?? null,
+          )
+
           target = {
             id: mediaRecord.id,
             userId: mediaRecord.userId,
             originalFilename: mediaRecord.originalFilename,
             originalMimeType: mediaRecord.originalMimeType,
-            originalSize: Number(mediaRecord.originalSize),
+            originalSize:
+              mediaRecord.originalSize === null
+                ? null
+                : Number(mediaRecord.originalSize),
             width: mediaRecord.width,
             height: mediaRecord.height,
             status: mediaRecord.status,
             createdAt: mediaRecord.createdAt,
+            originalUrl: preview?.originalUrl ?? null,
+            variants: preview?.variants ?? [],
             post: post
               ? {
                   id: post.id,
