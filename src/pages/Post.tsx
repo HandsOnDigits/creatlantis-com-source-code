@@ -475,7 +475,7 @@ function Post() {
             <div className="flex w-full flex-col items-center gap-4">
               {(post.images ?? []).map((media) => {
                 const largest = getLargestImage(media.variants)
-                const viewerUrl = largest?.url ?? media.originalUrl
+                const viewerUrl = media.originalUrl ?? largest?.url
 
                 return (
                   <Image
@@ -485,6 +485,7 @@ function Post() {
                     width={media.width}
                     height={media.height}
                     alt={post.title}
+                    useOriginal
                     onClick={
                       viewerUrl
                         ? () => openViewer(viewerUrl, post.title)

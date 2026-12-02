@@ -20,6 +20,7 @@ export function Image({
   alt,
   onClick,
   className = '',
+  useOriginal = false,
 }: {
   variants: PostImageVariant[]
   originalUrl?: string | null
@@ -28,6 +29,7 @@ export function Image({
   alt: string
   onClick?: () => void
   className?: string
+  useOriginal?: boolean
 }) {
   const webp = variants
     .filter((variant) => variant.format === 'WEBP')
@@ -38,7 +40,8 @@ export function Image({
     .sort((a, b) => a.width - b.width)
 
   const fallback = webp.at(-1) ?? avif.at(-1)
-  const src = fallback?.url ?? originalUrl
+  const showOriginal = useOriginal && Boolean(originalUrl)
+  const src = showOriginal ? originalUrl : (fallback?.url ?? originalUrl)
 
   if (!src) return null
 
@@ -47,7 +50,7 @@ export function Image({
 
   return (
     <picture className="image post block max-w-full overflow-hidden">
-      {avif.length > 0 && (
+      {!showOriginal && avif.length > 0 && (
         <source
           type="image/avif"
           srcSet={makeSrcSet(avif)}
@@ -55,7 +58,7 @@ export function Image({
         />
       )}
 
-      {webp.length > 0 && (
+      {!showOriginal && webp.length > 0 && (
         <source
           type="image/webp"
           srcSet={makeSrcSet(webp)}
@@ -66,8 +69,16 @@ export function Image({
       <img
         src={src}
         alt={alt}
-        width={fallback?.width ?? width ?? undefined}
-        height={fallback?.height ?? height ?? undefined}
+        width={
+          showOriginal
+            ? (width ?? undefined)
+            : (fallback?.width ?? width ?? undefined)
+        }
+        height={
+          showOriginal
+            ? (height ?? undefined)
+            : (fallback?.height ?? height ?? undefined)
+        }
         loading="lazy"
         decoding="async"
         onClick={onClick}
