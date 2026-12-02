@@ -194,7 +194,7 @@ function Upload() {
       <form onSubmit={handleSubmit} className="p-0">
         <h1 className="big-text">Create {postTypeLabels[postType]}</h1>
 
-        <div className="flex flex-col items-center justify-center self-center p-8 lg:w-200">
+        <div className="flex flex-col items-center justify-center self-center p-8 max-sm:w-100 lg:w-200">
           {/* Text inputs */}
           <div>
             <div className="submit-input justify-center">
@@ -358,7 +358,7 @@ function Upload() {
           role="presentation"
         >
           <div
-            className="bg-drop-down border-style flex h-1/6 w-[50wv] flex-col items-center justify-between pt-4 shadow-xl"
+            className="bg-drop-down border-style flex h-60 w-120 flex-col items-center justify-between pt-4 shadow-xl md:h-100 md:w-[50wv]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="upload-success-title"
