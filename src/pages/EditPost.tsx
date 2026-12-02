@@ -217,7 +217,7 @@ function EditPost() {
           </div>
         </div>
 
-        <div className="light-to-dark-gradient flex items-center justify-center">
+        <div className="light-to-dark-gradient flex items-center justify-center gap-4">
           <VerticalHR />
 
           <button type="submit" disabled={saving} className="submit">
