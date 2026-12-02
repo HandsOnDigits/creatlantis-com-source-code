@@ -12,6 +12,7 @@ import { ProfileIcon } from '../components/ProfileIcon'
 import { HorizontalHR } from '../components/HRLines'
 import StarStatistics from '../components/StarStatistics'
 import ReportButton from '../components/ReportButton'
+import RichContent from '../components/RichContent'
 
 import {
   postsApi,
@@ -504,10 +505,9 @@ function Post() {
             <HorizontalHR />
 
             {post.content && post.type !== 'JOURNAL' && (
-              <div
-                className="mb-8 leading-relaxed"
-                dangerouslySetInnerHTML={{ __html: post.contentHtml ?? '' }}
-              />
+              <div className="mb-8">
+                <RichContent html={post.contentHtml ?? ''} />
+              </div>
             )}
 
             {post.type === 'MODEL' && <p>Model posts are not available yet.</p>}

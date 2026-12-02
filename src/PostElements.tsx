@@ -1,12 +1,13 @@
 import type { PostImageVariant } from './api'
 
+import RichContent from './components/RichContent'
+
 // --- Journal Component ---
 export function Journal({ contentHtml }: { contentHtml: string }) {
   return (
-    <div
-      className="journal post h-[40vh] overflow-y-scroll p-4 leading-relaxed sm:h-[65vh] md:h-[40vh]"
-      dangerouslySetInnerHTML={{ __html: contentHtml }}
-    />
+    <div className="journal post h-[40vh] overflow-y-scroll p-4 leading-relaxed sm:h-[65vh] md:h-[40vh]">
+      <RichContent html={contentHtml} />
+    </div>
   )
 }
 

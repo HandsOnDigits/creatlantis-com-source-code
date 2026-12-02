@@ -1,4 +1,9 @@
 import sanitizeHtml from 'sanitize-html'
+import { parseDocument } from 'htmlparser2'
+import { render } from 'dom-serializer'
+import { Text, type ChildNode, type ParentNode } from 'domhandler'
+
+import { sanitizeCSS, sanitizeInlineCSS } from './css-sanitizer'
 
 const sanitizeOptions: sanitizeHtml.IOptions = {
   allowedTags: [
@@ -36,7 +41,7 @@ const sanitizeOptions: sanitizeHtml.IOptions = {
   allowedAttributes: {
     a: ['href', 'target', 'rel', 'title'],
     img: ['src', 'alt', 'title', 'width', 'height'],
-    '*': ['style'],
+    '*': ['class', 'id', 'style'],
   },
 
   allowedSchemes: ['http', 'https', 'mailto'],
@@ -47,30 +52,24 @@ const sanitizeOptions: sanitizeHtml.IOptions = {
 
   allowProtocolRelative: false,
 
-  allowedStyles: {
-    '*': {
-      color: [
-        /^#[0-9a-fA-F]{3,8}$/,
-        /^rgb\([0-9\s.,%]+\)$/,
-        /^rgba\([0-9\s.,%]+\)$/,
-        /^[a-zA-Z]+$/,
-      ],
-      'background-color': [
-        /^#[0-9a-fA-F]{3,8}$/,
-        /^rgb\([0-9\s.,%]+\)$/,
-        /^rgba\([0-9\s.,%]+\)$/,
-        /^[a-zA-Z]+$/,
-      ],
-      'font-size': [/^[0-9.]+(px|em|rem|%)$/],
-      'font-family': [/^[a-zA-Z0-9\s,"'-]+$/],
-      'font-weight': [/^(normal|bold|[1-9]00)$/],
-      'font-style': [/^(normal|italic|oblique)$/],
-      'text-align': [/^(left|right|center|justify)$/],
-      'text-decoration': [/^(none|underline|line-through)$/],
-    },
-  },
-
   transformTags: {
+    '*': (tagName, attribs) => {
+      if (typeof attribs.style === 'string') {
+        const sanitizedStyle = sanitizeInlineCSS(attribs.style)
+
+        if (sanitizedStyle) {
+          attribs.style = sanitizedStyle
+        } else {
+          delete attribs.style
+        }
+      }
+
+      return {
+        tagName,
+        attribs,
+      }
+    },
+
     a: sanitizeHtml.simpleTransform(
       'a',
       {
@@ -83,6 +82,50 @@ const sanitizeOptions: sanitizeHtml.IOptions = {
 }
 
 /**
+ * Replaces style elements with harmless text placeholders.
+ *
+ * Their sanitized CSS is restored only after sanitize-html has processed
+ * the rest of the document. This avoids allowing style as an HTML tag.
+ */
+function extractStyleElements(
+  nodes: ChildNode[],
+  parent: ParentNode,
+  styles: Map<string, string>,
+  prefix: string,
+): ChildNode[] {
+  return nodes.map((node) => {
+    if (node.type === 'style') {
+      const css = node.children
+        .filter((child) => child.type === 'text')
+        .map((child) => child.data)
+        .join('')
+
+      const sanitizedCSS = sanitizeCSS(css)
+
+      // Never restore CSS that could terminate its HTML style element.
+      if (/<\/style/i.test(sanitizedCSS)) {
+        return new Text('')
+      }
+
+      const token = `${prefix}${styles.size}END`
+      styles.set(token, sanitizedCSS)
+
+      const placeholder = new Text(token)
+      placeholder.parent = parent
+
+      return placeholder
+    }
+
+    if ('children' in node) {
+      node.children = extractStyleElements(node.children, node, styles, prefix)
+    }
+
+    node.parent = parent
+    return node
+  })
+}
+
+/**
  * Sanitizes HTML using the shared CreAtlantis HTML policy.
  *
  * Always call this function on the server.
@@ -92,5 +135,35 @@ export function sanitizeHTML(input: string): string {
     throw new TypeError('HTML input must be a string.')
   }
 
-  return sanitizeHtml(input, sanitizeOptions)
+  const document = parseDocument(input, {
+    decodeEntities: true,
+  })
+
+  let prefix = `CREATLANTISSTYLEPLACEHOLDER${crypto.randomUUID()}`
+
+  while (input.includes(prefix)) {
+    prefix = `CREATLANTISSTYLEPLACEHOLDER${crypto.randomUUID()}`
+  }
+
+  const styles = new Map<string, string>()
+
+  document.children = extractStyleElements(
+    document.children,
+    document,
+    styles,
+    prefix,
+  )
+
+  const preprocessedHTML = render(document)
+  let sanitizedHTML = sanitizeHtml(preprocessedHTML, sanitizeOptions)
+
+  for (const [token, css] of styles) {
+    if (css) {
+      sanitizedHTML = sanitizedHTML.replace(token, `<style>${css}</style>`)
+    } else {
+      sanitizedHTML = sanitizedHTML.replace(token, '')
+    }
+  }
+
+  return sanitizedHTML
 }
