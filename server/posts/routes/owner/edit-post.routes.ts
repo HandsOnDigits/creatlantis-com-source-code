@@ -94,17 +94,16 @@ router.patch('/:id', requireAuth, async (req, res) => {
   const data = parsed.data
 
   const lockClient = await mainQueryPool.connect()
-  let lockTransactionStarted = false
+  let advisoryLockAcquired = false
+  let destroyLockClient = false
   let movedMediaIds: string[] = []
 
   try {
-    await lockClient.query('BEGIN')
-    lockTransactionStarted = true
-
-    await lockClient.query('SELECT pg_advisory_xact_lock($1, $2)', [
+    await lockClient.query('SELECT pg_advisory_lock($1, $2)', [
       124657902,
       userId,
     ])
+    advisoryLockAcquired = true
 
     const updatedPost = await db.transaction(async (tx) => {
       const existingPost = await tx.orm.public.Post.where({
@@ -367,15 +366,23 @@ router.patch('/:id', requireAuth, async (req, res) => {
       error: 'Failed to update post.',
     })
   } finally {
-    if (lockTransactionStarted) {
+    if (advisoryLockAcquired) {
       try {
-        await lockClient.query('ROLLBACK')
+        const result = await lockClient.query<{ unlocked: boolean }>(
+          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+          [124657902, userId],
+        )
+
+        if (!result.rows[0]?.unlocked) {
+          destroyLockClient = true
+        }
       } catch (error) {
         console.error('Failed to release post edit lock:', error)
+        destroyLockClient = true
       }
     }
 
-    lockClient.release()
+    lockClient.release(destroyLockClient)
   }
 })
 

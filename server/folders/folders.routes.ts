@@ -65,15 +65,15 @@ router.post('/', async (req, res) => {
 
   const client = await mainQueryPool.connect()
   let transactionStarted = false
+  let advisoryLockAcquired = false
+  let destroyClient = false
 
   try {
+    await client.query('SELECT pg_advisory_lock($1, $2)', [124657902, userId])
+    advisoryLockAcquired = true
+
     await client.query('BEGIN')
     transactionStarted = true
-
-    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [
-      124657902,
-      userId,
-    ])
 
     const parentResult = await client.query<{
       parentExists: boolean
@@ -171,14 +171,34 @@ router.post('/', async (req, res) => {
 
     return res.status(201).json({ data: result.rows[0] })
   } catch (error) {
-    if (transactionStarted) {
-      await client.query('ROLLBACK')
-    }
-
     console.error('Failed to create folder:', error)
     return res.status(500).json({ error: 'Failed to create folder.' })
   } finally {
-    client.release()
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK')
+      } catch {
+        destroyClient = true
+      }
+    }
+
+    if (advisoryLockAcquired) {
+      try {
+        const result = await client.query<{ unlocked: boolean }>(
+          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+          [124657902, userId],
+        )
+
+        if (!result.rows[0]?.unlocked) {
+          destroyClient = true
+        }
+      } catch (error) {
+        console.error('Failed to release folder creation lock:', error)
+        destroyClient = true
+      }
+    }
+
+    client.release(destroyClient)
   }
 })
 
@@ -214,15 +234,15 @@ router.patch('/:id', async (req, res) => {
   const userId = req.auth!.userId
   const client = await mainQueryPool.connect()
   let transactionStarted = false
+  let advisoryLockAcquired = false
+  let destroyClient = false
 
   try {
+    await client.query('SELECT pg_advisory_lock($1, $2)', [124657902, userId])
+    advisoryLockAcquired = true
+
     await client.query('BEGIN')
     transactionStarted = true
-
-    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [
-      124657902,
-      userId,
-    ])
 
     const existingResult = await client.query<{
       id: string
@@ -321,14 +341,34 @@ router.patch('/:id', async (req, res) => {
 
     return res.json({ data: folder })
   } catch (error) {
-    if (transactionStarted) {
-      await client.query('ROLLBACK').catch(() => undefined)
-    }
-
     console.error('Failed to update folder:', error)
     return res.status(500).json({ error: 'Failed to update folder.' })
   } finally {
-    client.release()
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK')
+      } catch {
+        destroyClient = true
+      }
+    }
+
+    if (advisoryLockAcquired) {
+      try {
+        const result = await client.query<{ unlocked: boolean }>(
+          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+          [124657902, userId],
+        )
+
+        if (!result.rows[0]?.unlocked) {
+          destroyClient = true
+        }
+      } catch (error) {
+        console.error('Failed to release folder update lock:', error)
+        destroyClient = true
+      }
+    }
+
+    client.release(destroyClient)
   }
 })
 
@@ -360,16 +400,15 @@ router.patch('/:id/move', async (req, res) => {
 
   const client = await mainQueryPool.connect()
   let transactionStarted = false
+  let advisoryLockAcquired = false
+  let destroyClient = false
 
   try {
+    await client.query('SELECT pg_advisory_lock($1, $2)', [124657902, userId])
+    advisoryLockAcquired = true
+
     await client.query('BEGIN')
     transactionStarted = true
-
-    // Serialize folder moves belonging to this user.
-    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [
-      124657902,
-      userId,
-    ])
 
     const hierarchyResult = await client.query<{
       folderExists: boolean
@@ -509,14 +548,34 @@ router.patch('/:id/move', async (req, res) => {
 
     return res.json({ data: result.rows[0] })
   } catch (error) {
-    if (transactionStarted) {
-      await client.query('ROLLBACK')
-    }
-
     console.error('Failed to move folder:', error)
     return res.status(500).json({ error: 'Failed to move folder.' })
   } finally {
-    client.release()
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK')
+      } catch {
+        destroyClient = true
+      }
+    }
+
+    if (advisoryLockAcquired) {
+      try {
+        const result = await client.query<{ unlocked: boolean }>(
+          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+          [124657902, userId],
+        )
+
+        if (!result.rows[0]?.unlocked) {
+          destroyClient = true
+        }
+      } catch (error) {
+        console.error('Failed to release folder move lock:', error)
+        destroyClient = true
+      }
+    }
+
+    client.release(destroyClient)
   }
 })
 
@@ -533,16 +592,12 @@ router.delete('/:id', async (req, res) => {
   const userId = req.auth!.userId
   let affectedMediaIds: string[] = []
   const client = await mainQueryPool.connect()
-  let transactionStarted = false
+  let advisoryLockAcquired = false
+  let destroyClient = false
 
   try {
-    await client.query('BEGIN')
-    transactionStarted = true
-
-    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [
-      124657902,
-      userId,
-    ])
+    await client.query('SELECT pg_advisory_lock($1, $2)', [124657902, userId])
+    advisoryLockAcquired = true
 
     const deleted = await db.transaction(async (tx) => {
       const folder = await tx.orm.public.Folder.where({
@@ -582,9 +637,6 @@ router.delete('/:id', async (req, res) => {
       return true
     })
 
-    await client.query('COMMIT')
-    transactionStarted = false
-
     if (!deleted) {
       return res.status(404).json({ error: 'Folder not found.' })
     }
@@ -602,14 +654,26 @@ router.delete('/:id', async (req, res) => {
 
     return res.json({ success: true })
   } catch (error) {
-    if (transactionStarted) {
-      await client.query('ROLLBACK').catch(() => undefined)
-    }
-
     console.error('Failed to delete folder:', error)
     return res.status(500).json({ error: 'Failed to delete folder.' })
   } finally {
-    client.release()
+    if (advisoryLockAcquired) {
+      try {
+        const result = await client.query<{ unlocked: boolean }>(
+          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+          [124657902, userId],
+        )
+
+        if (!result.rows[0]?.unlocked) {
+          destroyClient = true
+        }
+      } catch (error) {
+        console.error('Failed to release folder deletion lock:', error)
+        destroyClient = true
+      }
+    }
+
+    client.release(destroyClient)
   }
 })
 

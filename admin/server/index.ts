@@ -12,6 +12,7 @@ import sessionRoutes from './auth/session.routes'
 import passkeyRoutes from './auth/passkeys.routes'
 import moderationRoutes from './moderation/moderation.routes'
 import categoriesRoutes from './categories/categories.routes'
+import { closeModerationLockPool } from './db/moderation-lock.pool'
 
 const app = express()
 
@@ -90,6 +91,23 @@ app.use(
   },
 )
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`CreAtlantis Admin API listening on port ${PORT}`)
 })
+
+async function shutdown(signal: string): Promise<void> {
+  console.log(`${signal} received. Shutting down admin API.`)
+
+  server.close(async () => {
+    try {
+      await closeModerationLockPool()
+      process.exit(0)
+    } catch (error) {
+      console.error('Failed to close moderation lock pool:', error)
+      process.exit(1)
+    }
+  })
+}
+
+process.once('SIGINT', () => void shutdown('SIGINT'))
+process.once('SIGTERM', () => void shutdown('SIGTERM'))

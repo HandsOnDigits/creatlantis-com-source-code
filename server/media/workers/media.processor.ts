@@ -1,8 +1,11 @@
 import sharp from 'sharp'
+import { createHash } from 'node:crypto'
 
 import { db } from '../../../src/prisma/db'
+import { mainQueryPool } from '../../db/main-query.pool'
 import {
   downloadOriginalBuffer,
+  getOriginalObjectMetadata,
   uploadMediaVariant,
 } from '../../storage/b2.client'
 
@@ -13,6 +16,43 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_IMAGE_PIXELS = 40_000_000
 
 const VARIANT_WIDTHS = [320, 960, 1600] as const
+
+export async function withMediaPublicationLock<T>(
+  userId: number,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const lockClient = await mainQueryPool.connect()
+  let advisoryLockAcquired = false
+  let destroyLockClient = false
+
+  try {
+    await lockClient.query('SELECT pg_advisory_lock($1, $2)', [
+      124657902,
+      userId,
+    ])
+    advisoryLockAcquired = true
+
+    return await operation()
+  } finally {
+    if (advisoryLockAcquired) {
+      try {
+        const result = await lockClient.query<{ unlocked: boolean }>(
+          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+          [124657902, userId],
+        )
+
+        if (!result.rows[0]?.unlocked) {
+          destroyLockClient = true
+        }
+      } catch (error) {
+        console.error('Failed to release media publication lock:', error)
+        destroyLockClient = true
+      }
+    }
+
+    lockClient.release(destroyLockClient)
+  }
+}
 
 export async function processMediaJob(job: MediaJob): Promise<void> {
   const original = await downloadOriginalBuffer(
@@ -45,15 +85,17 @@ export async function processMediaJob(job: MediaJob): Promise<void> {
   const width = swapsDimensions ? metadata.height : metadata.width
   const height = swapsDimensions ? metadata.width : metadata.height
 
-  // Keep original WebP files and images below the optimization threshold.
   if (metadata.format === 'webp' || width < 1024 || height < 1024) {
-    await db.orm.public.Media.where({ id: job.id }).update({
-      width,
-      height,
-      status: 'READY',
-      processedAt: new Date().toISOString(),
-      processingError: null,
-      nextAttemptAt: null,
+    await withMediaPublicationLock(job.userId, async () => {
+      await db.orm.public.Media.where({ id: job.id }).update({
+        width,
+        height,
+        status: 'READY',
+        processedAt: new Date().toISOString(),
+        processingError: null,
+        nextAttemptAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+      })
+
     })
 
     return
@@ -97,10 +139,26 @@ export async function processMediaJob(job: MediaJob): Promise<void> {
       'image/webp',
     )
 
+    const stored = await getOriginalObjectMetadata(objectKey)
+
+    const expectedSha1 = createHash('sha1').update(output.data).digest('hex')
+
+    if (
+      stored.fileName !== objectKey ||
+      stored.contentType !== 'image/webp' ||
+      Number(stored.contentLength) !== output.data.byteLength ||
+      stored.fileId !== uploaded.fileId ||
+      stored.contentSha1 !== expectedSha1
+    ) {
+      throw new Error(
+        `Uploaded variant ${objectKey} failed B2 metadata verification.`,
+      )
+    }
+
     variants.push({
       mediaId: job.id,
       objectKey,
-      fileId: uploaded.fileId,
+      fileId: stored.fileId,
       format: 'WEBP',
       width: output.info.width,
       height: output.info.height,
@@ -112,19 +170,22 @@ export async function processMediaJob(job: MediaJob): Promise<void> {
     throw new Error('No image variants were generated')
   }
 
-  await db.transaction(async (tx) => {
-    const media = tx.orm.public.Media
-    const mediaVariants = tx.orm.public.MediaVariant
+  await withMediaPublicationLock(job.userId, async () => {
+    await db.transaction(async (tx) => {
+      const media = tx.orm.public.Media
+      const mediaVariants = tx.orm.public.MediaVariant
 
-    await mediaVariants.createAll(variants)
+      await mediaVariants.createAll(variants)
 
-    await media.where({ id: job.id }).update({
-      width,
-      height,
-      status: 'READY',
-      processedAt: new Date().toISOString(),
-      processingError: null,
-      nextAttemptAt: null,
+      await media.where({ id: job.id }).update({
+        width,
+        height,
+        status: 'READY',
+        processedAt: new Date().toISOString(),
+        processingError: null,
+        nextAttemptAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+      })
     })
+
   })
 }

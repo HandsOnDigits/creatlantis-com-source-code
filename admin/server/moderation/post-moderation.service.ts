@@ -1,69 +1,101 @@
 import { mainDb } from '../../src/prisma/main-db'
-import {
-  getMediaTransferRecord,
-  transferMediaToPublic,
-} from './media-transfer.service'
-import { deleteOriginalObject } from '../../../server/storage/b2.client'
+import { moderationLockPool } from '../db/moderation-lock.pool'
 import { sendModerationLiveEvent } from './live-event.service'
-import { arePostFoldersPubliclyEligible } from '../../../server/storage/content-visibility.service'
-import { revokeMediaFromPublic } from '../../../server/storage/media-publication.service'
+import { reconcileMediaPublication } from '../../../server/storage/media-publication.service'
 
 export async function approvePost(
   postId: number,
   adminId: string,
 ): Promise<void> {
-  const post = await mainDb.orm.public.Post.where({ id: postId })
-    .select('id', 'authorId', 'publicationStatus', 'reviewedByAdminId')
+  const initialPost = await mainDb.orm.public.Post.where({ id: postId })
+    .select('id', 'authorId')
     .first()
 
-  if (!post) {
+  if (!initialPost) {
     throw new Error('Post not found.')
   }
 
-  if (post.publicationStatus === 'REJECTED') {
-    throw new Error('A rejected post cannot be approved.')
-  }
+  const lockClient = await moderationLockPool.connect()
+  let advisoryLockAcquired = false
+  let destroyLockClient = false
 
-  const postMedia = await mainDb.orm.public.PostMedia.where({ postId }).all()
-  const foldersPublic = await arePostFoldersPubliclyEligible(mainDb, postId)
+  try {
+    await lockClient.query('SELECT pg_advisory_lock($1, $2)', [
+      124657902,
+      initialPost.authorId,
+    ])
+    advisoryLockAcquired = true
 
-  for (const item of postMedia) {
-    if (foldersPublic) {
-      await transferMediaToPublic(item.mediaId)
-    } else {
-      await revokeMediaFromPublic(mainDb, item.mediaId)
+    const post = await mainDb.orm.public.Post.where({ id: postId })
+      .select('id', 'authorId', 'publicationStatus')
+      .first()
+
+    if (!post) {
+      throw new Error('Post not found.')
     }
-  }
 
-  if (post.publicationStatus === 'PENDING_APPROVAL') {
-    await mainDb.orm.public.Post.where({
-      id: postId,
-      publicationStatus: 'PENDING_APPROVAL',
-    }).update({
-      publicationStatus: 'APPROVED',
-      reviewedAt: new Date().toISOString(),
-      reviewedByAdminId: adminId,
-      rejectionReason: null,
+    if (post.authorId !== initialPost.authorId) {
+      throw new Error('Post author changed during moderation.')
+    }
+
+    if (post.publicationStatus === 'REJECTED') {
+      throw new Error('A rejected post cannot be approved.')
+    }
+
+    if (post.publicationStatus === 'PENDING_APPROVAL') {
+      await mainDb.orm.public.Post.where({
+        id: postId,
+        publicationStatus: 'PENDING_APPROVAL',
+      }).update({
+        publicationStatus: 'APPROVED',
+        reviewedAt: new Date().toISOString(),
+        reviewedByAdminId: adminId,
+        rejectionReason: null,
+      })
+    }
+
+    const approvedPost = await mainDb.orm.public.Post.where({ id: postId })
+      .select('publicationStatus', 'reviewedByAdminId')
+      .first()
+
+    if (
+      !approvedPost ||
+      approvedPost.publicationStatus !== 'APPROVED' ||
+      !approvedPost.reviewedByAdminId
+    ) {
+      throw new Error('Post approval could not be completed.')
+    }
+
+    const postMedia = await mainDb.orm.public.PostMedia.where({ postId }).all()
+
+    for (const item of postMedia) {
+      await reconcileMediaPublication(mainDb, item.mediaId)
+    }
+
+    await sendModerationLiveEvent({
+      type: 'post.approved',
+      postId,
+      authorId: post.authorId,
     })
+  } finally {
+    if (advisoryLockAcquired) {
+      try {
+        const result = await lockClient.query<{ unlocked: boolean }>(
+          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+          [124657902, initialPost.authorId],
+        )
+
+        if (!result.rows[0]?.unlocked) {
+          destroyLockClient = true
+        }
+      } catch (error) {
+        console.error('Failed to release post approval lock:', error)
+        destroyLockClient = true
+      }
+    }
+
+    lockClient.release(destroyLockClient)
   }
-
-  const approvedPost = await mainDb.orm.public.Post.where({ id: postId })
-    .select('publicationStatus', 'reviewedByAdminId')
-    .first()
-
-  if (
-    !approvedPost ||
-    approvedPost.publicationStatus !== 'APPROVED' ||
-    !approvedPost.reviewedByAdminId
-  ) {
-    throw new Error('Post approval could not be completed.')
-  }
-
-  await sendModerationLiveEvent({
-    type: 'post.approved',
-    postId,
-    authorId: post.authorId,
-  })
 }
 
 export async function rejectPost(
@@ -77,75 +109,95 @@ export async function rejectPost(
     throw new Error('A rejection reason is required.')
   }
 
-  const post = await mainDb.orm.public.Post.where({ id: postId })
-    .select(
-      'id',
-      'authorId',
-      'publicationStatus',
-      'reviewedByAdminId',
-      'rejectionReason',
-    )
+  const initialPost = await mainDb.orm.public.Post.where({ id: postId })
+    .select('id', 'authorId')
     .first()
 
-  if (!post) {
+  if (!initialPost) {
     throw new Error('Post not found.')
   }
 
-  if (post.publicationStatus === 'APPROVED') {
-    throw new Error('An approved post cannot be rejected.')
-  }
+  const lockClient = await moderationLockPool.connect()
+  let advisoryLockAcquired = false
+  let destroyLockClient = false
 
-  if (post.publicationStatus === 'PENDING_APPROVAL') {
-    await mainDb.orm.public.Post.where({
-      id: postId,
-      publicationStatus: 'PENDING_APPROVAL',
-    }).update({
-      publicationStatus: 'REJECTED',
-      reviewedAt: new Date().toISOString(),
-      reviewedByAdminId: adminId,
-      rejectionReason: normalizedReason,
+  try {
+    await lockClient.query('SELECT pg_advisory_lock($1, $2)', [
+      124657902,
+      initialPost.authorId,
+    ])
+    advisoryLockAcquired = true
+
+    const post = await mainDb.orm.public.Post.where({ id: postId })
+      .select('id', 'authorId', 'publicationStatus')
+      .first()
+
+    if (!post) {
+      throw new Error('Post not found.')
+    }
+
+    if (post.authorId !== initialPost.authorId) {
+      throw new Error('Post author changed during moderation.')
+    }
+
+    if (post.publicationStatus === 'APPROVED') {
+      throw new Error('An approved post cannot be rejected.')
+    }
+
+    if (post.publicationStatus === 'PENDING_APPROVAL') {
+      await mainDb.orm.public.Post.where({
+        id: postId,
+        publicationStatus: 'PENDING_APPROVAL',
+      }).update({
+        publicationStatus: 'REJECTED',
+        reviewedAt: new Date().toISOString(),
+        reviewedByAdminId: adminId,
+        rejectionReason: normalizedReason,
+      })
+    }
+
+    const rejectedPost = await mainDb.orm.public.Post.where({ id: postId })
+      .select('publicationStatus', 'reviewedByAdminId', 'rejectionReason')
+      .first()
+
+    if (
+      !rejectedPost ||
+      rejectedPost.publicationStatus !== 'REJECTED' ||
+      !rejectedPost.reviewedByAdminId ||
+      !rejectedPost.rejectionReason
+    ) {
+      throw new Error('Post rejection could not be completed.')
+    }
+
+    const postMedia = await mainDb.orm.public.PostMedia.where({ postId }).all()
+
+    for (const item of postMedia) {
+      await reconcileMediaPublication(mainDb, item.mediaId)
+    }
+
+    await sendModerationLiveEvent({
+      type: 'post.rejected',
+      postId,
+      authorId: post.authorId,
+      reason: rejectedPost.rejectionReason,
     })
-  }
+  } finally {
+    if (advisoryLockAcquired) {
+      try {
+        const result = await lockClient.query<{ unlocked: boolean }>(
+          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+          [124657902, initialPost.authorId],
+        )
 
-  const rejectedPost = await mainDb.orm.public.Post.where({ id: postId })
-    .select('publicationStatus', 'reviewedByAdminId', 'rejectionReason')
-    .first()
-
-  if (
-    !rejectedPost ||
-    rejectedPost.publicationStatus !== 'REJECTED' ||
-    !rejectedPost.reviewedByAdminId ||
-    !rejectedPost.rejectionReason
-  ) {
-    throw new Error('Post rejection could not be completed.')
-  }
-
-  await sendModerationLiveEvent({
-    type: 'post.rejected',
-    postId,
-    authorId: post.authorId,
-    reason: rejectedPost.rejectionReason,
-  })
-
-  const postMedia = await mainDb.orm.public.PostMedia.where({
-    postId,
-  }).all()
-
-  for (const item of postMedia) {
-    const { media, variants } = await getMediaTransferRecord(item.mediaId)
-
-    if (media.publicOriginalKey) {
-      throw new Error('Rejected post unexpectedly has a public original.')
+        if (!result.rows[0]?.unlocked) {
+          destroyLockClient = true
+        }
+      } catch (error) {
+        console.error('Failed to release post rejection lock:', error)
+        destroyLockClient = true
+      }
     }
 
-    if (variants.some((variant) => variant.publicObjectKey)) {
-      throw new Error('Rejected post unexpectedly has public variants.')
-    }
-
-    await deleteOriginalObject(media.originalKey)
-
-    for (const variant of variants) {
-      await deleteOriginalObject(variant.objectKey)
-    }
+    lockClient.release(destroyLockClient)
   }
 }

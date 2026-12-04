@@ -1,8 +1,12 @@
 import { db } from '../../../src/prisma/db'
 import { deleteOriginalObject } from '../../storage/b2.client'
-import { processMediaJob } from './media.processor'
+import { reconcileMediaPublication } from '../../storage/media-publication.service'
+import { processMediaJob, withMediaPublicationLock } from './media.processor'
 
 export type MediaJob = NonNullable<Awaited<ReturnType<typeof claimMediaJob>>>
+
+const PUBLICATION_LEASE_MS = 5 * 60 * 1000
+const PUBLICATION_RETRY_MS = 60 * 1000
 
 async function claimMediaJob() {
   return db.transaction(async (tx) => {
@@ -40,6 +44,32 @@ async function claimMediaJob() {
   })
 }
 
+async function claimPublicationJob() {
+  return db.transaction(async (tx) => {
+    const media = tx.orm.public.Media
+    const now = new Date().toISOString()
+
+    const job = await media
+      .where((m, { fns }) =>
+        fns.and(m.status.eq('READY'), m.nextAttemptAt.lte(now)),
+      )
+      .orderBy((m) => m.nextAttemptAt.asc())
+      .forUpdate({ skipLocked: true })
+      .first()
+
+    if (!job) return null
+
+    await media.where({ id: job.id }).update({
+      nextAttemptAt: new Date(Date.now() + PUBLICATION_LEASE_MS).toISOString(),
+    })
+
+    return {
+      id: job.id,
+      userId: job.userId,
+    }
+  })
+}
+
 async function cleanupExpiredUploadReservations(): Promise<void> {
   const now = new Date().toISOString()
 
@@ -51,11 +81,8 @@ async function cleanupExpiredUploadReservations(): Promise<void> {
 
   for (const reservation of expiredReservations) {
     try {
-      // Delete the staging object first.
-      // Missing objects are already handled by deleteOriginalObject().
       await deleteOriginalObject(reservation.objectKey)
 
-      // Only remove the reservation after successful B2 cleanup.
       await db.orm.public.UploadReservation.where({
         id: reservation.id,
         expiresAt: reservation.expiresAt,
@@ -70,7 +97,6 @@ async function cleanupExpiredUploadReservations(): Promise<void> {
     }
   }
 }
-
 async function handleProcessingFailure(
   job: { id: string; processingAttempts: number },
   error: unknown,
@@ -82,7 +108,10 @@ async function handleProcessingFailure(
 
   const message = error instanceof Error ? error.message : String(error)
 
-  await db.orm.public.Media.where({ id: job.id }).update({
+  await db.orm.public.Media.where({
+    id: job.id,
+    status: 'PROCESSING',
+  }).update({
     status: failed ? 'FAILED' : 'UPLOADED',
     processingError: message.slice(0, 2000),
     nextAttemptAt: failed ? null : new Date(Date.now() + delayMs).toISOString(),
@@ -96,6 +125,40 @@ async function handleProcessingFailure(
   }
 }
 
+async function reconcilePublication(job: {
+  id: string
+  userId: number
+}): Promise<void> {
+  try {
+    await withMediaPublicationLock(job.userId, async () => {
+      await reconcileMediaPublication(db, job.id)
+
+      await db.orm.public.Media.where({
+        id: job.id,
+        status: 'READY',
+      }).update({
+        nextAttemptAt: null,
+      })
+    })
+
+    console.log(`Media ${job.id} publication reconciled`)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+
+    await db.orm.public.Media.where({
+      id: job.id,
+      status: 'READY',
+    }).update({
+      nextAttemptAt: new Date(Date.now() + PUBLICATION_RETRY_MS).toISOString(),
+    })
+
+    console.error(
+      `Media ${job.id} publication reconciliation failed; retry scheduled:`,
+      message,
+    )
+  }
+}
+
 async function runWorker(): Promise<void> {
   console.log('Media worker started')
 
@@ -104,13 +167,19 @@ async function runWorker(): Promise<void> {
 
   while (true) {
     try {
-      const job = await claimMediaJob()
-
       if (Date.now() >= nextReservationCleanupAt) {
         nextReservationCleanupAt = Date.now() + RESERVATION_CLEANUP_INTERVAL_MS
-
         await cleanupExpiredUploadReservations()
       }
+
+      const publicationJob = await claimPublicationJob()
+
+      if (publicationJob) {
+        await reconcilePublication(publicationJob)
+        continue
+      }
+
+      const job = await claimMediaJob()
 
       if (!job) {
         await new Promise((resolve) => setTimeout(resolve, 2000))
@@ -122,8 +191,13 @@ async function runWorker(): Promise<void> {
       try {
         await processMediaJob(job)
         console.log(`Media ${job.id} processed successfully`)
+
+        await reconcilePublication({
+          id: job.id,
+          userId: job.userId,
+        })
       } catch (error) {
-        console.error(`Media ${job.id} failed:`, error)
+        console.error(`Media ${job.id} processing failed:`, error)
         await handleProcessingFailure(job, error)
       }
     } catch (error) {

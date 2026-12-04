@@ -25,16 +25,15 @@ router.post('/', requireAuth, async (req, res) => {
   const userId = req.auth!.userId
 
   const lockClient = await mainQueryPool.connect()
-  let lockTransactionStarted = false
+  let advisoryLockAcquired = false
+  let destroyLockClient = false
 
   try {
-    await lockClient.query('BEGIN')
-    lockTransactionStarted = true
-
-    await lockClient.query('SELECT pg_advisory_xact_lock($1, $2)', [
+    await lockClient.query('SELECT pg_advisory_lock($1, $2)', [
       124657902,
       userId,
     ])
+    advisoryLockAcquired = true
 
     const post = await db.transaction(async (tx) => {
       // Validate that the selected folder belongs to the user.
@@ -160,9 +159,6 @@ router.post('/', requireAuth, async (req, res) => {
       }
     })
 
-    await lockClient.query('COMMIT')
-    lockTransactionStarted = false
-
     if (!post) {
       return res.status(400).json({
         error: 'One or more media files or categories are unavailable.',
@@ -182,14 +178,26 @@ router.post('/', requireAuth, async (req, res) => {
       data: post,
     })
   } catch (error) {
-    if (lockTransactionStarted) {
-      await lockClient.query('ROLLBACK').catch(() => undefined)
-    }
-
     console.error('Failed to create post:', error)
     return res.status(500).json({ error: 'Failed to create post.' })
   } finally {
-    lockClient.release()
+    if (advisoryLockAcquired) {
+      try {
+        const result = await lockClient.query<{ unlocked: boolean }>(
+          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+          [124657902, userId],
+        )
+
+        if (!result.rows[0]?.unlocked) {
+          destroyLockClient = true
+        }
+      } catch (error) {
+        console.error('Failed to release post creation lock:', error)
+        destroyLockClient = true
+      }
+    }
+
+    lockClient.release(destroyLockClient)
   }
 })
 

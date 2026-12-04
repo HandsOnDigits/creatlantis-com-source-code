@@ -66,11 +66,15 @@ function FolderDropOverlay({ folders, isDragging }: FolderDropOverlayProps) {
   function renderFolders(parentId: string | null, depth = 0): ReactNode {
     const children = childrenByParent.get(parentId) ?? []
 
-    return children.map((folder) => (
-      <FolderDropTarget key={folder.id} folder={folder} depth={depth}>
-        {renderFolders(folder.id, depth + 1)}
-      </FolderDropTarget>
-    ))
+    return (
+      <ol className="flex flex-col gap-1">
+        {children.map((folder) => (
+          <FolderDropTarget key={folder.id} folder={folder} depth={depth}>
+            {renderFolders(folder.id, depth + 1)}
+          </FolderDropTarget>
+        ))}
+      </ol>
+    )
   }
 
   return (
@@ -86,7 +90,7 @@ function FolderDropOverlay({ folders, isDragging }: FolderDropOverlayProps) {
           </p>
         </div>
 
-        <ol className="flex flex-col gap-1">{renderFolders(null)}</ol>
+        {renderFolders(null)}
       </section>
     </div>
   )
