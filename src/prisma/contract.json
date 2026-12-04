@@ -24,6 +24,10 @@
       "model": "CommentLike",
       "namespace": "public"
     },
+    "Folder": {
+      "model": "Folder",
+      "namespace": "public"
+    },
     "InviteKey": {
       "model": "InviteKey",
       "namespace": "public"
@@ -115,6 +119,19 @@
               {
                 "name": "REJECTED",
                 "value": "REJECTED"
+              }
+            ]
+          },
+          "FolderVisibility": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PRIVATE",
+                "value": "PRIVATE"
+              },
+              {
+                "name": "PUBLIC",
+                "value": "PUBLIC"
               }
             ]
           },
@@ -812,6 +829,191 @@
               "table": "CommentLike"
             }
           },
+          "Folder": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "description": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ownerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "parentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sortOrder": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "visibility": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "FolderVisibility",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "children": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "parentId"
+                  ]
+                },
+                "to": {
+                  "model": "Folder",
+                  "namespace": "public"
+                }
+              },
+              "media": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "folderId"
+                  ]
+                },
+                "to": {
+                  "model": "Media",
+                  "namespace": "public"
+                }
+              },
+              "owner": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "ownerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "parent": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "parentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Folder",
+                  "namespace": "public"
+                }
+              },
+              "posts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "folderId"
+                  ]
+                },
+                "to": {
+                  "model": "Post",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "description": {
+                  "column": "description"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "ownerId": {
+                  "column": "ownerId"
+                },
+                "parentId": {
+                  "column": "parentId"
+                },
+                "sortOrder": {
+                  "column": "sortOrder"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "visibility": {
+                  "column": "visibility"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Folder"
+            }
+          },
           "InviteKey": {
             "fields": {
               "createdAt": {
@@ -869,6 +1071,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "folderId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -992,6 +1201,22 @@
               }
             },
             "relations": {
+              "folder": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "folderId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Folder",
+                  "namespace": "public"
+                }
+              },
               "postMedia": {
                 "cardinality": "1:N",
                 "on": {
@@ -1043,6 +1268,9 @@
               "fields": {
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "folderId": {
+                  "column": "folderId"
                 },
                 "height": {
                   "column": "height"
@@ -1478,6 +1706,13 @@
                   "kind": "scalar"
                 }
               },
+              "folderId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1609,6 +1844,22 @@
                   "namespace": "public"
                 }
               },
+              "folder": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "folderId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Folder",
+                  "namespace": "public"
+                }
+              },
               "media": {
                 "cardinality": "1:N",
                 "on": {
@@ -1680,6 +1931,9 @@
                 },
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "folderId": {
+                  "column": "folderId"
                 },
                 "id": {
                   "column": "id"
@@ -2719,6 +2973,21 @@
                 },
                 "to": {
                   "model": "Comment",
+                  "namespace": "public"
+                }
+              },
+              "folders": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "ownerId"
+                  ]
+                },
+                "to": {
+                  "model": "Folder",
                   "namespace": "public"
                 }
               },
@@ -3796,6 +4065,164 @@
               },
               "uniques": []
             },
+            "Folder": {
+              "checks": [
+                {
+                  "expression": "\"visibility\" IN ('PRIVATE', 'PUBLIC')",
+                  "name": "Folder_visibility_check_46a08f15",
+                  "prefix": "Folder_visibility_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "ownerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "parentId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "sortOrder": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
+                },
+                "visibility": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PRIVATE"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "FolderVisibility",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Folder_ownerId_idx_e2d0c1ef"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "ownerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Folder"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Folder_parentId_idx_6a68f597"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "parentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Folder"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Folder"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "ownerId"
+                  ],
+                  "name": "Folder_ownerId_idx_e2d0c1ef",
+                  "prefix": "Folder_ownerId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "ownerId",
+                    "parentId",
+                    "sortOrder"
+                  ],
+                  "name": "Folder_ownerId_parentId_sortOrder_idx_c321b615",
+                  "prefix": "Folder_ownerId_parentId_sortOrder_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "parentId"
+                  ],
+                  "name": "Folder_parentId_idx_6a68f597",
+                  "prefix": "Folder_parentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "visibility"
+                  ],
+                  "name": "Folder_visibility_idx_01c0466b",
+                  "prefix": "Folder_visibility_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "InviteKey": {
               "columns": {
                 "createdAt": {
@@ -3864,6 +4291,11 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "folderId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "height": {
                   "codecId": "pg/int4@1",
@@ -3979,9 +4411,37 @@
                     "namespaceId": "public",
                     "tableName": "User"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Media_folderId_idx_5985e562"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "folderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Media"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Folder"
+                  }
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "folderId"
+                  ],
+                  "name": "Media_folderId_idx_5985e562",
+                  "prefix": "Media_folderId_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "status",
@@ -4426,6 +4886,11 @@
                   },
                   "nullable": false
                 },
+                "folderId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -4510,6 +4975,26 @@
                     "namespaceId": "public",
                     "tableName": "User"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Post_folderId_idx_5985e562"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "folderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Post"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Folder"
+                  }
                 }
               ],
               "indexes": [
@@ -4519,6 +5004,14 @@
                   ],
                   "name": "Post_authorId_idx_e47547ed",
                   "prefix": "Post_authorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "folderId"
+                  ],
+                  "name": "Post_folderId_idx_5985e562",
+                  "prefix": "Post_folderId_idx",
                   "unique": false
                 }
               ],
@@ -5763,6 +6256,13 @@
                 "REJECTED"
               ]
             },
+            "FolderVisibility": {
+              "kind": "valueSet",
+              "values": [
+                "PRIVATE",
+                "PUBLIC"
+              ]
+            },
             "MediaFormat": {
               "kind": "valueSet",
               "values": [
@@ -5821,10 +6321,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5c13fc876d0d86d69a6df4e1d396087c74256f8eabd8989f8d4c2f674bf2d622"
+    "storageHash": "6db2b907913af5c70a22d5a71080c58652841f681a66d2c93f68b445ff3fbadc"
   },
   "execution": {
-    "executionHash": "33dfc616988fc15012f62eda43d24045e4f7535e8ecc31134a77c2ceffc60393",
+    "executionHash": "5ab29ecf28c75309f1a8d5d7e8eef80150ff3188544d2ab106a2116133c20a4d",
     "mutations": {
       "defaults": [
         {
@@ -5864,6 +6364,32 @@
           },
           "ref": {
             "entry": "Comment",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Folder",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestamptzStringNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestamptzStringNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Folder",
             "field": "updatedAt",
             "namespace": "public"
           }

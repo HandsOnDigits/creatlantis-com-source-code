@@ -387,3 +387,62 @@ export async function verifyPublicObject(
 
   return true
 }
+
+export async function deletePublicObject(fileName: string): Promise<void> {
+  const client = await getPublicClient()
+
+  let response: Awaited<ReturnType<typeof client.raw.downloadFileByName>>
+
+  try {
+    response = await client.raw.downloadFileByName(
+      client.accountInfo.getDownloadUrl(),
+      client.accountInfo.getAuthToken(),
+      publicBucketName,
+      fileName,
+      { method: 'HEAD' },
+    )
+  } catch (error) {
+    if (isB2NotFoundError(error)) {
+      return
+    }
+
+    throw error
+  }
+
+  if (response.status === 404) {
+    return
+  }
+
+  if (response.status !== 200) {
+    throw new Error(
+      `Public object metadata request failed with HTTP ${response.status}.`,
+    )
+  }
+
+  const rawFileId = response.headers.get('x-bz-file-id')
+
+  if (!rawFileId) {
+    throw new Error('Public object metadata did not contain a file ID.')
+  }
+
+  const fileId = rawFileId as Parameters<
+    typeof client.raw.deleteFileVersion
+  >[2]['fileId']
+
+  try {
+    await client.raw.deleteFileVersion(
+      client.accountInfo.getApiUrl(),
+      client.accountInfo.getAuthToken(),
+      {
+        fileName,
+        fileId,
+      },
+    )
+  } catch (error) {
+    if (isB2NotFoundError(error)) {
+      return
+    }
+
+    throw error
+  }
+}

@@ -1,0 +1,104 @@
+﻿import { z } from 'zod'
+
+export const postListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  sort: z.enum(['newest', 'oldest', 'alphabetical']).default('newest'),
+  search: z.string().trim().min(1).max(100).optional(),
+  tags: z.string().optional(),
+})
+
+
+export const createPostSchema = z
+  .object({
+    type: z.enum(['IMAGE', 'JOURNAL', 'MODEL']).default('IMAGE'),
+    title: z.string().trim().min(1).max(200),
+    content: z.string().max(50000).nullable().optional(),
+    mediaIds: z.array(z.string().uuid()).max(20).default([]),
+    categoryIds: z.array(z.number().int().positive()).max(50).default([]),
+    folderId: z.string().uuid().nullable().optional(),
+    tags: z
+      .array(
+        z
+          .string()
+          .trim()
+          .transform((value) => value.replace(/^#/, '').toLowerCase())
+          .pipe(
+            z
+              .string()
+              .min(1)
+              .max(30)
+              .regex(/^[a-z0-9_-]+$/),
+          ),
+      )
+      .max(20)
+      .default([]),
+  })
+  .refine((data) => data.type !== 'MODEL', {
+    message: 'Model posts are not available yet',
+    path: ['type'],
+  })
+  .refine((data) => data.type !== 'IMAGE' || data.mediaIds.length > 0, {
+    message: 'Image posts require at least one image',
+    path: ['mediaIds'],
+  })
+  .refine((data) => data.type !== 'JOURNAL' || data.mediaIds.length === 0, {
+    message: 'Journal posts cannot contain media',
+    path: ['mediaIds'],
+  })
+  .refine((data) => data.type !== 'JOURNAL' || Boolean(data.content?.trim()), {
+    message: 'Journal posts require content',
+    path: ['content'],
+  })
+  .refine((data) => new Set(data.mediaIds).size === data.mediaIds.length, {
+    message: 'Duplicate media IDs are not allowed',
+    path: ['mediaIds'],
+  })
+
+export const updatePostSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200).optional(),
+
+    content: z.string().max(50000).nullable().optional(),
+
+    tags: z
+      .array(
+        z
+          .string()
+          .trim()
+          .transform((value) => value.replace(/^#/, '').toLowerCase())
+          .pipe(
+            z
+              .string()
+              .min(1)
+              .max(30)
+              .regex(/^[a-z0-9_-]+$/),
+          ),
+      )
+      .max(20)
+      .optional(),
+
+    folderId: z.string().uuid().nullable().optional(),
+
+    categoryIds: z.array(z.number().int().positive()).max(50).optional(),
+  })
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field must be provided.',
+  })
+
+export class InvalidPostCategoryError extends Error {
+  constructor(public readonly categoryId: number) {
+    super(`Invalid category ID: ${categoryId}`)
+    this.name = 'InvalidPostCategoryError'
+  }
+}
+
+export class InvalidPostFolderError extends Error {
+  constructor() {
+    super('Invalid folder ID.')
+    this.name = 'InvalidPostFolderError'
+  }
+}
+
+

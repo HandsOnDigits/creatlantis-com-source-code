@@ -24,6 +24,7 @@ import chatInternalRoutes from './chat/chat.internal.routes'
 import notificationRoutes from './notifications/notifications.routes'
 import { startNotificationCleanup } from './notifications/notifications.cleanup'
 import commentsRoutes from './comments/comments.routes'
+import foldersRoutes from './folders/folders.routes'
 
 import { closeReportSubmissionPool } from './reports/report-submission.service'
 
@@ -63,6 +64,7 @@ app.use('/api/live/internal', liveInternalRoutes)
 app.use('/api/chat/internal', chatInternalRoutes)
 app.use('/api/notifications', notificationRoutes)
 app.use('/api/comments', commentsRoutes)
+app.use('/api/folders', foldersRoutes)
 app.use('/api', apiLimiter)
 
 // API routes

@@ -11,6 +11,7 @@ import {
   getOriginalObjectMetadata,
   getPublicObjectUrl,
 } from '../storage/b2.client'
+import { isMediaPubliclyEligible } from '../storage/content-visibility.service'
 
 const router = Router()
 
@@ -78,9 +79,12 @@ router.get('/:id/status', requireAuth, async (req, res) => {
     .orderBy((variant) => variant.width.asc())
     .all()
 
-  const isApproved = post?.publicationStatus === 'APPROVED'
+  const isPubliclyEligible = await isMediaPubliclyEligible(db, mediaId)
 
-  if (isApproved && variants.some((variant) => !variant.publicObjectKey)) {
+  if (
+    isPubliclyEligible &&
+    variants.some((variant) => !variant.publicObjectKey)
+  ) {
     return res.status(409).json({
       error: 'Published media is not fully available yet.',
     })
@@ -88,7 +92,7 @@ router.get('/:id/status', requireAuth, async (req, res) => {
 
   const variantData = await Promise.all(
     variants.map(async (variant) => {
-      if (isApproved) {
+      if (isPubliclyEligible) {
         return {
           format: variant.format,
           width: variant.width,
@@ -174,10 +178,12 @@ router.get('/:id/original', requireAuth, async (req, res) => {
     })
   }
 
+  const isPubliclyEligible = await isMediaPubliclyEligible(db, mediaId)
+
   let downloadUrl: string
   let expiresIn: number | null
 
-  if (post?.publicationStatus === 'APPROVED') {
+  if (isPubliclyEligible) {
     if (!media.publicOriginalKey) {
       return res.status(404).json({
         error: 'Original image not found',

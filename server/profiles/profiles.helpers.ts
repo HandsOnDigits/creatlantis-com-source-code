@@ -1,0 +1,210 @@
+﻿import { z } from 'zod'
+
+import { PROFILE_WIDGET_TYPES } from '../../src/types/profile'
+import { renderContent } from '../utils/rendering'
+
+export const MAX_DESCRIPTION_LENGTH = 20_000
+export const MAX_CSS_LENGTH = 50_000
+
+// Validation
+export const updateCustomizationSchema = z
+  .object({
+    description: z.string().max(MAX_DESCRIPTION_LENGTH).optional(),
+    customCss: z.string().max(MAX_CSS_LENGTH).optional(),
+  })
+  .refine(
+    (data) => data.description !== undefined || data.customCss !== undefined,
+    {
+      message: 'At least one field must be provided',
+    },
+  )
+
+export const updateTaglineSchema = z.object({
+  tagline: z
+    .string()
+    .trim()
+    .max(160)
+    .transform((value) => (value === '' ? null : value))
+    .nullable(),
+})
+
+export const profileWidgetSchema = z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
+  type: z.enum(PROFILE_WIDGET_TYPES),
+  config: z
+    .object({
+      title: z.string().optional(),
+      content: z.string().optional(),
+      postIds: z.array(z.number().int().positive()).max(20).optional(),
+    })
+    .optional(),
+})
+
+export const profileColumnSchema = z.object({
+  id: z.enum(['main', 'sidebar']),
+  widgets: z.array(profileWidgetSchema).max(20),
+})
+
+export const profileLayoutSchema = z
+  .object({
+    columns: z.array(profileColumnSchema).length(2),
+  })
+  .refine(
+    (layout) =>
+      layout.columns.some((column) => column.id === 'main') &&
+      layout.columns.some((column) => column.id === 'sidebar'),
+    { message: 'Layout must contain main and sidebar columns' },
+  )
+  .refine(
+    (layout) => {
+      const ids = layout.columns.flatMap((column) =>
+        column.widgets.map((widget) => widget.id),
+      )
+
+      return new Set(ids).size === ids.length
+    },
+    { message: 'Widget IDs must be unique' },
+  )
+  .refine(
+    (layout) =>
+      layout.columns.reduce(
+        (count, column) =>
+          count +
+          column.widgets.filter((widget) => widget.type === 'comments').length,
+        0,
+      ) <= 1,
+    { message: 'Only one Comments widget is allowed' },
+  )
+
+export const updateProfileLayoutSchema = z.object({
+  layout: profileLayoutSchema,
+})
+
+export const DEFAULT_PROFILE_LAYOUT: z.infer<typeof profileLayoutSchema> = {
+  columns: [
+    {
+      id: 'main',
+      widgets: [
+        { id: 'bio', type: 'bio' },
+        { id: 'spotlight', type: 'featured' },
+        { id: 'links', type: 'links' },
+      ],
+    },
+    {
+      id: 'sidebar',
+      widgets: [
+        { id: 'comments', type: 'comments' },
+        { id: 'statistics', type: 'statistics' },
+      ],
+    },
+  ],
+}
+
+export function normalizeProfileLayout(value: unknown) {
+  const parsed = profileLayoutSchema.safeParse(value)
+
+  if (parsed.success) {
+    return parsed.data
+  }
+
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('columns' in value) ||
+    !Array.isArray(value.columns)
+  ) {
+    return DEFAULT_PROFILE_LAYOUT
+  }
+
+  const normalized = {
+    columns: value.columns
+      .map((column) => {
+        if (
+          typeof column !== 'object' ||
+          column === null ||
+          !('id' in column) ||
+          !('widgets' in column) ||
+          !Array.isArray(column.widgets)
+        ) {
+          return null
+        }
+
+        return {
+          id: column.id,
+          widgets: column.widgets.flatMap((widget: unknown) => {
+            if (
+              typeof widget !== 'object' ||
+              widget === null ||
+              !('id' in widget) ||
+              !('type' in widget) ||
+              typeof widget.id !== 'string' ||
+              typeof widget.type !== 'string'
+            ) {
+              return []
+            }
+
+            const type = widget.type === 'about' ? 'bio' : widget.type
+
+            if (
+              !PROFILE_WIDGET_TYPES.includes(
+                type as (typeof PROFILE_WIDGET_TYPES)[number],
+              )
+            ) {
+              return []
+            }
+
+            const parsedWidget = profileWidgetSchema.safeParse({
+              id: widget.id,
+              type,
+              ...('config' in widget ? { config: widget.config } : {}),
+            })
+
+            return parsedWidget.success
+              ? [parsedWidget.data]
+              : [{ id: widget.id, type }]
+          }),
+        }
+      })
+      .filter((column) => column !== null),
+  }
+
+  const result = profileLayoutSchema.safeParse(normalized)
+  return result.success ? result.data : DEFAULT_PROFILE_LAYOUT
+}
+
+export function renderPublicProfileLayout(value: unknown) {
+  const layout = normalizeProfileLayout(value)
+
+  return {
+    ...layout,
+    columns: layout.columns.map((column) => ({
+      ...column,
+      widgets: column.widgets.map((widget) => {
+        if (widget.type !== 'customText' || !widget.config?.content) {
+          return widget
+        }
+
+        return {
+          ...widget,
+          config: {
+            ...widget.config,
+            content: renderContent(widget.config.content, {
+              context: 'profile',
+            }),
+          },
+        }
+      }),
+    })),
+  }
+}
+
+export function parseUserId(value: string | string[] | undefined): number | null {
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
+    return null
+  }
+
+  const id = Number(value)
+
+  return Number.isSafeInteger(id) ? id : null
+}
+

@@ -5,6 +5,8 @@ import {
 } from './media-transfer.service'
 import { deleteOriginalObject } from '../../../server/storage/b2.client'
 import { sendModerationLiveEvent } from './live-event.service'
+import { arePostFoldersPubliclyEligible } from '../../../server/storage/content-visibility.service'
+import { revokeMediaFromPublic } from '../../../server/storage/media-publication.service'
 
 export async function approvePost(
   postId: number,
@@ -23,9 +25,14 @@ export async function approvePost(
   }
 
   const postMedia = await mainDb.orm.public.PostMedia.where({ postId }).all()
+  const foldersPublic = await arePostFoldersPubliclyEligible(mainDb, postId)
 
   for (const item of postMedia) {
-    await transferMediaToPublic(item.mediaId)
+    if (foldersPublic) {
+      await transferMediaToPublic(item.mediaId)
+    } else {
+      await revokeMediaFromPublic(mainDb, item.mediaId)
+    }
   }
 
   if (post.publicationStatus === 'PENDING_APPROVAL') {
@@ -57,20 +64,6 @@ export async function approvePost(
     postId,
     authorId: post.authorId,
   })
-
-  const approvedPostMedia = await mainDb.orm.public.PostMedia.where({
-    postId,
-  }).all()
-
-  for (const item of approvedPostMedia) {
-    const { media, variants } = await getMediaTransferRecord(item.mediaId)
-
-    await deleteOriginalObject(media.originalKey)
-
-    for (const variant of variants) {
-      await deleteOriginalObject(variant.objectKey)
-    }
-  }
 }
 
 export async function rejectPost(
