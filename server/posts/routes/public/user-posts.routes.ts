@@ -1,9 +1,13 @@
 ﻿import { Router } from 'express'
-
+import { z } from 'zod'
 import { db } from '../../../../src/prisma/db'
 import { mainQueryPool } from '../../../db/main-query.pool'
-import { getMediaVariantUrl, getPublicObjectUrl } from '../../../storage/b2.client'
-import { isPostPubliclyEligible } from '../../../storage/content-visibility.service'
+
+import {
+  getMediaVariantUrl,
+  getPublicObjectUrl,
+} from '../../../storage/b2.client'
+
 import { renderContent } from '../../../utils/rendering'
 
 const router = Router()
@@ -217,7 +221,5 @@ router.get('/user/:username', async (req, res) => {
     },
   })
 })
-
-
 
 export default router

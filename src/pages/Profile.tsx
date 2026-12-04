@@ -616,7 +616,13 @@ function Profile() {
           posts={contentPosts}
           loading={contentLoading}
           hasMore={contentHasMore}
+          showFolders={isOwnProfile}
           onLoadMore={loadMoreContent}
+          onPostMoved={(postId) => {
+            setContentPosts((current) =>
+              current.filter((post) => post.id !== postId),
+            )
+          }}
         />
       )}
 
@@ -628,6 +634,7 @@ function Profile() {
           hasMore={false}
           onLoadMore={() => {}}
           emptyMessage="No favorite posts yet."
+          onPostMoved={() => {}}
         />
       )}
     </main>

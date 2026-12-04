@@ -1,7 +1,10 @@
 ﻿import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
-import type { CollectionType, CollectionSort } from './components/SearchAndFilter'
+import type {
+  CollectionType,
+  CollectionSort,
+} from './components/SearchAndFilter'
 
 import { useLive } from './components/LiveContext'
 
@@ -20,6 +23,7 @@ import ProfileEditor from './pages/ProfileEditor'
 import Settings from './pages/settings'
 import Notes from './pages/Notes'
 import Notifications from './pages/Notifications'
+import Folders from './pages/Folders'
 
 function App() {
   const { connected, subscribe } = useLive()
@@ -75,6 +79,7 @@ function App() {
           <Route path="/notes" element={<Notes />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/posts/pending" element={<PendingPosts />} />
+          <Route path="/folders" element={<Folders />} />
         </Route>
       </Routes>
     </BrowserRouter>
