@@ -176,6 +176,8 @@ def main():
         public_bucket["bucketId"],
         [
             "writeFiles",
+            "readFiles",
+            "deleteFiles",
         ],
     )
 
