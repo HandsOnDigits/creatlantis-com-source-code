@@ -15,7 +15,11 @@ import FolderTree from './FolderTree'
 import FolderDetails from './FolderDetails'
 import FolderCreateForm from './FolderCreateForm'
 
-function ProfileFolders() {
+interface ProfileFoldersProps {
+  refreshKey: number
+}
+
+function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
   const [folders, setFolders] = useState<Folder[]>([])
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -132,7 +136,7 @@ function ProfileFolders() {
     return () => {
       cancelled = true
     }
-  }, [selectedFolderId, postsPage, mediaPage])
+  }, [selectedFolderId, postsPage, mediaPage, refreshKey])
 
   async function handleCreateFolder(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import {
   DndContext,
+  DragOverlay,
   PointerSensor,
   pointerWithin,
   useSensor,
@@ -62,6 +63,7 @@ interface ContentTabProps {
   onLoadMore: () => void
   onPostMoved: (postId: number) => void
   emptyMessage?: string
+  folderRefreshKey: number
 }
 
 function ContentTab({
@@ -72,6 +74,7 @@ function ContentTab({
   onLoadMore,
   onPostMoved,
   emptyMessage = 'No published content yet.',
+  folderRefreshKey,
 }: ContentTabProps) {
   const imagePosts = posts.filter((post) => post.type === 'IMAGE')
   const journalPosts = posts.filter((post) => post.type === 'JOURNAL')
@@ -80,9 +83,17 @@ function ContentTab({
   const showPostLoading = loading && !hasPosts
 
   const [folders, setFolders] = useState<Folder[]>([])
+
   const [activePostId, setActivePostId] = useState<number | null>(null)
+  const [activePostSize, setActivePostSize] = useState<{
+    width: number
+    height: number
+  } | null>(null)
+  const activePost = posts.find((post) => post.id === activePostId) ?? null
+  const activePostImage = activePost?.images?.[0]
   const [movingPost, setMovingPost] = useState(false)
   const [moveError, setMoveError] = useState<string | null>(null)
+
   const [showCreateFolderForm, setShowCreateFolderForm] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
   const [creatingFolder, setCreatingFolder] = useState(false)
@@ -122,6 +133,15 @@ function ContentTab({
 
     if (typeof postId === 'number') {
       setActivePostId(postId)
+      const rect = event.active.rect.current.initial
+
+      if (rect) {
+        setActivePostSize({
+          width: rect.width,
+          height: rect.height,
+        })
+      }
+
       setMoveError(null)
     }
   }
@@ -319,7 +339,7 @@ function ContentTab({
           </>
         )}
 
-        {showFolders && <ProfileFolders />}
+        {showFolders && <ProfileFolders refreshKey={folderRefreshKey} />}
 
         {hasMore && (
           <button
@@ -410,6 +430,59 @@ function ContentTab({
       </div>
 
       <FolderDropOverlay folders={folders} isDragging={activePostId !== null} />
+
+      <DragOverlay dropAnimation={null} adjustScale={false}>
+        {activePost ? (
+          <div
+            style={{
+              width: activePostSize?.width,
+              height: activePostSize?.height,
+            }}
+            className="overflow-hidden rounded-xl border border-white/20 bg-white shadow-2xl ring-1 ring-black/10 dark:bg-gray-900"
+          >
+            {activePost.type === 'IMAGE' ? (
+              <div className="flex h-full flex-col overflow-hidden">
+                {activePostImage && (
+                  <Image
+                    variants={activePostImage.variants}
+                    originalUrl={activePostImage.originalUrl}
+                    width={activePostImage.width}
+                    height={activePostImage.height}
+                    alt={activePost.title}
+                    className="min-h-0 flex-1 object-cover"
+                  />
+                )}
+
+                <div className="shrink-0 p-2">
+                  <p className="truncate text-sm font-medium text-gray-900 dark:text-white">
+                    {activePost.title}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <article className="h-full overflow-hidden p-4">
+                <header className="mb-3">
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                    {activePost.title}
+                  </h3>
+
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    {new Date(activePost.createdAt).toLocaleDateString()}
+                  </p>
+                </header>
+
+                {activePost.content && (
+                  <Journal contentHtml={activePost.contentHtml ?? ''} />
+                )}
+
+                <span className="mt-3 inline-block text-sm underline">
+                  Read journal
+                </span>
+              </article>
+            )}
+          </div>
+        ) : null}
+      </DragOverlay>
     </DndContext>
   )
 }

@@ -81,6 +81,8 @@ function Profile() {
   const [contentHasMore, setContentHasMore] = useState(false)
   const [contentPage, setContentPage] = useState(1)
 
+  const [folderRefreshKey, setFolderRefreshKey] = useState(0)
+
   const [galleryPosts, setGalleryPosts] = useState<Post[]>([])
   const [galleryLoading, setGalleryLoading] = useState(false)
   const [galleryHasMore, setGalleryHasMore] = useState(false)
@@ -622,7 +624,10 @@ function Profile() {
             setContentPosts((current) =>
               current.filter((post) => post.id !== postId),
             )
+
+            setFolderRefreshKey((current) => current + 1)
           }}
+          folderRefreshKey={folderRefreshKey}
         />
       )}
 
@@ -635,6 +640,7 @@ function Profile() {
           onLoadMore={() => {}}
           emptyMessage="No favorite posts yet."
           onPostMoved={() => {}}
+          folderRefreshKey={folderRefreshKey}
         />
       )}
     </main>
