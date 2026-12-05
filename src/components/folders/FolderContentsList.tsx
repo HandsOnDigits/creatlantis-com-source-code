@@ -87,10 +87,6 @@ function FolderContentsList({
                     <h4 className="min-w-0 font-semibold">
                       {post.title || 'Untitled post'}
                     </h4>
-
-                    <span className="bg-background-blend shrink-0 rounded-full px-2.5 py-1 text-xs opacity-75">
-                      {post.publicationStatus.replaceAll('_', ' ')}
-                    </span>
                   </div>
 
                   <p className="text-xs opacity-50">

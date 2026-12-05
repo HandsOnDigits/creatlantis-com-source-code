@@ -619,6 +619,7 @@ function Profile() {
           loading={contentLoading}
           hasMore={contentHasMore}
           showFolders={isOwnProfile}
+          username={username ?? ''}
           onLoadMore={loadMoreContent}
           onPostMoved={(postId) => {
             setContentPosts((current) =>

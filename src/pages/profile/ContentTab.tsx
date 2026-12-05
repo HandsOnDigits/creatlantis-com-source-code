@@ -19,6 +19,7 @@ import { foldersApi, postsApi, type Folder, type Post } from '../../api'
 import { HorizontalHR } from '../../components/HRLines'
 import ProfileFolders from '../../components/folders/ProfileFolders'
 import FolderDropOverlay from '../../components/folders/FolderDropOverlay'
+import PublicProfileFolders from '../../components/folders/PublicProfileFolders'
 
 interface DraggablePostProps {
   postId: number
@@ -60,6 +61,7 @@ interface ContentTabProps {
   loading: boolean
   hasMore: boolean
   showFolders?: boolean
+  username?: string
   onLoadMore: () => void
   onPostMoved: (postId: number) => void
   emptyMessage?: string
@@ -71,6 +73,7 @@ function ContentTab({
   loading,
   hasMore,
   showFolders = false,
+  username,
   onLoadMore,
   onPostMoved,
   emptyMessage = 'No published content yet.',
@@ -229,6 +232,10 @@ function ContentTab({
       onDragCancel={() => setActivePostId(null)}
     >
       <div className="flex flex-col gap-12 p-6">
+        {!showFolders && username && (
+          <PublicProfileFolders username={username} />
+        )}
+
         {showPostLoading ? (
           <p className="text-sm opacity-60">Loading content...</p>
         ) : !hasPosts ? (

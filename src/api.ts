@@ -452,6 +452,47 @@ export const profilesApi = {
     )
   },
 
+  getPublicFolders(username: string) {
+    return api.get<ApiResponse<Folder[]>>(
+      `/api/profiles/username/${encodeURIComponent(username)}/folders`,
+      { authenticated: false },
+    )
+  },
+
+  getPublicFolderContents(
+    username: string,
+    folderId: string,
+    params?: {
+      postsPage?: number
+      mediaPage?: number
+      limit?: number
+    },
+  ) {
+    const query = new URLSearchParams()
+
+    if (params?.postsPage !== undefined) {
+      query.set('postsPage', String(params.postsPage))
+    }
+
+    if (params?.mediaPage !== undefined) {
+      query.set('mediaPage', String(params.mediaPage))
+    }
+
+    if (params?.limit !== undefined) {
+      query.set('limit', String(params.limit))
+    }
+
+    const search = query.toString()
+
+    return api.get<{
+      data: FolderContents
+      pagination: FolderContentsPagination
+    }>(
+      `/api/profiles/username/${encodeURIComponent(username)}/folders/${encodeURIComponent(folderId)}/contents${search ? `?${search}` : ''}`,
+      { authenticated: false },
+    )
+  },
+
   getFavoritesByUsername(username: string) {
     return api.get<ApiResponse<Post[]>>(
       `/api/profiles/username/${encodeURIComponent(username)}/favorites`,

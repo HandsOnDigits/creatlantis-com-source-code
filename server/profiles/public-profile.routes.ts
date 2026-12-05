@@ -1,11 +1,17 @@
 ﻿import { Router } from 'express'
-
+import { z } from 'zod'
 import { db } from '../../src/prisma/db'
+
 import { optionalAuth } from '../auth/auth.middleware'
 import { renderContent } from '../utils/rendering'
 import { mainQueryPool } from '../db/main-query.pool'
 import { getMediaVariantUrl, getPublicObjectUrl } from '../storage/b2.client'
-import { isPostPubliclyEligible } from '../storage/content-visibility.service'
+import {
+  isFolderPublicOrRoot,
+  isMediaPubliclyEligible,
+  isPostPubliclyEligible,
+} from '../storage/content-visibility.service'
+
 import {
   DEFAULT_PROFILE_LAYOUT,
   parseUserId,
@@ -13,6 +19,12 @@ import {
 } from './profiles.helpers'
 
 const router = Router()
+
+const publicFolderContentsQuerySchema = z.object({
+  postsPage: z.coerce.number().int().min(1).default(1),
+  mediaPage: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+})
 
 // Get all public user information by username
 router.get('/username/:username', async (req, res) => {
@@ -94,6 +106,335 @@ router.get('/username/:username', async (req, res) => {
         layout: renderPublicProfileLayout(
           savedLayout?.layout ?? DEFAULT_PROFILE_LAYOUT,
         ),
+      },
+    },
+  })
+})
+
+// Get a user's publicly visible folders.
+router.get('/username/:username/folders', async (req, res) => {
+  const username = req.params.username
+
+  if (typeof username !== 'string' || !/^[a-zA-Z0-9_]+$/.test(username)) {
+    return res.status(400).json({ error: 'Invalid username' })
+  }
+
+  const user = await db.orm.public.User.where({ username }).select('id').first()
+
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' })
+  }
+
+  const folders = await db.orm.public.Folder.where({
+    ownerId: user.id,
+  })
+    .select(
+      'id',
+      'parentId',
+      'name',
+      'description',
+      'visibility',
+      'sortOrder',
+      'createdAt',
+      'updatedAt',
+    )
+    .orderBy((folder) => folder.sortOrder.asc())
+    .all()
+
+  const publicFolders = await Promise.all(
+    folders.map(async (folder) =>
+      (await isFolderPublicOrRoot(db, folder.id)) ? folder : null,
+    ),
+  )
+
+  res.setHeader('Cache-Control', 'no-store')
+  return res.json({
+    data: publicFolders.filter((folder) => folder !== null),
+  })
+})
+
+// Get the publicly visible contents of one of a user's folders.
+router.get('/username/:username/folders/:id/contents', async (req, res) => {
+  const username = req.params.username
+  const folderId = req.params.id
+
+  if (typeof username !== 'string' || !/^[a-zA-Z0-9_]+$/.test(username)) {
+    return res.status(400).json({ error: 'Invalid username' })
+  }
+
+  if (
+    typeof folderId !== 'string' ||
+    !z.string().uuid().safeParse(folderId).success
+  ) {
+    return res.status(400).json({ error: 'Invalid folder ID.' })
+  }
+
+  const parsed = publicFolderContentsQuerySchema.safeParse(req.query)
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Invalid pagination parameters.',
+      details: parsed.error.flatten(),
+    })
+  }
+
+  const { postsPage, mediaPage, limit } = parsed.data
+
+  const user = await db.orm.public.User.where({ username }).select('id').first()
+
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' })
+  }
+
+  const folder = await db.orm.public.Folder.where({
+    id: folderId,
+    ownerId: user.id,
+  })
+    .select(
+      'id',
+      'parentId',
+      'name',
+      'description',
+      'visibility',
+      'sortOrder',
+      'createdAt',
+      'updatedAt',
+    )
+    .first()
+
+  if (!folder || !(await isFolderPublicOrRoot(db, folderId))) {
+    return res.status(404).json({ error: 'Folder not found.' })
+  }
+
+  // Fetch candidate IDs first. Public eligibility is checked before pagination.
+  const [postResult, mediaResult] = await Promise.all([
+    mainQueryPool.query<{ id: number }>(
+      `
+          SELECT p."id"
+          FROM public."Post" p
+          WHERE p."authorId" = $1
+            AND p."folderId" = $2
+            AND p."publicationStatus" = 'APPROVED'
+          ORDER BY p."createdAt" DESC, p."id" DESC
+        `,
+      [user.id, folderId],
+    ),
+
+    mainQueryPool.query<{ id: string }>(
+      `
+          SELECT m."id"
+          FROM public."Media" m
+          WHERE m."userId" = $1
+            AND m."folderId" = $2
+            AND m."status" = 'READY'
+            AND NOT EXISTS (
+              SELECT 1
+              FROM public."PostMedia" pm
+              WHERE pm."mediaId" = m."id"
+            )
+          ORDER BY m."createdAt" DESC, m."id" DESC
+        `,
+      [user.id, folderId],
+    ),
+  ])
+
+  const eligiblePostIds = (
+    await Promise.all(
+      postResult.rows.map(async ({ id }) =>
+        (await isPostPubliclyEligible(db, id)) ? id : null,
+      ),
+    )
+  ).filter((id): id is number => id !== null)
+
+  const eligibleMediaIds = (
+    await Promise.all(
+      mediaResult.rows.map(async ({ id }) =>
+        (await isMediaPubliclyEligible(db, id)) ? id : null,
+      ),
+    )
+  ).filter((id): id is string => id !== null)
+
+  const postStart = (postsPage - 1) * limit
+  const mediaStart = (mediaPage - 1) * limit
+
+  const pagePostIds = eligiblePostIds.slice(postStart, postStart + limit)
+
+  const pageMediaIds = eligibleMediaIds.slice(mediaStart, mediaStart + limit)
+
+  const posts = await Promise.all(
+    pagePostIds.map(async (id) => {
+      const post = await db.orm.public.Post.where({
+        id,
+        authorId: user.id,
+        folderId,
+        publicationStatus: 'APPROVED',
+      })
+        .select(
+          'id',
+          'type',
+          'title',
+          'content',
+          'publicationStatus',
+          'rejectionReason',
+          'createdAt',
+          'updatedAt',
+        )
+        .first()
+
+      if (!post || !(await isPostPubliclyEligible(db, id))) {
+        return null
+      }
+
+      const postMedia = await db.orm.public.PostMedia.where({
+        postId: post.id,
+      })
+        .orderBy((item) => item.position.asc())
+        .all()
+
+      const images = await Promise.all(
+        postMedia.map(async (postMediaItem) => {
+          const image = await db.orm.public.Media.where({
+            id: postMediaItem.mediaId,
+            status: 'READY',
+          })
+            .select('id', 'width', 'height', 'publicOriginalKey')
+            .first()
+
+          if (!image || !(await isMediaPubliclyEligible(db, image.id))) {
+            return null
+          }
+
+          const variants = await db.orm.public.MediaVariant.where({
+            mediaId: image.id,
+          })
+            .orderBy((variant) => variant.width.asc())
+            .select('width', 'height', 'format', 'publicObjectKey')
+            .all()
+
+          const variantData = variants
+            .filter((variant) => variant.publicObjectKey !== null)
+            .map((variant) => ({
+              width: variant.width,
+              height: variant.height,
+              format: variant.format,
+              url: getMediaVariantUrl(variant.publicObjectKey!),
+            }))
+
+          return {
+            id: image.id,
+            width: image.width,
+            height: image.height,
+            originalUrl: image.publicOriginalKey
+              ? getPublicObjectUrl(image.publicOriginalKey)
+              : null,
+            variants: variantData,
+          }
+        }),
+      )
+
+      return {
+        ...post,
+        contentHtml: post.content
+          ? renderContent(post.content, { context: 'post' })
+          : '',
+        images: images.filter((image) => image !== null),
+      }
+    }),
+  )
+
+  const media = await Promise.all(
+    pageMediaIds.map(async (id) => {
+      const item = await db.orm.public.Media.where({
+        id,
+        userId: user.id,
+        folderId,
+        status: 'READY',
+      })
+        .select(
+          'id',
+          'originalFilename',
+          'width',
+          'height',
+          'createdAt',
+          'publicOriginalKey',
+          'originalSize',
+          'originalMimeType',
+        )
+        .first()
+
+      if (!item || !(await isMediaPubliclyEligible(db, item.id))) {
+        return null
+      }
+
+      const variants = await db.orm.public.MediaVariant.where({
+        mediaId: item.id,
+      })
+        .orderBy((variant) => variant.width.asc())
+        .select('width', 'height', 'format', 'size', 'publicObjectKey')
+        .all()
+
+      if (variants.length === 0) {
+        const originalVariant = item.publicOriginalKey
+          ? {
+              format: item.originalMimeType === 'image/png' ? 'PNG' : 'WEBP',
+              width: item.width,
+              height: item.height,
+              size: Number(item.originalSize),
+              url: getPublicObjectUrl(item.publicOriginalKey),
+              expiresIn: null,
+            }
+          : null
+
+        return {
+          id: item.id,
+          originalFilename: item.originalFilename,
+          width: item.width,
+          height: item.height,
+          createdAt: item.createdAt,
+          variants: originalVariant ? [originalVariant] : [],
+        }
+      }
+
+      const variantData = variants
+        .filter((variant) => variant.publicObjectKey !== null)
+        .map((variant) => ({
+          format: variant.format,
+          width: variant.width,
+          height: variant.height,
+          size: Number(variant.size),
+          url: getMediaVariantUrl(variant.publicObjectKey!),
+          expiresIn: null,
+        }))
+
+      return {
+        id: item.id,
+        originalFilename: item.originalFilename,
+        width: item.width,
+        height: item.height,
+        createdAt: item.createdAt,
+        variants: variantData,
+      }
+    }),
+  )
+
+  res.setHeader('Cache-Control', 'no-store')
+
+  return res.json({
+    data: {
+      folder,
+      posts: posts.filter((post) => post !== null),
+      media: media.filter((item) => item !== null),
+    },
+    pagination: {
+      posts: {
+        page: postsPage,
+        limit,
+        hasMore: eligiblePostIds.length > postStart + limit,
+      },
+      media: {
+        page: mediaPage,
+        limit,
+        hasMore: eligibleMediaIds.length > mediaStart + limit,
       },
     },
   })
@@ -374,6 +715,5 @@ router.get('/:id/customization', async (req, res) => {
     },
   })
 })
-
 
 export default router

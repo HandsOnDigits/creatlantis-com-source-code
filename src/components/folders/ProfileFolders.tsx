@@ -103,6 +103,7 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
       return
     }
 
+    const folderId = selectedFolderId
     let cancelled = false
 
     async function loadContents() {
@@ -110,7 +111,7 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
         setContentsLoading(true)
         setError(null)
 
-        const response = await foldersApi.getContents(selectedFolderId, {
+        const response = await foldersApi.getContents(folderId, {
           postsPage,
           mediaPage,
           limit: 20,
