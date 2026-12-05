@@ -46,7 +46,6 @@ function DraggablePost({
       className={className}
       style={{
         opacity: isDragging ? 0.35 : 1,
-        cursor: disabled ? 'default' : 'grab',
         touchAction: 'pan-y',
       }}
     >
@@ -245,7 +244,7 @@ function ContentTab({
                       >
                         <Link
                           to={`/posts/${post.id}`}
-                          className="group flex flex-col justify-center overflow-hidden rounded border border-current/10"
+                          className="group flex cursor-grab flex-col justify-center overflow-hidden rounded border border-current/10 active:cursor-grabbing"
                         >
                           <Image
                             variants={firstImage.variants}
@@ -287,7 +286,7 @@ function ContentTab({
                       postId={post.id}
                       disabled={!showFolders}
                     >
-                      <article className="rounded border border-current/10 p-4">
+                      <article className="cursor-grab flex-col justify-center overflow-hidden rounded border border-current/10 p-4 active:cursor-grabbing">
                         <header className="mb-3">
                           <Link
                             to={`/posts/${post.id}`}
@@ -334,51 +333,69 @@ function ContentTab({
         )}
 
         {showCreateFolderForm && (
-          <div className="bg-background-blend flex max-w-md flex-col gap-3 rounded-lg border border-current/20 p-4 shadow-lg">
-            <h3 className="font-semibold">Create a folder</h3>
+          <div
+            className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            onClick={() => {
+              if (creatingFolder) return
+              setShowCreateFolderForm(false)
+              setNewFolderName('')
+              setPostToMoveIntoNewFolder(null)
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="create-folder-title"
+              onClick={(event) => event.stopPropagation()}
+              className="bg-drop-down border-style w-full max-w-lg p-5 shadow-2xl"
+            >
+              <h3 id="create-folder-title" className="extra-big-text">
+                Create a folder
+              </h3>
 
-            <p className="text-sm opacity-60">
-              Enter a name for the folder to move this post into.
-            </p>
+              <HorizontalHR />
 
-            <input
-              type="text"
-              value={newFolderName}
-              onChange={(event) => setNewFolderName(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  void handleCreateFolderFromDrop()
-                }
-              }}
-              placeholder="Folder name"
-              disabled={creatingFolder}
-              autoFocus
-              className="border-hr-line bg-background w-full rounded-lg border p-2 text-sm"
-            />
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void handleCreateFolderFromDrop()}
-                disabled={!newFolderName.trim() || creatingFolder}
-                className="cancel"
-              >
-                {creatingFolder ? 'Creating...' : 'Create folder'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCreateFolderForm(false)
-                  setNewFolderName('')
-                  setPostToMoveIntoNewFolder(null)
+              <p className="mt-2">
+                Enter a name for the folder to move this post into.
+              </p>
+              <input
+                type="text"
+                value={newFolderName}
+                onChange={(event) => setNewFolderName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    void handleCreateFolderFromDrop()
+                  }
                 }}
+                placeholder="Folder name"
                 disabled={creatingFolder}
-                className="cancel"
-              >
-                Cancel
-              </button>
+                autoFocus
+                className="border-style bg-background-blend mt-4 w-full rounded-lg p-2 text-sm"
+              />
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCreateFolderFromDrop()}
+                  disabled={!newFolderName.trim() || creatingFolder}
+                  className="submit"
+                >
+                  {creatingFolder ? 'Creating...' : 'Create'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCreateFolderForm(false)
+                    setNewFolderName('')
+                    setPostToMoveIntoNewFolder(null)
+                  }}
+                  disabled={creatingFolder}
+                  className="cancel"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           </div>
         )}
