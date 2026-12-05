@@ -1,7 +1,15 @@
 import { db } from '../../../src/prisma/db'
-import { deleteOriginalObject } from '../../storage/b2.client'
-import { reconcileMediaPublication } from '../../storage/media-publication.service'
-import { processMediaJob, withMediaPublicationLock } from './media.processor'
+import {
+  deleteOriginalObject,
+  verifyPublicObject,
+} from '../../storage/b2.client'
+import {
+  getMediaTransferRecord,
+  recoverMissingMediaPublicObjects,
+  reconcileMediaPublication,
+} from '../../storage/media-publication.service'
+import { isMediaPubliclyEligible } from '../../storage/content-visibility.service'
+import { processMediaJob } from './media.processor'
 
 export type MediaJob = NonNullable<Awaited<ReturnType<typeof claimMediaJob>>>
 
@@ -70,6 +78,85 @@ async function claimPublicationJob() {
   })
 }
 
+async function scanPublicMediaIntegrity(): Promise<void> {
+  const mediaRecords = await db.orm.public.Media.where({
+    status: 'READY',
+  })
+    .select('id')
+    .all()
+
+  for (const record of mediaRecords) {
+    try {
+      if (!(await isMediaPubliclyEligible(db, record.id))) {
+        continue
+      }
+
+      const { media, variants } = await getMediaTransferRecord(
+        db,
+        record.id,
+        true,
+      )
+
+      if (
+        !media.publicOriginalKey ||
+        variants.some((variant) => !variant.publicObjectKey)
+      ) {
+        continue
+      }
+
+      if (media.originalSize === null) {
+        console.warn(
+          `Skipping integrity check for media ${record.id}: original size is missing.`,
+        )
+        continue
+      }
+
+      const originalExists = await verifyPublicObject(
+        media.publicOriginalKey,
+        Number(media.originalSize),
+        media.originalMimeType,
+      )
+
+      let missingObject = !originalExists
+
+      for (const variant of variants) {
+        const contentType =
+          variant.format === 'WEBP' ? 'image/webp' : 'image/avif'
+
+        const exists = await verifyPublicObject(
+          variant.publicObjectKey!,
+          Number(variant.size),
+          contentType,
+        )
+
+        if (!exists) {
+          missingObject = true
+          break
+        }
+      }
+
+      if (missingObject) {
+        console.warn(
+          `Missing public object detected for media ${record.id}; attempting recovery`,
+        )
+
+        await recoverMissingMediaPublicObjects(db, record.id)
+
+        console.log(`Public objects recovered for media ${record.id}`)
+      }
+    } catch (error) {
+      console.error(
+        `Public media integrity check failed for ${record.id}:`,
+        error,
+      )
+    }
+  }
+
+  console.log(
+    `Public media integrity scan completed. Checked ${mediaRecords.length} READY media records.`,
+  )
+}
+
 async function cleanupExpiredUploadReservations(): Promise<void> {
   const now = new Date().toISOString()
 
@@ -130,15 +217,13 @@ async function reconcilePublication(job: {
   userId: number
 }): Promise<void> {
   try {
-    await withMediaPublicationLock(job.userId, async () => {
-      await reconcileMediaPublication(db, job.id)
+    await reconcileMediaPublication(db, job.id)
 
-      await db.orm.public.Media.where({
-        id: job.id,
-        status: 'READY',
-      }).update({
-        nextAttemptAt: null,
-      })
+    await db.orm.public.Media.where({
+      id: job.id,
+      status: 'READY',
+    }).update({
+      nextAttemptAt: null,
     })
 
     console.log(`Media ${job.id} publication reconciled`)
@@ -162,7 +247,10 @@ async function reconcilePublication(job: {
 async function runWorker(): Promise<void> {
   console.log('Media worker started')
 
+  const INTEGRITY_SCAN_INTERVAL_MS = 15 * 60 * 1000
+
   let nextReservationCleanupAt = 0
+  let nextIntegrityScanAt = 0
   const RESERVATION_CLEANUP_INTERVAL_MS = 60 * 1000
 
   while (true) {
@@ -177,6 +265,11 @@ async function runWorker(): Promise<void> {
       if (publicationJob) {
         await reconcilePublication(publicationJob)
         continue
+      }
+
+      if (Date.now() >= nextIntegrityScanAt) {
+        nextIntegrityScanAt = Date.now() + INTEGRITY_SCAN_INTERVAL_MS
+        await scanPublicMediaIntegrity()
       }
 
       const job = await claimMediaJob()

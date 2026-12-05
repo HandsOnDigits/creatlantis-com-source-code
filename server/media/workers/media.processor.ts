@@ -2,7 +2,7 @@ import sharp from 'sharp'
 import { createHash } from 'node:crypto'
 
 import { db } from '../../../src/prisma/db'
-import { mainQueryPool } from '../../db/main-query.pool'
+import { withMediaPublicationLock } from '../../storage/media-publication-lock'
 import {
   downloadOriginalBuffer,
   getOriginalObjectMetadata,
@@ -16,43 +16,6 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_IMAGE_PIXELS = 40_000_000
 
 const VARIANT_WIDTHS = [320, 960, 1600] as const
-
-export async function withMediaPublicationLock<T>(
-  userId: number,
-  operation: () => Promise<T>,
-): Promise<T> {
-  const lockClient = await mainQueryPool.connect()
-  let advisoryLockAcquired = false
-  let destroyLockClient = false
-
-  try {
-    await lockClient.query('SELECT pg_advisory_lock($1, $2)', [
-      124657902,
-      userId,
-    ])
-    advisoryLockAcquired = true
-
-    return await operation()
-  } finally {
-    if (advisoryLockAcquired) {
-      try {
-        const result = await lockClient.query<{ unlocked: boolean }>(
-          'SELECT pg_advisory_unlock($1, $2) AS unlocked',
-          [124657902, userId],
-        )
-
-        if (!result.rows[0]?.unlocked) {
-          destroyLockClient = true
-        }
-      } catch (error) {
-        console.error('Failed to release media publication lock:', error)
-        destroyLockClient = true
-      }
-    }
-
-    lockClient.release(destroyLockClient)
-  }
-}
 
 export async function processMediaJob(job: MediaJob): Promise<void> {
   const original = await downloadOriginalBuffer(
@@ -95,7 +58,6 @@ export async function processMediaJob(job: MediaJob): Promise<void> {
         processingError: null,
         nextAttemptAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
       })
-
     })
 
     return
@@ -186,6 +148,5 @@ export async function processMediaJob(job: MediaJob): Promise<void> {
         nextAttemptAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
       })
     })
-
   })
 }

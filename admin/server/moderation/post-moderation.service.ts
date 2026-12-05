@@ -3,6 +3,48 @@ import { moderationLockPool } from '../db/moderation-lock.pool'
 import { sendModerationLiveEvent } from './live-event.service'
 import { reconcileMediaPublication } from '../../../server/storage/media-publication.service'
 
+const PUBLICATION_RETRY_MS = 60 * 1000
+
+async function reconcileMediaPublicationWithRetry(
+  mediaId: string,
+): Promise<void> {
+  try {
+    await reconcileMediaPublication(mainDb, mediaId)
+
+    await mainDb.orm.public.Media.where({
+      id: mediaId,
+      status: 'READY',
+    }).update({
+      nextAttemptAt: null,
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    let retryScheduled = false
+
+    try {
+      await mainDb.orm.public.Media.where({
+        id: mediaId,
+        status: 'READY',
+      }).update({
+        nextAttemptAt: new Date(
+          Date.now() + PUBLICATION_RETRY_MS,
+        ).toISOString(),
+      })
+
+      retryScheduled = true
+    } catch (scheduleError) {
+      console.error(
+        `Failed to schedule media publication retry for ${mediaId}:`,
+        scheduleError,
+      )
+    }
+
+    console.error(
+      `Media ${mediaId} publication reconciliation failed (${retryScheduled ? 'retry scheduled' : 'retry could not be scheduled'}):`,
+      message,
+    )
+  }
+}
 export async function approvePost(
   postId: number,
   adminId: string,
@@ -69,7 +111,7 @@ export async function approvePost(
     const postMedia = await mainDb.orm.public.PostMedia.where({ postId }).all()
 
     for (const item of postMedia) {
-      await reconcileMediaPublication(mainDb, item.mediaId)
+      await reconcileMediaPublicationWithRetry(item.mediaId)
     }
 
     await sendModerationLiveEvent({
@@ -172,7 +214,7 @@ export async function rejectPost(
     const postMedia = await mainDb.orm.public.PostMedia.where({ postId }).all()
 
     for (const item of postMedia) {
-      await reconcileMediaPublication(mainDb, item.mediaId)
+      await reconcileMediaPublicationWithRetry(item.mediaId)
     }
 
     await sendModerationLiveEvent({

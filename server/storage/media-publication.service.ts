@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { db } from '../../src/prisma/db'
+import { withMediaPublicationLock } from './media-publication-lock'
 
 import {
   getFolderAffectedMediaIds,
@@ -246,13 +247,68 @@ export async function reconcileMediaPublication(
   database: Database,
   mediaId: string,
 ): Promise<void> {
-  const eligible = await isMediaPubliclyEligible(database, mediaId)
+  const media = await database.orm.public.Media.where({ id: mediaId })
+    .select('id', 'userId')
+    .first()
 
-  if (eligible) {
-    await transferMediaToPublic(database, mediaId)
-  } else {
-    await revokeMediaFromPublic(database, mediaId)
+  if (!media) {
+    throw new Error('Media record not found.')
   }
+
+  await withMediaPublicationLock(media.userId, async () => {
+    const eligible = await isMediaPubliclyEligible(database, mediaId)
+
+    if (eligible) {
+      await transferMediaToPublic(database, mediaId)
+    } else {
+      await revokeMediaFromPublic(database, mediaId)
+    }
+  })
+}
+
+export async function recoverMissingMediaPublicObjects(
+  database: Database,
+  mediaId: string,
+): Promise<void> {
+  const owner = await database.orm.public.Media.where({ id: mediaId })
+    .select('id', 'userId')
+    .first()
+
+  if (!owner) {
+    return
+  }
+
+  await withMediaPublicationLock(owner.userId, async () => {
+    const eligible = await isMediaPubliclyEligible(database, mediaId)
+
+    if (!eligible) {
+      return
+    }
+
+    const { media, variants } = await getMediaTransferRecord(
+      database,
+      mediaId,
+      true,
+    )
+
+    if (!media.publicOriginalKey) {
+      throw new Error(
+        `Cannot recover media ${mediaId}: public original key is missing.`,
+      )
+    }
+
+    const missingVariantKey = variants.find(
+      (variant) => !variant.publicObjectKey,
+    )
+
+    if (missingVariantKey) {
+      throw new Error(
+        `Cannot recover media ${mediaId}: public key is missing for variant ${missingVariantKey.id}.`,
+      )
+    }
+
+    await transferMediaToPublic(database, mediaId)
+  })
 }
 
 export async function reconcileFolderMediaPublication(
