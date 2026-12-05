@@ -46,11 +46,15 @@ function FolderTree({
             type="button"
             onClick={() => onSelectFolder(folder.id)}
             aria-current={isSelected ? 'true' : undefined}
-            className="edit"
+            className={`flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors ${
+              isSelected
+                ? 'bg-primary/15 text-primary font-semibold'
+                : 'hover:bg-background-blend'
+            }`}
             style={{ paddingLeft: `${12 + depth * 18}px` }}
           >
-            <span className="shrink-0 opacity-60">
-              {hasChildren ? '▾' : '▸'}
+            <span className="shrink-0 opacity-60" aria-hidden="true">
+              {hasChildren ? '▾' : '›'}
             </span>
 
             <span className="min-w-0 flex-1 truncate text-sm">
@@ -58,7 +62,7 @@ function FolderTree({
             </span>
 
             <span
-              className="shrink-0 text-xs opacity-50"
+              className="bg-background-blend shrink-0 rounded-full px-2 py-0.5 text-[10px] opacity-60"
               title={
                 folder.visibility === 'PUBLIC'
                   ? 'Public folder'

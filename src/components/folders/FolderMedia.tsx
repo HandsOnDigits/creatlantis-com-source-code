@@ -37,14 +37,14 @@ function FolderMedia({
               return (
                 <article
                   key={item.id}
-                  className="bg-background-blend flex min-w-0 flex-col gap-2 p-2"
+                  className="bg-background border-hr-line hover:border-primary/40 flex min-w-0 flex-col gap-2 rounded-lg border p-3 transition-colors"
                 >
                   {preview ? (
                     <img
                       src={preview.url}
                       alt={item.originalFilename}
                       loading="lazy"
-                      className="aspect-square w-full rounded object-cover"
+                      className="aspect-square w-full rounded-md object-cover"
                     />
                   ) : (
                     <div className="bg-background-blend flex aspect-square items-center justify-center text-xs opacity-50">
@@ -52,7 +52,12 @@ function FolderMedia({
                     </div>
                   )}
 
-                  <p className="truncate text-xs">{item.originalFilename}</p>
+                  <p
+                    className="truncate text-sm font-medium"
+                    title={item.originalFilename}
+                  >
+                    {item.originalFilename}
+                  </p>
 
                   {item.width && item.height && (
                     <p className="text-xs opacity-50">

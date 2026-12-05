@@ -46,8 +46,34 @@ function FolderDropTarget({ folder, depth, children }: FolderDropTargetProps) {
   )
 }
 
+function CreateFolderDropTarget() {
+  const { setNodeRef, isOver } = useDroppable({
+    id: 'create-folder-drop',
+    data: {
+      createFolder: true,
+    },
+  })
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex items-center gap-2 rounded-lg border border-dashed px-3 py-4 transition-colors ${
+        isOver
+          ? 'border-current bg-current/15 shadow-md'
+          : 'bg-background border-current/30 hover:bg-current/5'
+      }`}
+    >
+      <span aria-hidden="true">＋</span>
+      <span className="flex-1 text-sm font-medium">Create a new folder</span>
+      <span className="text-xs opacity-60">
+        {isOver ? 'Drop here' : 'Drop to create'}
+      </span>
+    </div>
+  )
+}
+
 function FolderDropOverlay({ folders, isDragging }: FolderDropOverlayProps) {
-  if (!isDragging || folders.length === 0) return null
+  if (!isDragging) return null
 
   const childrenByParent = new Map<string | null, Folder[]>()
 
@@ -89,6 +115,8 @@ function FolderDropOverlay({ folders, isDragging }: FolderDropOverlayProps) {
             Drop the post onto one of your folders.
           </p>
         </div>
+
+        <CreateFolderDropTarget />
 
         {renderFolders(null)}
       </section>

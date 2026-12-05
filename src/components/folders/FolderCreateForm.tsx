@@ -22,8 +22,11 @@ function FolderCreateForm({
   onSubmit,
 }: FolderCreateFormProps) {
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-2 p-3">
-      <p className="text-xs opacity-60">
+    <form
+      onSubmit={onSubmit}
+      className="bg-background-blend flex flex-col gap-3 rounded-xl border border-white/10 p-4"
+    >
+      <p className="text-xs font-medium opacity-60">
         {parentFolderName
           ? `Creating inside: ${parentFolderName}`
           : 'Creating in the root folder'}
@@ -36,7 +39,7 @@ function FolderCreateForm({
         placeholder="Folder name"
         maxLength={100}
         required
-        className="border-hr-line w-full rounded-lg border-2 bg-transparent p-2"
+        className="border-hr-line bg-background w-full rounded-lg border p-3"
       />
 
       <textarea
@@ -44,7 +47,7 @@ function FolderCreateForm({
         onChange={(event) => onDescriptionChange(event.target.value)}
         placeholder="Description (optional)"
         rows={2}
-        className="border-hr-line w-full resize-y rounded-lg border-2 bg-transparent p-2"
+        className="border-hr-line bg-background w-full resize-y rounded-lg border p-3"
       />
 
       <select
@@ -52,7 +55,7 @@ function FolderCreateForm({
         onChange={(event) =>
           onVisibilityChange(event.target.value as 'PRIVATE' | 'PUBLIC')
         }
-        className="border-hr-line w-full rounded-lg border-2 bg-transparent p-2"
+        className="border-hr-line bg-background w-full rounded-lg border p-3"
       >
         <option value="PRIVATE">Private</option>
         <option value="PUBLIC">Public</option>

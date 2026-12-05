@@ -69,8 +69,8 @@ function FolderDetails({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onEditClick} className="submit">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={onEditClick} className="cancel">
           {editingFolder ? 'Cancel editing' : 'Edit folder'}
         </button>
 
@@ -91,14 +91,14 @@ function FolderDetails({
       {showMoveForm && (
         <form
           onSubmit={onMoveFolder}
-          className="border-hr-line mb-4 flex flex-col gap-3 rounded-lg border p-4"
+          className="bg-background-blend mb-4 flex flex-col gap-3 rounded-xl border border-white/10 p-4"
         >
           <label className="flex flex-col gap-1 text-sm">
             Move to
             <select
               value={moveDestinationId}
               onChange={(event) => onMoveDestinationChange(event.target.value)}
-              className="bg-background-blend border-style"
+              className="border-hr-line bg-background w-full rounded-lg border p-3"
             >
               <option value="">Root folder</option>
 
@@ -132,7 +132,7 @@ function FolderDetails({
       {editingFolder && (
         <form
           onSubmit={onUpdateFolder}
-          className="border-hr-line mb-4 flex flex-col gap-3 rounded-lg border p-4"
+          className="bg-background-blend mb-4 flex flex-col gap-3 rounded-xl border border-white/10 p-4"
         >
           <label className="flex flex-col gap-1 text-sm">
             Folder name
@@ -141,7 +141,7 @@ function FolderDetails({
               onChange={(event) => onEditFolderNameChange(event.target.value)}
               maxLength={100}
               required
-              className="bg-background-blend border-style"
+              className="border-hr-line bg-background w-full rounded-lg border p-3"
             />
           </label>
 
@@ -154,6 +154,7 @@ function FolderDetails({
               }
               maxLength={500}
               rows={3}
+              className="border-hr-line bg-background w-full resize-y rounded-lg border p-3"
             />
           </label>
 
@@ -183,12 +184,12 @@ function FolderDetails({
         </form>
       )}
 
-      <div className="flex flex-col gap-2">
-        <p className="text-sm opacity-70">
+      <div className="bg-background-blend flex flex-col gap-2 rounded-lg border border-white/10 p-4">
+        <p className="text-sm opacity-80">
           {selectedFolder.description || 'No description.'}
         </p>
 
-        <p className="text-xs opacity-50">
+        <p className="text-xs font-medium opacity-50">
           {selectedFolder.visibility === 'PUBLIC'
             ? 'Public folder'
             : 'Private folder'}

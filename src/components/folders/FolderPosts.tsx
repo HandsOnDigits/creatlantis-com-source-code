@@ -38,12 +38,14 @@ function FolderPosts({
           {posts.map((post) => (
             <article
               key={post.id}
-              className="bg-background-blend border-hr-line flex flex-col gap-1 border-l-4 px-4 py-3"
+              className="bg-background border-hr-line hover:border-primary/40 flex flex-col gap-3 rounded-lg border p-4 transition-colors"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="font-medium">{post.title || 'Untitled post'}</h4>
+                <h4 className="min-w-0 font-semibold">
+                  {post.title || 'Untitled post'}
+                </h4>
 
-                <span className="text-xs opacity-60">
+                <span className="bg-background-blend shrink-0 rounded-full px-2.5 py-1 text-xs opacity-75">
                   {post.publicationStatus.replaceAll('_', ' ')}
                 </span>
               </div>

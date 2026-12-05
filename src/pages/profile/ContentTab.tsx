@@ -84,6 +84,12 @@ function ContentTab({
   const [activePostId, setActivePostId] = useState<number | null>(null)
   const [movingPost, setMovingPost] = useState(false)
   const [moveError, setMoveError] = useState<string | null>(null)
+  const [showCreateFolderForm, setShowCreateFolderForm] = useState(false)
+  const [newFolderName, setNewFolderName] = useState('')
+  const [creatingFolder, setCreatingFolder] = useState(false)
+  const [postToMoveIntoNewFolder, setPostToMoveIntoNewFolder] = useState<
+    number | null
+  >(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -123,13 +129,22 @@ function ContentTab({
 
   async function handleDragEnd(event: DragEndEvent) {
     const postId = event.active.data.current?.postId
-    const folderId = event.over?.data.current?.folderId
+    const dropData = event.over?.data.current
 
     setActivePostId(null)
 
-    if (typeof postId !== 'number' || typeof folderId !== 'string') {
+    if (typeof postId !== 'number') return
+
+    if (dropData?.createFolder === true) {
+      setPostToMoveIntoNewFolder(postId)
+      setNewFolderName('')
+      setShowCreateFolderForm(true)
       return
     }
+
+    const folderId = dropData?.folderId
+
+    if (typeof folderId !== 'string') return
 
     setMovingPost(true)
     setMoveError(null)
@@ -142,6 +157,47 @@ function ContentTab({
       setMoveError('Could not move the post. Please try again.')
     } finally {
       setMovingPost(false)
+    }
+  }
+
+  async function handleCreateFolderFromDrop() {
+    const name = newFolderName.trim()
+    const postId = postToMoveIntoNewFolder
+
+    if (!name || postId === null || creatingFolder) return
+
+    setCreatingFolder(true)
+    setMoveError(null)
+
+    try {
+      const response = await foldersApi.create({
+        name,
+        description: null,
+        visibility: 'PRIVATE',
+        parentId: null,
+      })
+
+      setFolders((current) => [...current, response.data])
+      setShowCreateFolderForm(false)
+      setNewFolderName('')
+      setPostToMoveIntoNewFolder(null)
+
+      setMovingPost(true)
+
+      try {
+        await postsApi.update(postId, { folderId: response.data.id })
+        onPostMoved(postId)
+      } catch (error) {
+        console.error('Failed to move post into new folder:', error)
+        setMoveError('Folder created, but the post could not be moved.')
+      } finally {
+        setMovingPost(false)
+      }
+    } catch (error) {
+      console.error('Failed to create folder:', error)
+      setMoveError('Could not create the folder. Please try again.')
+    } finally {
+      setCreatingFolder(false)
     }
   }
 
@@ -275,6 +331,56 @@ function ContentTab({
           >
             {loading ? 'Loading...' : 'Load more'}
           </button>
+        )}
+
+        {showCreateFolderForm && (
+          <div className="bg-background-blend flex max-w-md flex-col gap-3 rounded-lg border border-current/20 p-4 shadow-lg">
+            <h3 className="font-semibold">Create a folder</h3>
+
+            <p className="text-sm opacity-60">
+              Enter a name for the folder to move this post into.
+            </p>
+
+            <input
+              type="text"
+              value={newFolderName}
+              onChange={(event) => setNewFolderName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void handleCreateFolderFromDrop()
+                }
+              }}
+              placeholder="Folder name"
+              disabled={creatingFolder}
+              autoFocus
+              className="border-hr-line bg-background w-full rounded-lg border p-2 text-sm"
+            />
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCreateFolderFromDrop()}
+                disabled={!newFolderName.trim() || creatingFolder}
+                className="cancel"
+              >
+                {creatingFolder ? 'Creating...' : 'Create folder'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCreateFolderForm(false)
+                  setNewFolderName('')
+                  setPostToMoveIntoNewFolder(null)
+                }}
+                disabled={creatingFolder}
+                className="cancel"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         )}
 
         {movingPost && <p className="text-sm opacity-60">Moving post...</p>}
