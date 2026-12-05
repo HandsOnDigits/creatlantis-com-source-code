@@ -8,6 +8,7 @@ import { requireAuth } from '../auth/auth.middleware'
 import {
   getMediaVariantUrl,
   createOriginalDownloadUrl,
+  getPublicObjectUrl,
 } from '../storage/b2.client'
 import {
   getFolderAffectedMediaIds,
@@ -301,6 +302,20 @@ router.patch('/:id', async (req, res) => {
     await client.query('COMMIT')
     transactionStarted = false
 
+    const unlockResult = await client.query<{ unlocked: boolean }>(
+      'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+      [124657902, userId],
+    )
+
+    advisoryLockAcquired = false
+
+    if (!unlockResult.rows[0]?.unlocked) {
+      destroyClient = true
+      throw new Error(
+        'Failed to release folder update lock before reconciliation.',
+      )
+    }
+
     if (existingFolder.visibility !== nextVisibility) {
       try {
         const mediaIds = await getFolderAffectedMediaIds(db, [folderId])
@@ -397,6 +412,7 @@ router.patch('/:id/move', async (req, res) => {
 
   const userId = req.auth!.userId
   const { parentId } = parsed.data
+  let affectedMediaIds: string[] = []
 
   const client = await mainQueryPool.connect()
   let transactionStarted = false
@@ -522,6 +538,8 @@ router.patch('/:id/move', async (req, res) => {
       })
     }
 
+    affectedMediaIds = await getFolderAffectedMediaIds(db, [folderId])
+
     const result = await client.query(
       `
       UPDATE public."Folder"
@@ -545,6 +563,31 @@ router.patch('/:id/move', async (req, res) => {
 
     await client.query('COMMIT')
     transactionStarted = false
+
+    const unlockResult = await client.query<{ unlocked: boolean }>(
+      'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+      [124657902, userId],
+    )
+
+    advisoryLockAcquired = false
+
+    if (!unlockResult.rows[0]?.unlocked) {
+      destroyClient = true
+      throw new Error(
+        'Failed to release folder move lock before reconciliation.',
+      )
+    }
+
+    for (const mediaId of affectedMediaIds) {
+      try {
+        await reconcileMediaPublication(db, mediaId)
+      } catch (error) {
+        console.error(
+          `Failed to reconcile media ${mediaId} after moving folder ${folderId}:`,
+          error,
+        )
+      }
+    }
 
     return res.json({ data: result.rows[0] })
   } catch (error) {
@@ -639,6 +682,20 @@ router.delete('/:id', async (req, res) => {
 
     if (!deleted) {
       return res.status(404).json({ error: 'Folder not found.' })
+    }
+
+    const unlockResult = await client.query<{ unlocked: boolean }>(
+      'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+      [124657902, userId],
+    )
+
+    advisoryLockAcquired = false
+
+    if (!unlockResult.rows[0]?.unlocked) {
+      destroyClient = true
+      throw new Error(
+        'Failed to release folder delete lock before reconciliation.',
+      )
     }
 
     for (const mediaId of affectedMediaIds) {
@@ -792,10 +849,28 @@ router.get('/:id/contents', async (req, res) => {
         folderId,
         status: 'READY',
       })
-        .select('id', 'originalFilename', 'width', 'height', 'createdAt')
+        .select(
+          'id',
+          'originalFilename',
+          'width',
+          'height',
+          'createdAt',
+          'originalKey',
+          'publicOriginalKey',
+          'originalSize',
+          'originalMimeType',
+        )
         .first()
 
       if (!item) return null
+
+      const {
+        originalKey,
+        publicOriginalKey,
+        originalSize,
+        originalMimeType,
+        ...mediaItem
+      } = item
 
       const isPublic = await isMediaPubliclyEligible(db, item.id)
 
@@ -812,6 +887,33 @@ router.get('/:id/contents', async (req, res) => {
           'publicObjectKey',
         )
         .all()
+
+      if (variants.length === 0) {
+        const originalVariant = isPublic
+          ? item.publicOriginalKey
+            ? {
+                format: item.originalMimeType === 'image/png' ? 'PNG' : 'WEBP',
+                width: item.width,
+                height: item.height,
+                size: Number(item.originalSize),
+                url: getPublicObjectUrl(item.publicOriginalKey),
+                expiresIn: null,
+              }
+            : null
+          : {
+              format: item.originalMimeType === 'image/png' ? 'PNG' : 'WEBP',
+              width: item.width,
+              height: item.height,
+              size: Number(item.originalSize),
+              url: await createOriginalDownloadUrl(item.originalKey),
+              expiresIn: 120,
+            }
+
+        return {
+          ...mediaItem,
+          variants: originalVariant ? [originalVariant] : [],
+        }
+      }
 
       const variantData = await Promise.all(
         variants.map(async (variant) => {
@@ -840,7 +942,7 @@ router.get('/:id/contents', async (req, res) => {
       )
 
       return {
-        ...item,
+        ...mediaItem,
         variants: variantData.filter((variant) => variant !== null),
       }
     }),

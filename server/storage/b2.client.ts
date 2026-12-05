@@ -388,6 +388,114 @@ export async function verifyPublicObject(
   return true
 }
 
+export async function verifyStagingObject(
+  fileName: string,
+  expectedContentLength: number,
+  expectedContentType: string,
+): Promise<boolean> {
+  let metadata: Awaited<ReturnType<typeof getOriginalObjectMetadata>>
+
+  try {
+    metadata = await getOriginalObjectMetadata(fileName)
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === 'Staging object not found.'
+    ) {
+      return false
+    }
+
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'status' in error &&
+      error.status === 404
+    ) {
+      return false
+    }
+
+    throw error
+  }
+
+  if (
+    Number(metadata.contentLength) !== expectedContentLength ||
+    metadata.contentType !== expectedContentType
+  ) {
+    throw new Error('Staging object metadata does not match the expected file.')
+  }
+
+  return true
+}
+
+export async function downloadPublicObjectBuffer(
+  fileName: string,
+  expectedContentLength: number,
+  expectedContentType: string,
+  maxBytes: number,
+): Promise<Buffer> {
+  if (
+    !Number.isSafeInteger(maxBytes) ||
+    maxBytes <= 0 ||
+    expectedContentLength <= 0 ||
+    expectedContentLength > maxBytes
+  ) {
+    throw new Error('Invalid public object download size.')
+  }
+
+  const response = await fetch(getPublicObjectUrl(fileName), {
+    method: 'GET',
+    cache: 'no-store',
+  })
+
+  if (response.status === 404) {
+    throw new Error('Public object not found.')
+  }
+
+  if (!response.ok || !response.body) {
+    throw new Error(`Public object download failed: HTTP ${response.status}`)
+  }
+
+  const contentLength = Number(response.headers.get('content-length'))
+  const contentType = response.headers.get('content-type')
+
+  if (
+    contentLength !== expectedContentLength ||
+    contentType !== expectedContentType
+  ) {
+    throw new Error('Public object metadata does not match the expected file.')
+  }
+
+  const reader = response.body.getReader()
+  const chunks: Buffer[] = []
+  let totalSize = 0
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+
+      if (done) break
+
+      const chunk = Buffer.from(value)
+      totalSize += chunk.length
+
+      if (totalSize > maxBytes || totalSize > expectedContentLength) {
+        await reader.cancel()
+        throw new Error('Public download exceeded its expected size.')
+      }
+
+      chunks.push(chunk)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+
+  if (totalSize !== expectedContentLength) {
+    throw new Error('Public download size does not match the expected file.')
+  }
+
+  return Buffer.concat(chunks, totalSize)
+}
+
 export async function deletePublicObject(fileName: string): Promise<void> {
   const client = await getPublicClient()
 

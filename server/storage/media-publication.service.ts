@@ -10,8 +10,11 @@ import {
 import {
   deletePublicObject,
   downloadOriginalBuffer,
+  downloadPublicObjectBuffer,
+  uploadMediaVariant,
   uploadPublicObject,
   verifyPublicObject,
+  verifyStagingObject,
 } from './b2.client'
 
 type Database = typeof db
@@ -220,6 +223,90 @@ export async function revokeMediaFromPublic(
     false,
   )
 
+  // Restore the original to staging if it is missing.
+  if (media.originalSize === null) {
+    throw new Error('Original media size is missing.')
+  }
+
+  const originalSize = Number(media.originalSize)
+
+  const originalExists = await verifyStagingObject(
+    media.originalKey,
+    originalSize,
+    media.originalMimeType,
+  )
+
+  if (!originalExists) {
+    if (!media.publicOriginalKey) {
+      throw new Error(
+        `Cannot revoke media ${mediaId}: original is missing from staging and has no public backup.`,
+      )
+    }
+
+    const buffer = await downloadPublicObjectBuffer(
+      media.publicOriginalKey,
+      originalSize,
+      media.originalMimeType,
+      MAX_ORIGINAL_SIZE,
+    )
+
+    await uploadMediaVariant(media.originalKey, buffer, media.originalMimeType)
+
+    const restored = await verifyStagingObject(
+      media.originalKey,
+      originalSize,
+      media.originalMimeType,
+    )
+
+    if (!restored) {
+      throw new Error('Restored staging original could not be verified.')
+    }
+  }
+
+  // Restore every missing variant before revoking any public objects.
+  for (const variant of variants) {
+    const contentType = variant.format === 'WEBP' ? 'image/webp' : 'image/avif'
+    const size = Number(variant.size)
+
+    const exists = await verifyStagingObject(
+      variant.objectKey,
+      size,
+      contentType,
+    )
+
+    if (exists) {
+      continue
+    }
+
+    if (!variant.publicObjectKey) {
+      throw new Error(
+        `Cannot revoke media ${mediaId}: variant ${variant.id} is missing from staging and has no public backup.`,
+      )
+    }
+
+    const buffer = await downloadPublicObjectBuffer(
+      variant.publicObjectKey,
+      size,
+      contentType,
+      MAX_ORIGINAL_SIZE,
+    )
+
+    await uploadMediaVariant(variant.objectKey, buffer, contentType)
+
+    const restored = await verifyStagingObject(
+      variant.objectKey,
+      size,
+      contentType,
+    )
+
+    if (!restored) {
+      throw new Error(
+        `Restored staging variant ${variant.id} could not be verified.`,
+      )
+    }
+  }
+
+  // All staging objects are now verified. Public copies can be removed.
   if (media.publicOriginalKey) {
     await deletePublicObject(media.publicOriginalKey)
 

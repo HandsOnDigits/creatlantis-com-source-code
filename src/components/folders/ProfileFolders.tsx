@@ -131,6 +131,30 @@ function ProfileFolders() {
     }
   }, [selectedFolderId, postsPage, mediaPage])
 
+  useEffect(() => {
+    if (!selectedFolderId) return
+
+    const interval = window.setInterval(() => {
+      void foldersApi
+        .getContents(selectedFolderId, {
+          postsPage,
+          mediaPage,
+          limit: 20,
+        })
+        .then((response) => {
+          setContents(response.data)
+          setPagination(response.pagination)
+        })
+        .catch((err) => {
+          console.error('Failed to refresh folder contents:', err)
+        })
+    }, 90_000)
+
+    return () => {
+      window.clearInterval(interval)
+    }
+  }, [selectedFolderId, postsPage, mediaPage])
+
   async function handleCreateFolder(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 

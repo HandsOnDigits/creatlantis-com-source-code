@@ -331,6 +331,20 @@ router.patch('/:id', requireAuth, async (req, res) => {
       })
     }
 
+    // Release the content lock before acquiring the publication lock.
+    // Both locks use the same per-user advisory lock.
+    const unlockResult = await lockClient.query<{ unlocked: boolean }>(
+      'SELECT pg_advisory_unlock($1, $2) AS unlocked',
+      [124657902, userId],
+    )
+
+    advisoryLockAcquired = false
+
+    if (!unlockResult.rows[0]?.unlocked) {
+      destroyLockClient = true
+      throw new Error('Failed to release post edit lock before reconciliation.')
+    }
+
     // Synchronize public storage after the database transaction commits.
     for (const mediaId of movedMediaIds) {
       try {

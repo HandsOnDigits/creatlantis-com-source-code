@@ -6,17 +6,23 @@ export async function isFolderPublicOrRoot(
   database: Database,
   folderId: string | null,
 ): Promise<boolean> {
-  if (folderId === null) {
-    return true
+  let currentFolderId = folderId
+
+  while (currentFolderId !== null) {
+    const folder = await database.orm.public.Folder.where({
+      id: currentFolderId,
+    })
+      .select('parentId', 'visibility')
+      .first()
+
+    if (!folder || folder.visibility !== 'PUBLIC') {
+      return false
+    }
+
+    currentFolderId = folder.parentId
   }
 
-  const folder = await database.orm.public.Folder.where({
-    id: folderId,
-  })
-    .select('visibility')
-    .first()
-
-  return folder?.visibility === 'PUBLIC'
+  return true
 }
 
 export async function isPostPubliclyEligible(
@@ -129,7 +135,29 @@ export async function getFolderAffectedMediaIds(
     return []
   }
 
-  const folderIdSet = new Set(folderIds)
+  const folders = await database.orm.public.Folder.where((folder) =>
+    folder.parentId.isNotNull(),
+  )
+    .select('id', 'parentId')
+    .all()
+
+  const affectedFolderIds = new Set(folderIds)
+  let changed = true
+
+  while (changed) {
+    changed = false
+
+    for (const folder of folders) {
+      if (
+        folder.parentId !== null &&
+        affectedFolderIds.has(folder.parentId) &&
+        !affectedFolderIds.has(folder.id)
+      ) {
+        affectedFolderIds.add(folder.id)
+        changed = true
+      }
+    }
+  }
 
   const mediaInFolders = await database.orm.public.Media.where((media) =>
     media.folderId.isNotNull(),
@@ -146,13 +174,14 @@ export async function getFolderAffectedMediaIds(
   const mediaIds = new Set(
     mediaInFolders
       .filter(
-        (media) => media.folderId !== null && folderIdSet.has(media.folderId),
+        (media) =>
+          media.folderId !== null && affectedFolderIds.has(media.folderId),
       )
       .map((media) => media.id),
   )
 
   for (const post of postsInFolders) {
-    if (post.folderId === null || !folderIdSet.has(post.folderId)) {
+    if (post.folderId === null || !affectedFolderIds.has(post.folderId)) {
       continue
     }
 
