@@ -312,6 +312,7 @@ export interface FolderPost {
   createdAt: string
   updatedAt: string
   contentHtml: string
+  images: PostImage[]
 }
 
 export interface FolderMedia {
@@ -327,6 +328,7 @@ export interface FolderContents {
   folder: Folder
   posts: FolderPost[]
   media: FolderMedia[]
+  images?: PostImage[]
 }
 
 export interface FolderContentsPagination {

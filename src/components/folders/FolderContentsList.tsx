@@ -6,6 +6,8 @@
 } from '../../api'
 import { HorizontalHR } from '../HRLines'
 
+import { Image, Journal } from '../PostElements'
+
 interface FolderContentsListProps {
   posts: FolderPost[]
   media: FolderMediaItem[]
@@ -96,11 +98,22 @@ function FolderContentsList({
                     {new Date(post.createdAt).toLocaleDateString()}
                   </p>
 
+                  {post.type === 'IMAGE' && post.images[0] && (
+                    <div className="overflow-hidden rounded border border-current/10">
+                      <Image
+                        variants={post.images[0].variants}
+                        originalUrl={post.images[0].originalUrl}
+                        width={post.images[0].width}
+                        height={post.images[0].height}
+                        alt={post.title || 'Post image'}
+                      />
+                    </div>
+                  )}
+
                   {post.type === 'JOURNAL' && post.content && (
-                    <div
-                      className="line-clamp-5 text-sm opacity-80"
-                      dangerouslySetInnerHTML={{ __html: post.contentHtml }}
-                    />
+                    <div className="line-clamp-5">
+                      <Journal contentHtml={post.contentHtml ?? ''} />
+                    </div>
                   )}
 
                   <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
