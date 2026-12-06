@@ -36,6 +36,10 @@
       "model": "Media",
       "namespace": "public"
     },
+    "MediaReference": {
+      "model": "MediaReference",
+      "namespace": "public"
+    },
     "MediaVariant": {
       "model": "MediaVariant",
       "namespace": "public"
@@ -119,6 +123,15 @@
               {
                 "name": "REJECTED",
                 "value": "REJECTED"
+              }
+            ]
+          },
+          "FolderSystemType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PRIVATE_REFERENCES",
+                "value": "PRIVATE_REFERENCES"
               }
             ]
           },
@@ -880,6 +893,19 @@
                   "kind": "scalar"
                 }
               },
+              "systemType": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "FolderSystemType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "thumbnailMediaId": {
                 "nullable": true,
                 "type": {
@@ -1025,6 +1051,9 @@
                 },
                 "sortOrder": {
                   "column": "sortOrder"
+                },
+                "systemType": {
+                  "column": "systemType"
                 },
                 "thumbnailMediaId": {
                   "column": "thumbnailMediaId"
@@ -1258,6 +1287,21 @@
                   "namespace": "public"
                 }
               },
+              "references": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "mediaId"
+                  ]
+                },
+                "to": {
+                  "model": "MediaReference",
+                  "namespace": "public"
+                }
+              },
               "thumbnailForFolders": {
                 "cardinality": "1:N",
                 "on": {
@@ -1366,6 +1410,146 @@
               "table": "Media"
             }
           },
+          "MediaReference": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "mediaId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ownerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "tokenHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "variantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "media": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "mediaId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Media",
+                  "namespace": "public"
+                }
+              },
+              "owner": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "ownerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "variant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "variantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "MediaVariant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "mediaId": {
+                  "column": "mediaId"
+                },
+                "ownerId": {
+                  "column": "ownerId"
+                },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
+                "tokenHash": {
+                  "column": "tokenHash"
+                },
+                "variantId": {
+                  "column": "variantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "MediaReference"
+            }
+          },
           "MediaVariant": {
             "fields": {
               "createdAt": {
@@ -1459,6 +1643,21 @@
                 },
                 "to": {
                   "model": "Media",
+                  "namespace": "public"
+                }
+              },
+              "references": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "variantId"
+                  ]
+                },
+                "to": {
+                  "model": "MediaReference",
                   "namespace": "public"
                 }
               }
@@ -3047,6 +3246,21 @@
                   "namespace": "public"
                 }
               },
+              "mediaReferences": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "ownerId"
+                  ]
+                },
+                "to": {
+                  "model": "MediaReference",
+                  "namespace": "public"
+                }
+              },
               "notificationPreferences": {
                 "cardinality": "1:N",
                 "on": {
@@ -4109,6 +4323,11 @@
             "Folder": {
               "checks": [
                 {
+                  "expression": "\"systemType\" IN ('PRIVATE_REFERENCES')",
+                  "name": "Folder_systemType_check_2e2e4bba",
+                  "prefix": "Folder_systemType_check"
+                },
+                {
                   "expression": "\"visibility\" IN ('PRIVATE', 'PUBLIC')",
                   "name": "Folder_visibility_check_46a08f15",
                   "prefix": "Folder_visibility_check"
@@ -4157,6 +4376,17 @@
                     "value": 0
                   },
                   "nullable": false
+                },
+                "systemType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "FolderSystemType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "thumbnailMediaId": {
                   "codecId": "pg/text@1",
@@ -4295,7 +4525,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "ownerId",
+                    "systemType"
+                  ]
+                }
+              ]
             },
             "InviteKey": {
               "columns": {
@@ -4557,6 +4794,171 @@
                 {
                   "columns": [
                     "publicOriginalKey"
+                  ]
+                }
+              ]
+            },
+            "MediaReference": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "mediaId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "ownerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "tokenHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "variantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "MediaReference_ownerId_idx_e2d0c1ef"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "ownerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaReference"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "MediaReference_mediaId_idx_6b06655c"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "mediaId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaReference"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Media"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "MediaReference_variantId_idx_e16bb45d"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "variantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaReference"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaVariant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "expiresAt"
+                  ],
+                  "name": "MediaReference_expiresAt_idx_6b6b8c10",
+                  "prefix": "MediaReference_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "mediaId"
+                  ],
+                  "name": "MediaReference_mediaId_idx_6b06655c",
+                  "prefix": "MediaReference_mediaId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "ownerId",
+                    "createdAt"
+                  ],
+                  "name": "MediaReference_ownerId_createdAt_idx_ffd2310a",
+                  "prefix": "MediaReference_ownerId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "ownerId"
+                  ],
+                  "name": "MediaReference_ownerId_idx_e2d0c1ef",
+                  "prefix": "MediaReference_ownerId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "variantId"
+                  ],
+                  "name": "MediaReference_variantId_idx_e16bb45d",
+                  "prefix": "MediaReference_variantId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "tokenHash"
                   ]
                 }
               ]
@@ -6330,6 +6732,12 @@
                 "REJECTED"
               ]
             },
+            "FolderSystemType": {
+              "kind": "valueSet",
+              "values": [
+                "PRIVATE_REFERENCES"
+              ]
+            },
             "FolderVisibility": {
               "kind": "valueSet",
               "values": [
@@ -6395,10 +6803,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "440890e1dd628aee7bd841dc0a4aa3ede665953ebe1d5f80a4cb14b2520ead56"
+    "storageHash": "66870f5e933f5c7f6899331e0248b221d304c7e294572112ff8f96b7d292a307"
   },
   "execution": {
-    "executionHash": "5ab29ecf28c75309f1a8d5d7e8eef80150ff3188544d2ab106a2116133c20a4d",
+    "executionHash": "9ea5f836d0be78b01b53ba533166f80baa173267049d3e09bfe0329f14c55634",
     "mutations": {
       "defaults": [
         {
@@ -6502,6 +6910,17 @@
           "ref": {
             "entry": "Media",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "MediaReference",
+            "field": "id",
             "namespace": "public"
           }
         },

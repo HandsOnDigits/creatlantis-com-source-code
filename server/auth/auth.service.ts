@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs'
 
 import { db } from '../../src/prisma/db'
 import type { LoginInput, RegisterInput } from './auth.schemas'
+import { PRIVATE_REFERENCES_FOLDER } from '../folders/private-references.service'
 
 const jwtSecret = process.env['JWT_SECRET']
 
@@ -81,13 +82,21 @@ export async function registerUser(input: RegisterInput) {
       throw new InvalidInviteKeyError()
     }
 
-    return tx.orm.public.User.create({
+    const user = await tx.orm.public.User.create({
       email: input.email,
       username: input.username,
       name: input.name ?? null,
       nameIsPublic: false,
       passwordHash,
     })
+
+    await tx.orm.public.Folder.create({
+      ownerId: user.id,
+      parentId: null,
+      ...PRIVATE_REFERENCES_FOLDER,
+    })
+
+    return user
   })
 
   return {

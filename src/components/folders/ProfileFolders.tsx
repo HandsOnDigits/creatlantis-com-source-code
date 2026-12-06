@@ -363,8 +363,8 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
     }
   }
 
-  const thumbnailOptions: PostImage[] = (contents?.media ?? []).map(
-    (media) => ({
+  const thumbnailOptions: PostImage[] = [
+    ...(contents?.media ?? []).map((media) => ({
       id: media.id,
       width: media.width,
       height: media.height,
@@ -375,71 +375,15 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
         height: variant.height,
         url: variant.url,
       })),
-    }),
+    })),
+    ...(contents?.posts ?? []).flatMap((post) => post.images ?? []),
+  ].filter(
+    (image, index, images) =>
+      images.findIndex((item) => item.id === image.id) === index,
   )
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="big-text min-w-0 truncate font-bold">
-            {selectedFolder?.name ?? 'Select a folder'}
-          </h3>
-
-          {selectedFolder && (
-            <button
-              type="button"
-              onClick={() => void refreshContents()}
-              disabled={contentsLoading}
-              className="cancel"
-            >
-              {contentsLoading ? 'Refreshing...' : 'Refresh'}
-            </button>
-          )}
-        </div>
-
-        {selectedFolder && (
-          <FolderDetails
-            selectedFolder={selectedFolder}
-            folders={folders}
-            editingFolder={editingFolder}
-            editFolderName={editFolderName}
-            editFolderDescription={editFolderDescription}
-            editFolderVisibility={editFolderVisibility}
-            savingFolder={savingFolder}
-            showMoveForm={showMoveForm}
-            moveDestinationId={moveDestinationId}
-            movingFolder={movingFolder}
-            deletingFolder={deletingFolder}
-            onEditClick={() => {
-              if (!editingFolder) {
-                setEditFolderName(selectedFolder.name)
-                setEditFolderDescription(selectedFolder.description ?? '')
-                setEditFolderVisibility(selectedFolder.visibility)
-                setEditFolderThumbnailMediaId(
-                  selectedFolder.thumbnail?.id ?? null,
-                )
-              }
-              setEditingFolder((current) => !current)
-            }}
-            onDelete={() => void handleDeleteFolder()}
-            onMoveClick={() => {
-              setMoveDestinationId(selectedFolder.parentId ?? '')
-              setShowMoveForm((current) => !current)
-            }}
-            onEditFolderNameChange={setEditFolderName}
-            onEditFolderDescriptionChange={setEditFolderDescription}
-            onEditFolderVisibilityChange={setEditFolderVisibility}
-            onUpdateFolder={handleUpdateFolder}
-            onMoveDestinationChange={setMoveDestinationId}
-            onMoveFolder={handleMoveFolder}
-            thumbnailOptions={thumbnailOptions}
-            editFolderThumbnailMediaId={editFolderThumbnailMediaId}
-            onEditFolderThumbnailChange={setEditFolderThumbnailMediaId}
-          />
-        )}
-      </div>
-
       {showCreateForm && (
         <FolderCreateForm
           parentFolderName={selectedFolder?.name ?? null}

@@ -15,6 +15,7 @@ import {
   isMediaPubliclyEligible,
 } from '../storage/content-visibility.service'
 import { reconcileMediaPublication } from '../storage/media-publication.service'
+import { PRIVATE_REFERENCES_FOLDER } from './private-references.service'
 
 import { renderContent } from '../utils/rendering'
 
@@ -25,6 +26,25 @@ router.use(requireAuth)
 router.get('/', async (req, res) => {
   const userId = req.auth!.userId
 
+  await mainQueryPool.query(
+    `
+    INSERT INTO public."Folder" (
+      "id", "ownerId", "parentId", "name", "description",
+      "visibility", "systemType", "sortOrder", "createdAt", "updatedAt"
+    )
+    VALUES ($1, $2, NULL, $3, $4, $5, $6, 0, NOW(), NOW())
+    ON CONFLICT ("ownerId", "systemType") DO NOTHING
+    `,
+    [
+      randomUUID(),
+      userId,
+      PRIVATE_REFERENCES_FOLDER.name,
+      PRIVATE_REFERENCES_FOLDER.description,
+      PRIVATE_REFERENCES_FOLDER.visibility,
+      PRIVATE_REFERENCES_FOLDER.systemType,
+    ],
+  )
+
   const folders = await db.orm.public.Folder.where({
     ownerId: userId,
   })
@@ -34,6 +54,7 @@ router.get('/', async (req, res) => {
       'name',
       'description',
       'visibility',
+      'systemType',
       'sortOrder',
       'createdAt',
       'updatedAt',
@@ -249,12 +270,13 @@ router.patch('/:id', async (req, res) => {
     const existingResult = await client.query<{
       id: string
       visibility: 'PRIVATE' | 'PUBLIC'
+      systemType: 'PRIVATE_REFERENCES' | null
     }>(
       `
-      SELECT "id", "visibility"
-      FROM public."Folder"
-      WHERE "id" = $1 AND "ownerId" = $2
-      FOR UPDATE
+      SELECT "id", "visibility", "systemType"
+        FROM public."Folder"
+          WHERE "id" = $1 AND "ownerId" = $2
+        FOR UPDATE
       `,
       [folderId, userId],
     )
@@ -265,6 +287,14 @@ router.patch('/:id', async (req, res) => {
       await client.query('ROLLBACK')
       transactionStarted = false
       return res.status(404).json({ error: 'Folder not found.' })
+    }
+
+    if (existingFolder.systemType === 'PRIVATE_REFERENCES') {
+      await client.query('ROLLBACK')
+      transactionStarted = false
+      return res.status(403).json({
+        error: 'The Private References folder cannot be modified.',
+      })
     }
 
     if (parsed.data.thumbnailMediaId) {
@@ -376,6 +406,7 @@ router.patch('/:id', async (req, res) => {
         'name',
         'description',
         'visibility',
+        'systemType',
         'sortOrder',
         'thumbnailMediaId',
         'createdAt',
@@ -461,6 +492,7 @@ router.patch('/:id/move', async (req, res) => {
       createsCycle: boolean
       subtreeDepth: number
       destinationDepth: number
+      systemType: 'PRIVATE_REFERENCES' | null
     }>(
       `
       WITH RECURSIVE subtree AS (
@@ -523,10 +555,16 @@ router.patch('/:id/move', async (req, res) => {
           (SELECT MAX(relative_depth) FROM subtree),
           0
         )::int AS "subtreeDepth",
-        COALESCE(
+            COALESCE(
           (SELECT MAX(depth) FROM destination_chain),
           0
-        )::int AS "destinationDepth"
+        )::int AS "destinationDepth",
+        (
+          SELECT "systemType"
+          FROM public."Folder"
+          WHERE "id" = $1
+            AND "ownerId" = $3
+        ) AS "systemType"
       `,
       [folderId, parentId, userId],
     )
@@ -537,6 +575,14 @@ router.patch('/:id/move', async (req, res) => {
       await client.query('ROLLBACK')
       transactionStarted = false
       return res.status(404).json({ error: 'Folder not found.' })
+    }
+
+    if (hierarchy.systemType === 'PRIVATE_REFERENCES') {
+      await client.query('ROLLBACK')
+      transactionStarted = false
+      return res.status(403).json({
+        error: 'The Private References folder cannot be moved.',
+      })
     }
 
     if (!hierarchy.destinationExists) {
@@ -662,6 +708,7 @@ router.delete('/:id', async (req, res) => {
   }
 
   const userId = req.auth!.userId
+
   let affectedMediaIds: string[] = []
   const client = await mainQueryPool.connect()
   let advisoryLockAcquired = false
@@ -676,12 +723,17 @@ router.delete('/:id', async (req, res) => {
         id: folderId,
         ownerId: userId,
       })
-        .select('id', 'parentId')
+        .select('id', 'parentId', 'systemType')
         .first()
 
       if (!folder) {
         return false
       }
+
+      if (folder.systemType === 'PRIVATE_REFERENCES') {
+        return 'protected' as const
+      }
+
       affectedMediaIds = await getFolderAffectedMediaIds(tx, [folderId])
 
       const parentId = folder.parentId
@@ -708,6 +760,12 @@ router.delete('/:id', async (req, res) => {
 
       return true
     })
+
+    if (deleted === 'protected') {
+      return res.status(403).json({
+        error: 'The Private References folder cannot be deleted.',
+      })
+    }
 
     if (!deleted) {
       return res.status(404).json({ error: 'Folder not found.' })
@@ -789,6 +847,7 @@ router.get('/:id/contents', async (req, res) => {
   }
 
   const userId = req.auth!.userId
+
   const { postsPage, mediaPage, limit } = parsed.data
 
   const folder = await db.orm.public.Folder.where({
@@ -801,6 +860,7 @@ router.get('/:id/contents', async (req, res) => {
       'name',
       'description',
       'visibility',
+      'systemType',
       'sortOrder',
       'createdAt',
       'updatedAt',

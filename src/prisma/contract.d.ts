@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'440890e1dd628aee7bd841dc0a4aa3ede665953ebe1d5f80a4cb14b2520ead56'>;
+  StorageHashBase<'66870f5e933f5c7f6899331e0248b221d304c7e294572112ff8f96b7d292a307'>;
 export type ExecutionHash =
-  ExecutionHashBase<'5ab29ecf28c75309f1a8d5d7e8eef80150ff3188544d2ab106a2116133c20a4d'>;
+  ExecutionHashBase<'9ea5f836d0be78b01b53ba533166f80baa173267049d3e09bfe0329f14c55634'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -274,6 +274,10 @@ type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
       readonly Folder: {
+        readonly systemType: {
+          readonly output: 'PRIVATE_REFERENCES';
+          readonly input: 'PRIVATE_REFERENCES';
+        };
         readonly visibility: {
           readonly output: 'PRIVATE' | 'PUBLIC';
           readonly input: 'PRIVATE' | 'PUBLIC';
@@ -390,6 +394,10 @@ export type FieldInputTypes = FieldTypesFromDomain<
 type ColumnTypeOverrides = {
   readonly public: {
     readonly Folder: {
+      readonly systemType: {
+        readonly output: 'PRIVATE_REFERENCES';
+        readonly input: 'PRIVATE_REFERENCES';
+      };
       readonly visibility: {
         readonly output: 'PRIVATE' | 'PUBLIC';
         readonly input: 'PRIVATE' | 'PUBLIC';
@@ -570,6 +578,7 @@ export namespace Models {
     ownerId: FieldOutputTypes['public']['Folder']['ownerId'];
     parentId: FieldOutputTypes['public']['Folder']['parentId'];
     sortOrder: FieldOutputTypes['public']['Folder']['sortOrder'];
+    systemType: FieldOutputTypes['public']['Folder']['systemType'];
     thumbnailMediaId: FieldOutputTypes['public']['Folder']['thumbnailMediaId'];
     updatedAt: FieldOutputTypes['public']['Folder']['updatedAt'];
     visibility: FieldOutputTypes['public']['Folder']['visibility'];
@@ -610,10 +619,26 @@ export namespace Models {
     width: FieldOutputTypes['public']['Media']['width'];
     folder: public_Folder | null;
     postMedia: public_PostMedia[];
+    references: public_MediaReference[];
     thumbnailForFolders: public_Folder[];
     user: public_User;
     variants: public_MediaVariant[];
-    readonly [RelationKeys]?: 'folder' | 'postMedia' | 'thumbnailForFolders' | 'user' | 'variants';
+    readonly [RelationKeys]?:
+      'folder' | 'postMedia' | 'references' | 'thumbnailForFolders' | 'user' | 'variants';
+  };
+  export type public_MediaReference = {
+    createdAt: FieldOutputTypes['public']['MediaReference']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['MediaReference']['expiresAt'];
+    id: FieldOutputTypes['public']['MediaReference']['id'];
+    mediaId: FieldOutputTypes['public']['MediaReference']['mediaId'];
+    ownerId: FieldOutputTypes['public']['MediaReference']['ownerId'];
+    revokedAt: FieldOutputTypes['public']['MediaReference']['revokedAt'];
+    tokenHash: FieldOutputTypes['public']['MediaReference']['tokenHash'];
+    variantId: FieldOutputTypes['public']['MediaReference']['variantId'];
+    media: public_Media;
+    owner: public_User;
+    variant: public_MediaVariant;
+    readonly [RelationKeys]?: 'media' | 'owner' | 'variant';
   };
   export type public_MediaVariant = {
     createdAt: FieldOutputTypes['public']['MediaVariant']['createdAt'];
@@ -627,7 +652,8 @@ export namespace Models {
     size: FieldOutputTypes['public']['MediaVariant']['size'];
     width: FieldOutputTypes['public']['MediaVariant']['width'];
     media: public_Media;
-    readonly [RelationKeys]?: 'media';
+    references: public_MediaReference[];
+    readonly [RelationKeys]?: 'media' | 'references';
   };
   export type public_Notification = {
     actorId: FieldOutputTypes['public']['Notification']['actorId'];
@@ -800,6 +826,7 @@ export namespace Models {
     commentsAuthored: public_Comment[];
     folders: public_Folder[];
     media: public_Media[];
+    mediaReferences: public_MediaReference[];
     notificationPreferences: public_NotificationPreference[];
     notificationsActed: public_Notification[];
     notificationsReceived: public_Notification[];
@@ -819,6 +846,7 @@ export namespace Models {
       | 'commentsAuthored'
       | 'folders'
       | 'media'
+      | 'mediaReferences'
       | 'notificationPreferences'
       | 'notificationsActed'
       | 'notificationsReceived'
@@ -866,6 +894,7 @@ export declare const models: {
     Folder: Models.public_Folder;
     InviteKey: Models.public_InviteKey;
     Media: Models.public_Media;
+    MediaReference: Models.public_MediaReference;
     MediaVariant: Models.public_MediaVariant;
     Notification: Models.public_Notification;
     NotificationPreference: Models.public_NotificationPreference;
@@ -1420,6 +1449,12 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly systemType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly thumbnailMediaId: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1444,7 +1479,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['ownerId', 'systemType'] }];
               indexes: readonly [
                 {
                   readonly name: 'Folder_ownerId_idx_e2d0c1ef';
@@ -1729,6 +1764,131 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Folder';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly MediaReference: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly mediaId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ownerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly revokedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly tokenHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly variantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'MediaReference_expiresAt_idx_6b6b8c10';
+                  readonly prefix: 'MediaReference_expiresAt_idx';
+                  readonly columns: readonly ['expiresAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'MediaReference_mediaId_idx_6b06655c';
+                  readonly prefix: 'MediaReference_mediaId_idx';
+                  readonly columns: readonly ['mediaId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'MediaReference_ownerId_createdAt_idx_ffd2310a';
+                  readonly prefix: 'MediaReference_ownerId_createdAt_idx';
+                  readonly columns: readonly ['ownerId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'MediaReference_ownerId_idx_e2d0c1ef';
+                  readonly prefix: 'MediaReference_ownerId_idx';
+                  readonly columns: readonly ['ownerId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'MediaReference_variantId_idx_e16bb45d';
+                  readonly prefix: 'MediaReference_variantId_idx';
+                  readonly columns: readonly ['variantId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MediaReference';
+                    readonly columns: readonly ['ownerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MediaReference';
+                    readonly columns: readonly ['mediaId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Media';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MediaReference';
+                    readonly columns: readonly ['variantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MediaVariant';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -3106,6 +3266,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'];
             };
+            readonly FolderSystemType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PRIVATE_REFERENCES'];
+            };
             readonly FolderVisibility: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PRIVATE', 'PUBLIC'];
@@ -3179,6 +3343,10 @@ type ContractBase = Omit<
     readonly Folder: { readonly namespace: 'public' & NamespaceId; readonly model: 'Folder' };
     readonly InviteKey: { readonly namespace: 'public' & NamespaceId; readonly model: 'InviteKey' };
     readonly Media: { readonly namespace: 'public' & NamespaceId; readonly model: 'Media' };
+    readonly MediaReference: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MediaReference';
+    };
     readonly MediaVariant: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MediaVariant';
@@ -3628,6 +3796,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly systemType: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly thumbnailMediaId: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3720,6 +3892,7 @@ type ContractBase = Omit<
                 readonly ownerId: { readonly column: 'ownerId' };
                 readonly parentId: { readonly column: 'parentId' };
                 readonly sortOrder: { readonly column: 'sortOrder' };
+                readonly systemType: { readonly column: 'systemType' };
                 readonly thumbnailMediaId: { readonly column: 'thumbnailMediaId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly visibility: { readonly column: 'visibility' };
@@ -3874,6 +4047,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['mediaId'];
                 };
               };
+              readonly references: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MediaReference';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['mediaId'];
+                };
+              };
               readonly thumbnailForFolders: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3928,6 +4112,100 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
                 readonly width: { readonly column: 'width' };
+              };
+            };
+          };
+          readonly MediaReference: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly mediaId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ownerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly revokedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly variantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly media: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Media';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['mediaId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly owner: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['ownerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly variant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MediaVariant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['variantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'MediaReference';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly mediaId: { readonly column: 'mediaId' };
+                readonly ownerId: { readonly column: 'ownerId' };
+                readonly revokedAt: { readonly column: 'revokedAt' };
+                readonly tokenHash: { readonly column: 'tokenHash' };
+                readonly variantId: { readonly column: 'variantId' };
               };
             };
           };
@@ -3988,6 +4266,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['mediaId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly references: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MediaReference';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['variantId'];
                 };
               };
             };
@@ -5003,6 +5292,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly mediaReferences: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MediaReference';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['ownerId'];
+                };
+              };
               readonly notificationPreferences: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5287,6 +5587,12 @@ type ContractBase = Omit<
               { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
             ];
           };
+          readonly FolderSystemType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PRIVATE_REFERENCES'; readonly value: 'PRIVATE_REFERENCES' },
+            ];
+          };
           readonly FolderVisibility: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -5352,6 +5658,9 @@ type ContractBase = Omit<
             { readonly name: 'PENDING_APPROVAL'; readonly value: 'PENDING_APPROVAL' },
             { readonly name: 'APPROVED'; readonly value: 'APPROVED' },
             { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+          ];
+          readonly FolderSystemType: readonly [
+            { readonly name: 'PRIVATE_REFERENCES'; readonly value: 'PRIVATE_REFERENCES' },
           ];
           readonly FolderVisibility: readonly [
             { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },
@@ -5495,6 +5804,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Media';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'MediaReference';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

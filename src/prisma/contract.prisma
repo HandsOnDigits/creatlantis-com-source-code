@@ -31,6 +31,10 @@ enum FolderVisibility {
   PUBLIC
 }
 
+enum FolderSystemType {
+  PRIVATE_REFERENCES
+}
+
 enum AvatarStatus {
   PENDING_APPROVAL
   APPROVED
@@ -102,6 +106,7 @@ model User {
   profileLayout        ProfileLayout?
 
   media                    Media[]
+  mediaReferences          MediaReference[]
   uploadReservations       UploadReservation[]
   avatarUploadReservations AvatarUploadReservation[]
 
@@ -217,8 +222,9 @@ model Media {
   createdAt TimestamptzString @default(now())
   updatedAt temporal.UpdatedAtString
 
-  variants  MediaVariant[]
-  postMedia PostMedia[]
+  variants   MediaVariant[]
+  postMedia  PostMedia[]
+  references MediaReference[]
 
   folder              Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
   folderId            String?
@@ -244,8 +250,35 @@ model MediaVariant {
 
   createdAt TimestamptzString @default(now())
 
+  references MediaReference[]
+
   @@unique([mediaId, format, width])
   @@index([mediaId])
+}
+
+model MediaReference {
+  id String @id @onCreate(uuid())
+
+  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId Int
+
+  media     Media        @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  mediaId   String
+  variant   MediaVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  variantId String
+
+  // SHA-256 hash of the unguessable public token
+  tokenHash String @unique
+
+  // Null means permanent; otherwise the reference expires at this time
+  expiresAt TimestamptzString?
+  revokedAt TimestamptzString?
+
+  createdAt TimestamptzString @default(now())
+
+  @@index([ownerId, createdAt])
+  @@index([mediaId])
+  @@index([expiresAt])
 }
 
 model Post {
@@ -536,10 +569,11 @@ model Folder {
 
   name             String
   description      String?
-  visibility       FolderVisibility @default(PRIVATE)
-  sortOrder        Int              @default(0)
+  visibility       FolderVisibility  @default(PRIVATE)
+  sortOrder        Int               @default(0)
   thumbnailMediaId String?
-  thumbnailMedia   Media?           @relation("FolderThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  thumbnailMedia   Media?            @relation("FolderThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  systemType       FolderSystemType?
 
   posts Post[]
   media Media[]
@@ -547,6 +581,7 @@ model Folder {
   createdAt TimestamptzString @default(now())
   updatedAt temporal.UpdatedAtString
 
+  @@unique([ownerId, systemType])
   @@index([ownerId, parentId, sortOrder])
   @@index([parentId])
   @@index([visibility])

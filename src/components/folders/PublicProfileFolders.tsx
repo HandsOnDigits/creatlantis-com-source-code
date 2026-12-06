@@ -203,10 +203,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
                 />
               ) : (
                 <div className="bg-hr-line/20 flex h-full w-full items-center justify-center">
-                  <img
-                    src={folderIcon}
-                    className="feedback-icon h-1/3 object-contain"
-                  />
+                  <img src={folderIcon} className="h-3/4 object-contain" />
                 </div>
               )}
             </div>
