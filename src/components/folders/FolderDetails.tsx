@@ -1,5 +1,11 @@
 import { useMemo } from 'react'
-import type { Folder } from '../../api'
+import type { Folder, PostImage } from '../../api'
+
+import { Image } from '../PostElements'
+
+// Images
+import defaultImage from '../../assets/images/default_img.webp'
+import folderIcon from '../../assets/images/icons/folderContentIcon.webp'
 
 interface FolderDetailsProps {
   selectedFolder: Folder
@@ -27,6 +33,10 @@ interface FolderDetailsProps {
 
   onMoveDestinationChange: (value: string) => void
   onMoveFolder: (event: React.FormEvent<HTMLFormElement>) => void
+
+  thumbnailOptions: PostImage[]
+  editFolderThumbnailMediaId: string | null
+  onEditFolderThumbnailChange: (value: string | null) => void
 }
 
 function FolderDetails({
@@ -50,6 +60,9 @@ function FolderDetails({
   onUpdateFolder,
   onMoveDestinationChange,
   onMoveFolder,
+  thumbnailOptions,
+  editFolderThumbnailMediaId,
+  onEditFolderThumbnailChange,
 }: FolderDetailsProps) {
   const descendantFolderIds = useMemo(() => {
     const descendants = new Set<string>()
@@ -174,6 +187,64 @@ function FolderDetails({
             </select>
           </label>
 
+          <div className="flex flex-col gap-2">
+            <span className="text-sm">Folder thumbnail</span>
+
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-white/10 p-3">
+              <input
+                type="radio"
+                name={`folder-thumbnail-${selectedFolder.id}`}
+                checked={editFolderThumbnailMediaId === null}
+                onChange={() => onEditFolderThumbnailChange(null)}
+              />
+              <span className="text-sm">No thumbnail</span>
+            </label>
+
+            {thumbnailOptions.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {thumbnailOptions.map((image) => {
+                  const previewUrl = image.variants[0]?.url
+
+                  return (
+                    <label
+                      key={image.id}
+                      className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-2 transition-colors ${
+                        editFolderThumbnailMediaId === image.id
+                          ? 'border-primary'
+                          : 'border-white/10'
+                      }`}
+                    >
+                      <div className="bg-hr-line/20 flex aspect-video items-center justify-center overflow-hidden rounded">
+                        {previewUrl ? (
+                          <img
+                            src={previewUrl}
+                            alt="Folder thumbnail option"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <img
+                            src={folderIcon}
+                            className="h-full w-full object-contain p-8"
+                          />
+                        )}
+                      </div>
+
+                      <span className="flex items-center gap-2 text-xs">
+                        <input
+                          type="radio"
+                          name={`folder-thumbnail-${selectedFolder.id}`}
+                          checked={editFolderThumbnailMediaId === image.id}
+                          onChange={() => onEditFolderThumbnailChange(image.id)}
+                        />
+                        Use this image
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
           <button
             type="submit"
             disabled={!editFolderName.trim() || savingFolder}
@@ -184,16 +255,25 @@ function FolderDetails({
         </form>
       )}
 
-      <div className="bg-background-blend flex flex-col gap-2 rounded-lg border border-white/10 p-4">
-        <p className="text-sm opacity-80">
-          {selectedFolder.description || 'No description.'}
-        </p>
-
-        <p className="text-xs font-medium opacity-50">
-          {selectedFolder.visibility === 'PUBLIC'
-            ? 'Public folder'
-            : 'Private folder'}
-        </p>
+      <div className="flex flex-col gap-3">
+        <div className="bg-hr-line/20 flex aspect-video w-full max-w-md items-center justify-center overflow-hidden rounded-lg">
+          {selectedFolder.thumbnail ? (
+            <Image
+              variants={selectedFolder.thumbnail.variants}
+              originalUrl={selectedFolder.thumbnail.originalUrl}
+              width={selectedFolder.thumbnail.width}
+              height={selectedFolder.thumbnail.height}
+              alt={`${selectedFolder.name} folder thumbnail`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              src={defaultImage}
+              alt=""
+              className="h-full w-full object-cover"
+            />
+          )}
+        </div>
       </div>
     </>
   )

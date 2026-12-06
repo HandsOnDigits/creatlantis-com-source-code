@@ -208,6 +208,7 @@ const updateFolderSchema = z
     name: z.string().trim().min(1).max(100).optional(),
     description: z.string().trim().max(500).nullable().optional(),
     visibility: z.enum(['PRIVATE', 'PUBLIC']).optional(),
+    thumbnailMediaId: z.string().uuid().nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided.',
@@ -266,6 +267,28 @@ router.patch('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Folder not found.' })
     }
 
+    if (parsed.data.thumbnailMediaId) {
+      const thumbnailResult = await client.query(
+        `
+        SELECT "id"
+        FROM public."Media"
+        WHERE "id" = $1
+          AND "userId" = $2
+          AND "folderId" = $3
+          AND "status" = 'READY'
+        `,
+        [parsed.data.thumbnailMediaId, userId, folderId],
+      )
+
+      if (thumbnailResult.rowCount === 0) {
+        await client.query('ROLLBACK')
+        transactionStarted = false
+        return res.status(400).json({
+          error: 'Thumbnail must be ready media in this folder.',
+        })
+      }
+    }
+
     const nextVisibility = parsed.data.visibility ?? existingFolder.visibility
 
     const updates: string[] = []
@@ -284,6 +307,11 @@ router.patch('/:id', async (req, res) => {
     if (parsed.data.visibility !== undefined) {
       values.push(parsed.data.visibility)
       updates.push(`"visibility" = $${values.length}`)
+    }
+
+    if (parsed.data.thumbnailMediaId !== undefined) {
+      values.push(parsed.data.thumbnailMediaId)
+      updates.push(`"thumbnailMediaId" = $${values.length}`)
     }
 
     if (updates.length > 0) {
@@ -349,6 +377,7 @@ router.patch('/:id', async (req, res) => {
         'description',
         'visibility',
         'sortOrder',
+        'thumbnailMediaId',
         'createdAt',
         'updatedAt',
       )

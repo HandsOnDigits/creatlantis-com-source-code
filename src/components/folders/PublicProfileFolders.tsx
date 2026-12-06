@@ -10,6 +10,9 @@ import {
 import { Image, Journal } from '../PostElements'
 import { HorizontalHR } from '../HRLines'
 
+// Images
+import folderIcon from '../../assets/images/icons/folderContentIcon.webp'
+
 interface PublicProfileFoldersProps {
   username: string
 }
@@ -23,6 +26,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
   )
   const [loadingFolders, setLoadingFolders] = useState(true)
   const [loadingContents, setLoadingContents] = useState(false)
+  const [loadingMore, setLoadingMore] = useState<'posts' | 'media' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const folderTree = useMemo(() => {
@@ -43,31 +47,41 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
     return childrenByParent
   }, [folders])
 
+  const selectedFolder = folders.find(
+    (folder) => folder.id === selectedFolderId,
+  )
+
+  const childFolders = selectedFolderId
+    ? (folderTree.get(selectedFolderId) ?? [])
+    : (folderTree.get(null) ?? [])
+
+  const parentFolder = selectedFolder
+    ? folders.find((folder) => folder.id === selectedFolder.parentId)
+    : null
+
   useEffect(() => {
     let cancelled = false
 
-    setLoadingFolders(true)
-    setError(null)
-    setSelectedFolderId(null)
-    setContents(null)
-    setPagination(null)
+    async function loadFolders() {
+      setLoadingFolders(true)
+      setError(null)
 
-    profilesApi
-      .getPublicFolders(username)
-      .then((response) => {
-        if (cancelled) return
+      try {
+        const response = await profilesApi.getPublicFolders(username)
 
-        setFolders(response.data)
-      })
-      .catch(() => {
         if (!cancelled) {
-          setFolders([])
+          setFolders(response.data)
+        }
+      } catch {
+        if (!cancelled) {
           setError('Could not load public folders.')
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoadingFolders(false)
-      })
+      }
+    }
+
+    void loadFolders()
 
     return () => {
       cancelled = true
@@ -75,143 +89,276 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
   }, [username])
 
   useEffect(() => {
-    if (!selectedFolderId) {
-      setContents(null)
-      setPagination(null)
-      return
-    }
-
     let cancelled = false
 
-    setLoadingContents(true)
-    setError(null)
+    setContents(null)
+    setPagination(null)
 
-    profilesApi
-      .getPublicFolderContents(username, selectedFolderId)
-      .then((response) => {
+    if (!selectedFolderId) return
+
+    async function loadContents() {
+      setLoadingContents(true)
+      setError(null)
+
+      try {
+        const response = await profilesApi.getPublicFolderContents(
+          username,
+          selectedFolderId!,
+        )
+
         if (cancelled) return
 
         setContents(response.data)
         setPagination(response.pagination)
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) {
-          setContents(null)
-          setPagination(null)
           setError('Could not load this folder.')
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoadingContents(false)
-      })
+      }
+    }
+
+    void loadContents()
 
     return () => {
       cancelled = true
     }
   }, [username, selectedFolderId])
 
-  async function loadMorePosts() {
-    if (!selectedFolderId || !pagination?.posts.hasMore || loadingContents) {
-      return
-    }
+  async function loadMore(type: 'posts' | 'media') {
+    if (!selectedFolderId || !pagination || !contents || loadingMore) return
 
-    const nextPage = pagination.posts.page + 1
-    setLoadingContents(true)
+    const currentPage = pagination[type]
+    if (!currentPage.hasMore) return
 
-    try {
-      const response = await profilesApi.getPublicFolderContents(
-        username,
-        selectedFolderId,
-        {
-          postsPage: nextPage,
-          mediaPage: pagination.media.page,
-        },
-      )
-
-      setContents((current) =>
-        current
-          ? { ...current, posts: [...current.posts, ...response.data.posts] }
-          : response.data,
-      )
-      setPagination((current) =>
-        current
-          ? { ...current, posts: response.pagination.posts }
-          : response.pagination,
-      )
-    } catch {
-      setError('Could not load more posts.')
-    } finally {
-      setLoadingContents(false)
-    }
-  }
-
-  async function loadMoreMedia() {
-    if (!selectedFolderId || !pagination?.media.hasMore || loadingContents) {
-      return
-    }
-
-    const nextPage = pagination.media.page + 1
-    setLoadingContents(true)
+    setLoadingMore(type)
 
     try {
       const response = await profilesApi.getPublicFolderContents(
         username,
         selectedFolderId,
         {
-          postsPage: pagination.posts.page,
-          mediaPage: nextPage,
+          postsPage:
+            type === 'posts'
+              ? pagination.posts.page + 1
+              : pagination.posts.page,
+          mediaPage:
+            type === 'media'
+              ? pagination.media.page + 1
+              : pagination.media.page,
         },
       )
 
-      setContents((current) =>
-        current
-          ? { ...current, media: [...current.media, ...response.data.media] }
-          : response.data,
-      )
-      setPagination((current) =>
-        current
-          ? { ...current, media: response.pagination.media }
-          : response.pagination,
-      )
+      setContents((current) => {
+        if (!current) return current
+
+        return {
+          ...current,
+          posts:
+            type === 'posts'
+              ? [...current.posts, ...response.data.posts]
+              : current.posts,
+          media:
+            type === 'media'
+              ? [...current.media, ...response.data.media]
+              : current.media,
+        }
+      })
+
+      setPagination((current) => {
+        if (!current) return current
+
+        return {
+          ...current,
+          [type]: response.pagination[type],
+        }
+      })
     } catch {
-      setError('Could not load more images.')
+      setError(`Could not load more ${type}.`)
     } finally {
-      setLoadingContents(false)
+      setLoadingMore(null)
     }
   }
 
-  function renderFolderTree(parentId: string | null, depth = 0) {
-    const children = folderTree.get(parentId) ?? []
+  function renderFolderCards() {
+    if (childFolders.length === 0) return null
 
-    return children.map((folder) => {
-      const isSelected = folder.id === selectedFolderId
-      const hasChildren = (folderTree.get(folder.id)?.length ?? 0) > 0
-
-      return (
-        <li key={folder.id} className="flex flex-col">
-          <button
-            type="button"
+    return (
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {childFolders.map((folder) => (
+          <div
+            className="flex min-w-0 cursor-pointer flex-col gap-2"
             onClick={() => setSelectedFolderId(folder.id)}
-            aria-current={isSelected ? 'true' : undefined}
-            className={`flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors ${
-              isSelected
-                ? 'bg-primary/15 text-primary font-semibold'
-                : 'hover:bg-background-blend'
-            }`}
-            style={{ paddingLeft: `${12 + depth * 18}px` }}
           >
-            <span className="shrink-0 opacity-60" aria-hidden="true">
-              {hasChildren ? '▾' : '›'}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-sm">
+            <div className="relative aspect-video w-full overflow-hidden rounded-lg">
+              {folder.thumbnail ? (
+                <Image
+                  variants={folder.thumbnail.variants}
+                  originalUrl={folder.thumbnail.originalUrl}
+                  width={folder.thumbnail.width}
+                  height={folder.thumbnail.height}
+                  alt={`${folder.name} folder thumbnail`}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : (
+                <div className="bg-hr-line/20 flex h-full w-full items-center justify-center">
+                  <img
+                    src={folderIcon}
+                    className="feedback-icon h-1/3 object-contain"
+                  />
+                </div>
+              )}
+            </div>
+
+            <span className="min-w-0 truncate text-left font-semibold">
               {folder.name}
             </span>
-          </button>
+          </div>
+        ))}
+      </div>
+    )
+  }
 
-          {hasChildren && <ol>{renderFolderTree(folder.id, depth + 1)}</ol>}
-        </li>
-      )
-    })
+  function renderContents() {
+    if (!contents) return null
+
+    const items = [
+      ...contents.posts.map((post) => ({
+        kind: 'post' as const,
+        item: post,
+      })),
+      ...contents.media.map((media) => ({
+        kind: 'media' as const,
+        item: media,
+      })),
+    ].sort(
+      (a, b) =>
+        new Date(b.item.createdAt).getTime() -
+        new Date(a.item.createdAt).getTime(),
+    )
+
+    return (
+      <>
+        {items.length > 0 && (
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((entry) => {
+              if (entry.kind === 'post') {
+                const post = entry.item
+
+                return (
+                  <article
+                    key={`post-${post.id}`}
+                    className="bg-background border-hr-line hover:border-primary/40 flex min-w-0 flex-col gap-3 rounded-lg border p-3 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <Link
+                        to={`/posts/${post.id}`}
+                        className="font-semibold hover:opacity-60"
+                      >
+                        {post.title || 'Untitled post'}
+                      </Link>
+
+                      <p className="mt-1 text-xs opacity-50">
+                        {post.type} ·{' '}
+                        {new Date(post.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+
+                    {post.type === 'IMAGE' && post.images[0] && (
+                      <Link
+                        to={`/posts/${post.id}`}
+                        className="overflow-hidden rounded border border-current/10"
+                      >
+                        <Image
+                          variants={post.images[0].variants}
+                          originalUrl={post.images[0].originalUrl}
+                          width={post.images[0].width}
+                          height={post.images[0].height}
+                          alt={post.title || 'Post image'}
+                        />
+                      </Link>
+                    )}
+
+                    {post.type === 'JOURNAL' && post.content && (
+                      <div className="line-clamp-5">
+                        <Journal contentHtml={post.contentHtml ?? ''} />
+                      </div>
+                    )}
+                  </article>
+                )
+              }
+
+              const media = entry.item
+              const variants = media.variants
+                .filter(
+                  (variant) =>
+                    variant.format === 'WEBP' || variant.format === 'AVIF',
+                )
+                .map((variant) => ({
+                  format: variant.format as 'WEBP' | 'AVIF',
+                  width: variant.width,
+                  height: variant.height,
+                  url: variant.url,
+                }))
+
+              return (
+                <article
+                  key={`media-${media.id}`}
+                  className="bg-background border-hr-line flex min-w-0 flex-col gap-2 rounded-lg border p-3"
+                >
+                  <Image
+                    variants={variants}
+                    width={media.width}
+                    height={media.height}
+                    alt={media.originalFilename}
+                  />
+
+                  <p
+                    className="truncate text-sm font-medium"
+                    title={media.originalFilename}
+                  >
+                    {media.originalFilename}
+                  </p>
+
+                  {media.width && media.height && (
+                    <p className="text-xs opacity-50">
+                      {media.width} × {media.height}
+                    </p>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+        )}
+
+        {pagination?.posts.hasMore && (
+          <button
+            type="button"
+            onClick={() => void loadMore('posts')}
+            disabled={loadingMore !== null}
+            className="cancel"
+          >
+            {loadingMore === 'posts' ? 'Loading...' : 'Load more posts'}
+          </button>
+        )}
+
+        {pagination?.media.hasMore && (
+          <button
+            type="button"
+            onClick={() => void loadMore('media')}
+            disabled={loadingMore !== null}
+            className="cancel"
+          >
+            {loadingMore === 'media' ? 'Loading...' : 'Load more images'}
+          </button>
+        )}
+
+        {items.length === 0 && childFolders.length === 0 && (
+          <p className="py-3 text-sm opacity-60">This folder is empty.</p>
+        )}
+      </>
+    )
   }
 
   if (loadingFolders) {
@@ -227,11 +374,25 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
   if (folders.length === 0 && !error) return null
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex min-w-0 flex-col gap-4">
       <div>
         <h2 className="mb-4 text-2xl font-bold">Public folders</h2>
         <HorizontalHR />
       </div>
+
+      {selectedFolder && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSelectedFolderId(parentFolder?.id ?? null)}
+            className="cancel"
+          >
+            ← Back
+          </button>
+
+          <span className="text-sm opacity-60">{selectedFolder.name}</span>
+        </div>
+      )}
 
       {error && (
         <p role="alert" className="text-sm text-red-500">
@@ -239,168 +400,18 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
         </p>
       )}
 
-      {folders.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_2fr]">
-          <nav
-            aria-label="Public folders"
-            className="min-w-0 rounded-lg border border-current/10 p-2"
-          >
-            <ol>{renderFolderTree(null)}</ol>
-          </nav>
+      {renderFolderCards()}
 
-          <div className="min-w-0">
-            {!selectedFolderId ? (
-              <p className="text-sm opacity-60">
-                Select a folder to view its contents.
-              </p>
-            ) : loadingContents && !contents ? (
-              <p className="text-sm opacity-60">Loading folder...</p>
-            ) : contents ? (
-              <div className="flex flex-col gap-6">
-                <header>
-                  <h3 className="text-xl font-bold">{contents.folder.name}</h3>
-                  {contents.folder.description && (
-                    <p className="mt-1 text-sm opacity-70">
-                      {contents.folder.description}
-                    </p>
-                  )}
-                </header>
+      {selectedFolderId && (
+        <>
+          <HorizontalHR />
 
-                {contents.posts.length === 0 && contents.media.length === 0 && (
-                  <p className="text-sm opacity-60">
-                    This folder has no public content yet.
-                  </p>
-                )}
+          {loadingContents && (
+            <p className="text-sm opacity-60">Loading contents...</p>
+          )}
 
-                {contents.posts.some((post) => post.type === 'IMAGE') && (
-                  <div>
-                    <h4 className="mb-3 text-lg font-semibold">Posts</h4>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {contents.posts
-                        .filter((post) => post.type === 'IMAGE')
-                        .map((post) => {
-                          const firstImage = post.images[0]
-
-                          return (
-                            <Link
-                              key={post.id}
-                              to={`/posts/${post.id}`}
-                              className="overflow-hidden rounded border border-current/10"
-                            >
-                              {firstImage && (
-                                <Image
-                                  variants={firstImage.variants}
-                                  originalUrl={firstImage.originalUrl}
-                                  width={firstImage.width}
-                                  height={firstImage.height}
-                                  alt={post.title ?? 'Post image'}
-                                />
-                              )}
-                              <p className="truncate p-2 text-sm font-medium">
-                                {post.title || 'Untitled'}
-                              </p>
-                            </Link>
-                          )
-                        })}
-                    </div>
-                  </div>
-                )}
-
-                {contents.posts.some((post) => post.type === 'JOURNAL') && (
-                  <div>
-                    <h4 className="mb-3 text-lg font-semibold">Journals</h4>
-                    <div className="flex flex-col gap-3">
-                      {contents.posts
-                        .filter((post) => post.type === 'JOURNAL')
-                        .map((post) => (
-                          <article
-                            key={post.id}
-                            className="rounded border border-current/10 p-4"
-                          >
-                            <Link
-                              to={`/posts/${post.id}`}
-                              className="text-lg font-bold hover:opacity-60"
-                            >
-                              {post.title || 'Untitled'}
-                            </Link>
-                            <p className="mt-1 text-xs opacity-50">
-                              {new Date(post.createdAt).toLocaleDateString()}
-                            </p>
-                            {post.content && (
-                              <Journal contentHtml={post.contentHtml} />
-                            )}
-                          </article>
-                        ))}
-                    </div>
-                  </div>
-                )}
-
-                {contents.media.length > 0 && (
-                  <div>
-                    <h4 className="mb-3 text-lg font-semibold">
-                      Images and media
-                    </h4>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {contents.media.map((item) => {
-                        const variants = item.variants
-                          .filter(
-                            (variant) =>
-                              variant.format === 'WEBP' ||
-                              variant.format === 'AVIF',
-                          )
-                          .map((variant) => ({
-                            format: variant.format as 'WEBP' | 'AVIF',
-                            width: variant.width,
-                            height: variant.height,
-                            url: variant.url,
-                          }))
-
-                        return (
-                          <div
-                            key={item.id}
-                            className="overflow-hidden rounded border border-current/10"
-                          >
-                            <Image
-                              variants={variants}
-                              width={item.width}
-                              height={item.height}
-                              alt={item.originalFilename}
-                            />
-                            <p className="truncate p-2 text-xs opacity-70">
-                              {item.originalFilename}
-                            </p>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {pagination?.posts.hasMore && (
-                  <button
-                    type="button"
-                    onClick={() => void loadMorePosts()}
-                    disabled={loadingContents}
-                    className="self-start rounded border border-current/20 px-4 py-2 text-sm disabled:opacity-40"
-                  >
-                    Load more posts
-                  </button>
-                )}
-
-                {pagination?.media.hasMore && (
-                  <button
-                    type="button"
-                    onClick={() => void loadMoreMedia()}
-                    disabled={loadingContents}
-                    className="self-start rounded border border-current/20 px-4 py-2 text-sm disabled:opacity-40"
-                  >
-                    Load more images
-                  </button>
-                )}
-              </div>
-            ) : null}
-          </div>
-        </div>
+          {!loadingContents && renderContents()}
+        </>
       )}
     </section>
   )

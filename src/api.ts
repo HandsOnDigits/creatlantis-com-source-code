@@ -285,6 +285,7 @@ export interface Folder {
   description: string | null
   visibility: FolderVisibility
   sortOrder: number
+  thumbnail: PostImage | null
   createdAt: string
   updatedAt: string
 }
@@ -300,6 +301,7 @@ export interface UpdateFolderInput {
   name?: string
   description?: string | null
   visibility?: FolderVisibility
+  thumbnailMediaId?: string | null
 }
 
 export interface FolderPost {

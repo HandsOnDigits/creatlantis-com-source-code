@@ -880,6 +880,13 @@
                   "kind": "scalar"
                 }
               },
+              "thumbnailMediaId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -978,6 +985,22 @@
                   "model": "Post",
                   "namespace": "public"
                 }
+              },
+              "thumbnailMedia": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "thumbnailMediaId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Media",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1002,6 +1025,9 @@
                 },
                 "sortOrder": {
                   "column": "sortOrder"
+                },
+                "thumbnailMediaId": {
+                  "column": "thumbnailMediaId"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -1229,6 +1255,21 @@
                 },
                 "to": {
                   "model": "PostMedia",
+                  "namespace": "public"
+                }
+              },
+              "thumbnailForFolders": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "thumbnailMediaId"
+                  ]
+                },
+                "to": {
+                  "model": "Folder",
                   "namespace": "public"
                 }
               },
@@ -4117,6 +4158,11 @@
                   },
                   "nullable": false
                 },
+                "thumbnailMediaId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
@@ -4178,6 +4224,26 @@
                     "namespaceId": "public",
                     "tableName": "Folder"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Folder_thumbnailMediaId_idx_60206f05"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "thumbnailMediaId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Folder"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Media"
+                  }
                 }
               ],
               "indexes": [
@@ -4205,6 +4271,14 @@
                   ],
                   "name": "Folder_parentId_idx_6a68f597",
                   "prefix": "Folder_parentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "thumbnailMediaId"
+                  ],
+                  "name": "Folder_thumbnailMediaId_idx_60206f05",
+                  "prefix": "Folder_thumbnailMediaId_idx",
                   "unique": false
                 },
                 {
@@ -6321,7 +6395,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "6db2b907913af5c70a22d5a71080c58652841f681a66d2c93f68b445ff3fbadc"
+    "storageHash": "440890e1dd628aee7bd841dc0a4aa3ede665953ebe1d5f80a4cb14b2520ead56"
   },
   "execution": {
     "executionHash": "5ab29ecf28c75309f1a8d5d7e8eef80150ff3188544d2ab106a2116133c20a4d",

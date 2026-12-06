@@ -26,6 +26,91 @@ const publicFolderContentsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 })
 
+async function getPublicMediaImage(mediaId: string) {
+  const image = await db.orm.public.Media.where({
+    id: mediaId,
+    status: 'READY',
+  })
+    .select('id', 'width', 'height', 'publicOriginalKey')
+    .first()
+
+  if (!image || !(await isMediaPubliclyEligible(db, image.id))) {
+    return null
+  }
+
+  const variants = await db.orm.public.MediaVariant.where({
+    mediaId: image.id,
+  })
+    .orderBy((variant) => variant.width.asc())
+    .select('width', 'height', 'format', 'publicObjectKey')
+    .all()
+
+  return {
+    id: image.id,
+    width: image.width,
+    height: image.height,
+    originalUrl: image.publicOriginalKey
+      ? getPublicObjectUrl(image.publicOriginalKey)
+      : null,
+    variants: variants
+      .filter((variant) => variant.publicObjectKey !== null)
+      .map((variant) => ({
+        width: variant.width,
+        height: variant.height,
+        format: variant.format,
+        url: getMediaVariantUrl(variant.publicObjectKey!),
+      })),
+  }
+}
+
+async function getPublicFolderThumbnail(
+  thumbnailMediaId: string | null,
+  folderId: string,
+  ownerId: number,
+) {
+  // Prefer the explicitly selected thumbnail.
+  if (thumbnailMediaId) {
+    const selectedImage = await getPublicMediaImage(thumbnailMediaId)
+
+    if (selectedImage) return selectedImage
+  }
+
+  // Otherwise, find the newest publicly eligible post image in this folder.
+  const candidates = await mainQueryPool.query<{
+    postId: number
+    mediaId: string
+  }>(
+    `
+      SELECT
+        p."id" AS "postId",
+        pm."mediaId"
+      FROM public."Post" p
+      INNER JOIN public."PostMedia" pm
+        ON pm."postId" = p."id"
+      WHERE p."authorId" = $1
+        AND p."folderId" = $2
+        AND p."publicationStatus" = 'APPROVED'
+      ORDER BY
+        p."createdAt" DESC,
+        p."id" DESC,
+        pm."position" ASC
+    `,
+    [ownerId, folderId],
+  )
+
+  for (const candidate of candidates.rows) {
+    if (!(await isPostPubliclyEligible(db, candidate.postId))) {
+      continue
+    }
+
+    const image = await getPublicMediaImage(candidate.mediaId)
+
+    if (image) return image
+  }
+
+  return null
+}
+
 // Get all public user information by username
 router.get('/username/:username', async (req, res) => {
   const username = req.params.username
@@ -135,6 +220,7 @@ router.get('/username/:username/folders', async (req, res) => {
       'description',
       'visibility',
       'sortOrder',
+      'thumbnailMediaId',
       'createdAt',
       'updatedAt',
     )
@@ -142,9 +228,22 @@ router.get('/username/:username/folders', async (req, res) => {
     .all()
 
   const publicFolders = await Promise.all(
-    folders.map(async (folder) =>
-      (await isFolderPublicOrRoot(db, folder.id)) ? folder : null,
-    ),
+    folders.map(async (folder) => {
+      if (!(await isFolderPublicOrRoot(db, folder.id))) {
+        return null
+      }
+
+      const thumbnail = await getPublicFolderThumbnail(
+        folder.thumbnailMediaId,
+        folder.id,
+        user.id,
+      )
+
+      return {
+        ...folder,
+        thumbnail,
+      }
+    }),
   )
 
   res.setHeader('Cache-Control', 'no-store')
@@ -197,6 +296,7 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
       'description',
       'visibility',
       'sortOrder',
+      'thumbnailMediaId',
       'createdAt',
       'updatedAt',
     )
@@ -204,6 +304,17 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
 
   if (!folder || !(await isFolderPublicOrRoot(db, folderId))) {
     return res.status(404).json({ error: 'Folder not found.' })
+  }
+
+  const thumbnail = await getPublicFolderThumbnail(
+    folder.thumbnailMediaId,
+    folder.id,
+    user.id,
+  )
+
+  const publicFolder = {
+    ...folder,
+    thumbnail,
   }
 
   // Fetch candidate IDs first. Public eligibility is checked before pagination.
@@ -421,7 +532,7 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
 
   return res.json({
     data: {
-      folder,
+      folder: publicFolder,
       posts: posts.filter((post) => post !== null),
       media: media.filter((item) => item !== null),
     },

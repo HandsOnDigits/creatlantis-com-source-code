@@ -6,6 +6,7 @@ import {
   type Folder,
   type FolderContents,
   type FolderContentsPagination,
+  type PostImage,
 } from '../../api'
 
 import { HorizontalHR } from '../HRLines'
@@ -44,6 +45,9 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
   const [editFolderVisibility, setEditFolderVisibility] = useState<
     'PRIVATE' | 'PUBLIC'
   >('PRIVATE')
+  const [editFolderThumbnailMediaId, setEditFolderThumbnailMediaId] = useState<
+    string | null
+  >(null)
   const [savingFolder, setSavingFolder] = useState(false)
   const [deletingFolder, setDeletingFolder] = useState(false)
 
@@ -188,6 +192,7 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
         name,
         description: editFolderDescription.trim() || null,
         visibility: editFolderVisibility,
+        thumbnailMediaId: editFolderThumbnailMediaId,
       })
 
       setFolders((current) =>
@@ -358,6 +363,21 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
     }
   }
 
+  const thumbnailOptions: PostImage[] = (contents?.media ?? []).map(
+    (media) => ({
+      id: media.id,
+      width: media.width,
+      height: media.height,
+      originalUrl: null,
+      variants: media.variants.map((variant) => ({
+        format: variant.format,
+        width: variant.width,
+        height: variant.height,
+        url: variant.url,
+      })),
+    }),
+  )
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4">
@@ -396,6 +416,9 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
                 setEditFolderName(selectedFolder.name)
                 setEditFolderDescription(selectedFolder.description ?? '')
                 setEditFolderVisibility(selectedFolder.visibility)
+                setEditFolderThumbnailMediaId(
+                  selectedFolder.thumbnail?.id ?? null,
+                )
               }
               setEditingFolder((current) => !current)
             }}
@@ -410,6 +433,9 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
             onUpdateFolder={handleUpdateFolder}
             onMoveDestinationChange={setMoveDestinationId}
             onMoveFolder={handleMoveFolder}
+            thumbnailOptions={thumbnailOptions}
+            editFolderThumbnailMediaId={editFolderThumbnailMediaId}
+            onEditFolderThumbnailChange={setEditFolderThumbnailMediaId}
           />
         )}
       </div>
@@ -494,6 +520,9 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
                     setEditFolderName(selectedFolder.name)
                     setEditFolderDescription(selectedFolder.description ?? '')
                     setEditFolderVisibility(selectedFolder.visibility)
+                    setEditFolderThumbnailMediaId(
+                      selectedFolder.thumbnail?.id ?? null,
+                    )
                   }
                   setEditingFolder((current) => !current)
                 }}
@@ -508,6 +537,9 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
                 onUpdateFolder={handleUpdateFolder}
                 onMoveDestinationChange={setMoveDestinationId}
                 onMoveFolder={handleMoveFolder}
+                thumbnailOptions={thumbnailOptions}
+                editFolderThumbnailMediaId={editFolderThumbnailMediaId}
+                onEditFolderThumbnailChange={setEditFolderThumbnailMediaId}
               />
             )}
           </div>
