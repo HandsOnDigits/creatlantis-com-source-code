@@ -6,7 +6,6 @@ import {
   type Folder,
   type FolderContents,
   type FolderContentsPagination,
-  type PostImage,
 } from '../../api'
 
 import { HorizontalHR } from '../HRLines'
@@ -48,6 +47,8 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
   const [editFolderThumbnailMediaId, setEditFolderThumbnailMediaId] = useState<
     string | null
   >(null)
+  const [editFolderThumbnailReferenceId, setEditFolderThumbnailReferenceId] =
+    useState<string | null>(null)
   const [savingFolder, setSavingFolder] = useState(false)
   const [deletingFolder, setDeletingFolder] = useState(false)
 
@@ -188,21 +189,28 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
       setSavingFolder(true)
       setError(null)
 
-      const response = await foldersApi.update(selectedFolder.id, {
+      await foldersApi.update(selectedFolder.id, {
         name,
         description: editFolderDescription.trim() || null,
         visibility: editFolderVisibility,
         thumbnailMediaId: editFolderThumbnailMediaId,
+        thumbnailReferenceId: editFolderThumbnailReferenceId,
       })
 
-      setFolders((current) =>
-        current.map((folder) =>
-          folder.id === response.data.id ? response.data : folder,
-        ),
+      const foldersResponse = await foldersApi.list()
+
+      setFolders(foldersResponse.data)
+
+      const updatedFolder = foldersResponse.data.find(
+        (folder) => folder.id === selectedFolder.id,
       )
-      setContents((current) =>
-        current ? { ...current, folder: response.data } : current,
-      )
+
+      if (updatedFolder) {
+        setContents((current) =>
+          current ? { ...current, folder: updatedFolder } : current,
+        )
+      }
+
       setEditingFolder(false)
     } catch (err) {
       console.error('Failed to update folder:', err)
@@ -363,25 +371,6 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
     }
   }
 
-  const thumbnailOptions: PostImage[] = [
-    ...(contents?.media ?? []).map((media) => ({
-      id: media.id,
-      width: media.width,
-      height: media.height,
-      originalUrl: null,
-      variants: media.variants.map((variant) => ({
-        format: variant.format,
-        width: variant.width,
-        height: variant.height,
-        url: variant.url,
-      })),
-    })),
-    ...(contents?.posts ?? []).flatMap((post) => post.images ?? []),
-  ].filter(
-    (image, index, images) =>
-      images.findIndex((item) => item.id === image.id) === index,
-  )
-
   return (
     <div className="flex flex-col gap-4">
       {showCreateForm && (
@@ -467,6 +456,9 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
                     setEditFolderThumbnailMediaId(
                       selectedFolder.thumbnail?.id ?? null,
                     )
+                    setEditFolderThumbnailReferenceId(
+                      selectedFolder.thumbnailReferenceId ?? null,
+                    )
                   }
                   setEditingFolder((current) => !current)
                 }}
@@ -481,9 +473,12 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
                 onUpdateFolder={handleUpdateFolder}
                 onMoveDestinationChange={setMoveDestinationId}
                 onMoveFolder={handleMoveFolder}
-                thumbnailOptions={thumbnailOptions}
                 editFolderThumbnailMediaId={editFolderThumbnailMediaId}
                 onEditFolderThumbnailChange={setEditFolderThumbnailMediaId}
+                editFolderThumbnailReferenceId={editFolderThumbnailReferenceId}
+                onEditFolderThumbnailReferenceChange={
+                  setEditFolderThumbnailReferenceId
+                }
               />
             )}
           </div>

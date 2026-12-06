@@ -274,7 +274,8 @@ model MediaReference {
   expiresAt TimestamptzString?
   revokedAt TimestamptzString?
 
-  createdAt TimestamptzString @default(now())
+  createdAt           TimestamptzString @default(now())
+  thumbnailForFolders Folder[]          @relation("FolderThumbnailReference")
 
   @@index([ownerId, createdAt])
   @@index([mediaId])
@@ -567,13 +568,15 @@ model Folder {
   parentId String?
   children Folder[] @relation("FolderHierarchy")
 
-  name             String
-  description      String?
-  visibility       FolderVisibility  @default(PRIVATE)
-  sortOrder        Int               @default(0)
-  thumbnailMediaId String?
-  thumbnailMedia   Media?            @relation("FolderThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
-  systemType       FolderSystemType?
+  name                 String
+  description          String?
+  visibility           FolderVisibility  @default(PRIVATE)
+  sortOrder            Int               @default(0)
+  thumbnailMediaId     String?
+  thumbnailMedia       Media?            @relation("FolderThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  thumbnailReferenceId String?
+  thumbnailReference   MediaReference?   @relation("FolderThumbnailReference", fields: [thumbnailReferenceId], references: [id], onDelete: SetNull)
+  systemType           FolderSystemType?
 
   posts Post[]
   media Media[]
@@ -586,4 +589,5 @@ model Folder {
   @@index([parentId])
   @@index([visibility])
   @@index([thumbnailMediaId])
+  @@index([thumbnailReferenceId])
 }

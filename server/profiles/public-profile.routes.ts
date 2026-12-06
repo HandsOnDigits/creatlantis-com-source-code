@@ -5,7 +5,11 @@ import { db } from '../../src/prisma/db'
 import { optionalAuth } from '../auth/auth.middleware'
 import { renderContent } from '../utils/rendering'
 import { mainQueryPool } from '../db/main-query.pool'
-import { getMediaVariantUrl, getPublicObjectUrl } from '../storage/b2.client'
+import {
+  downloadOriginalBuffer,
+  getMediaVariantUrl,
+  getPublicObjectUrl,
+} from '../storage/b2.client'
 import {
   isFolderPublicOrRoot,
   isMediaPubliclyEligible,
@@ -19,6 +23,8 @@ import {
 } from './profiles.helpers'
 
 const router = Router()
+
+const MAX_THUMBNAIL_SIZE = 10 * 1024 * 1024
 
 const publicFolderContentsQuerySchema = z.object({
   postsPage: z.coerce.number().int().min(1).default(1),
@@ -65,6 +71,7 @@ async function getPublicMediaImage(mediaId: string) {
 
 async function getPublicFolderThumbnail(
   thumbnailMediaId: string | null,
+  thumbnailReferenceId: string | null,
   folderId: string,
   ownerId: number,
 ) {
@@ -73,6 +80,60 @@ async function getPublicFolderThumbnail(
     const selectedImage = await getPublicMediaImage(thumbnailMediaId)
 
     if (selectedImage) return selectedImage
+
+    // A private image is only available publicly through an active,
+    // explicitly assigned reference.
+    if (thumbnailReferenceId) {
+      const reference = await db.orm.public.MediaReference.where({
+        id: thumbnailReferenceId,
+        ownerId,
+        mediaId: thumbnailMediaId,
+        revokedAt: null,
+      })
+        .select('id', 'mediaId', 'variantId', 'expiresAt')
+        .first()
+
+      if (
+        reference &&
+        (reference.expiresAt === null ||
+          new Date(reference.expiresAt).getTime() > Date.now())
+      ) {
+        const [media, variant] = await Promise.all([
+          db.orm.public.Media.where({
+            id: thumbnailMediaId,
+            userId: ownerId,
+            status: 'READY',
+          })
+            .select('id', 'width', 'height')
+            .first(),
+
+          db.orm.public.MediaVariant.where({
+            id: reference.variantId,
+            mediaId: thumbnailMediaId,
+            format: 'WEBP',
+          })
+            .select('width', 'height')
+            .first(),
+        ])
+
+        if (media && variant) {
+          return {
+            id: media.id,
+            width: media.width,
+            height: media.height,
+            originalUrl: null,
+            variants: [
+              {
+                width: variant.width,
+                height: variant.height,
+                format: 'WEBP',
+                url: `${process.env['API_PUBLIC_URL']?.replace(/\/+$/, '')}/api/profiles/folders/${folderId}/thumbnail`,
+              },
+            ],
+          }
+        }
+      }
+    }
   }
 
   // Otherwise, find the newest publicly eligible post image in this folder.
@@ -196,6 +257,89 @@ router.get('/username/:username', async (req, res) => {
   })
 })
 
+// Stream an explicitly referenced private folder thumbnail.
+router.get('/folders/:folderId/thumbnail', async (req, res) => {
+  const folderId = req.params.folderId
+
+  if (
+    typeof folderId !== 'string' ||
+    !z.string().uuid().safeParse(folderId).success
+  ) {
+    return res.status(404).end()
+  }
+
+  try {
+    const folder = await db.orm.public.Folder.where({
+      id: folderId,
+    })
+      .select('id', 'ownerId', 'thumbnailMediaId', 'thumbnailReferenceId')
+      .first()
+
+    if (
+      !folder ||
+      !folder.thumbnailMediaId ||
+      !folder.thumbnailReferenceId ||
+      !(await isFolderPublicOrRoot(db, folder.id))
+    ) {
+      return res.status(404).end()
+    }
+
+    const reference = await db.orm.public.MediaReference.where({
+      id: folder.thumbnailReferenceId,
+      ownerId: folder.ownerId,
+      mediaId: folder.thumbnailMediaId,
+      revokedAt: null,
+    })
+      .select('mediaId', 'variantId', 'expiresAt')
+      .first()
+
+    if (
+      !reference ||
+      (reference.expiresAt !== null &&
+        new Date(reference.expiresAt).getTime() <= Date.now())
+    ) {
+      return res.status(404).end()
+    }
+
+    const [media, variant] = await Promise.all([
+      db.orm.public.Media.where({
+        id: folder.thumbnailMediaId,
+        userId: folder.ownerId,
+        status: 'READY',
+      })
+        .select('id')
+        .first(),
+
+      db.orm.public.MediaVariant.where({
+        id: reference.variantId,
+        mediaId: folder.thumbnailMediaId,
+        format: 'WEBP',
+      })
+        .select('objectKey')
+        .first(),
+    ])
+
+    if (!media || !variant) {
+      return res.status(404).end()
+    }
+
+    const buffer = await downloadOriginalBuffer(
+      variant.objectKey,
+      MAX_THUMBNAIL_SIZE,
+    )
+
+    res.setHeader('Content-Type', 'image/webp')
+    res.setHeader('Content-Length', buffer.byteLength)
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+
+    return res.status(200).send(buffer)
+  } catch (error) {
+    console.error('Failed to resolve public folder thumbnail:', error)
+    return res.status(500).end()
+  }
+})
+
 // Get a user's publicly visible folders.
 router.get('/username/:username/folders', async (req, res) => {
   const username = req.params.username
@@ -221,6 +365,7 @@ router.get('/username/:username/folders', async (req, res) => {
       'visibility',
       'sortOrder',
       'thumbnailMediaId',
+      'thumbnailReferenceId',
       'createdAt',
       'updatedAt',
     )
@@ -235,12 +380,16 @@ router.get('/username/:username/folders', async (req, res) => {
 
       const thumbnail = await getPublicFolderThumbnail(
         folder.thumbnailMediaId,
+        folder.thumbnailReferenceId,
         folder.id,
         user.id,
       )
 
+      const { thumbnailReferenceId: _thumbnailReferenceId, ...publicFolder } =
+        folder
+
       return {
-        ...folder,
+        ...publicFolder,
         thumbnail,
       }
     }),
@@ -297,6 +446,7 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
       'visibility',
       'sortOrder',
       'thumbnailMediaId',
+      'thumbnailReferenceId',
       'createdAt',
       'updatedAt',
     )
@@ -308,12 +458,16 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
 
   const thumbnail = await getPublicFolderThumbnail(
     folder.thumbnailMediaId,
+    folder.thumbnailReferenceId,
     folder.id,
     user.id,
   )
 
+  const { thumbnailReferenceId: _thumbnailReferenceId, ...publicFolderData } =
+    folder
+
   const publicFolder = {
-    ...folder,
+    ...publicFolderData,
     thumbnail,
   }
 

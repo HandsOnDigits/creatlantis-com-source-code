@@ -162,6 +162,45 @@ router.get('/', async (req, res) => {
   })
 })
 
+router.post('/:id/revoke', async (req, res) => {
+  const userId = req.auth!.userId
+  const referenceId = req.params.id
+
+  if (!z.string().uuid().safeParse(referenceId).success) {
+    return res.status(400).json({
+      error: 'Invalid reference ID.',
+    })
+  }
+
+  const reference = await db.orm.public.MediaReference.where({
+    id: referenceId,
+    ownerId: userId,
+  }).first()
+
+  if (!reference) {
+    return res.status(404).json({
+      error: 'Reference not found.',
+    })
+  }
+
+  if (!reference.revokedAt) {
+    await db.orm.public.MediaReference.where({
+      id: referenceId,
+      ownerId: userId,
+      revokedAt: null,
+    }).update({
+      revokedAt: new Date().toISOString(),
+    })
+  }
+
+  return res.json({
+    data: {
+      id: referenceId,
+      revoked: true,
+    },
+  })
+})
+
 router.delete('/:id', async (req, res) => {
   const userId = req.auth!.userId
   const referenceId = req.params.id

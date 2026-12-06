@@ -84,6 +84,10 @@ function ContentTab({
 
   const hasPosts = posts.length > 0
   const showPostLoading = loading && !hasPosts
+  const [activeSubtab, setActiveSubtab] = useState<'content' | 'organize'>(
+    'content',
+  )
+  const isOrganizing = showFolders && activeSubtab === 'organize'
 
   const [folders, setFolders] = useState<Folder[]>([])
 
@@ -111,25 +115,13 @@ function ContentTab({
   )
 
   useEffect(() => {
-    if (!showFolders) return
-
-    let cancelled = false
+    if (!showFolders || activeSubtab !== 'organize') return
 
     foldersApi
       .list()
-      .then((response) => {
-        if (!cancelled) setFolders(response.data)
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setMoveError('Could not load folders for drag and drop.')
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [showFolders])
+      .then((response) => setFolders(response.data))
+      .catch((error) => console.error('Failed to load folders:', error))
+  }, [showFolders, activeSubtab, folderRefreshKey])
 
   function handleDragStart(event: DragStartEvent) {
     const postId = event.active.data.current?.postId
@@ -232,14 +224,44 @@ function ContentTab({
       onDragCancel={() => setActivePostId(null)}
     >
       <div className="flex flex-col gap-12 p-6">
-        {!showFolders && username && (
+        {showFolders && (
+          <nav className="flex gap-6 border-b border-current/20">
+            <button
+              type="button"
+              onClick={() => setActiveSubtab('content')}
+              className={`pb-3 text-sm transition-opacity ${
+                activeSubtab === 'content'
+                  ? 'border-b-2 border-current font-bold'
+                  : 'opacity-60 hover:opacity-100'
+              }`}
+              aria-current={activeSubtab === 'content' ? 'page' : undefined}
+            >
+              Content
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubtab('organize')}
+              className={`pb-3 text-sm transition-opacity ${
+                activeSubtab === 'organize'
+                  ? 'border-b-2 border-current font-bold'
+                  : 'opacity-60 hover:opacity-100'
+              }`}
+              aria-current={activeSubtab === 'organize' ? 'page' : undefined}
+            >
+              Organize
+            </button>
+          </nav>
+        )}
+
+        {username && activeSubtab === 'content' && (
           <PublicProfileFolders username={username} />
         )}
 
         {showPostLoading ? (
           <p className="text-sm opacity-60">Loading content...</p>
         ) : !hasPosts ? (
-          <p className="text-sm opacity-60">{emptyMessage}</p>
+          !isOrganizing && <p className="text-sm opacity-60">{emptyMessage}</p>
         ) : (
           <>
             {/* Images */}
@@ -267,12 +289,12 @@ function ContentTab({
                       <DraggablePost
                         key={post.id}
                         postId={post.id}
-                        disabled={!showFolders}
+                        disabled={!isOrganizing}
                       >
                         <Link
                           to={`/posts/${post.id}`}
                           className={`group flex flex-col justify-center overflow-hidden rounded border border-current/10 ${
-                            showFolders
+                            isOrganizing
                               ? 'cursor-grab active:cursor-grabbing'
                               : ''
                           }`}
@@ -315,11 +337,11 @@ function ContentTab({
                     <DraggablePost
                       key={post.id}
                       postId={post.id}
-                      disabled={!showFolders}
+                      disabled={!isOrganizing}
                     >
                       <article
                         className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${
-                          showFolders
+                          isOrganizing
                             ? 'cursor-grab active:cursor-grabbing'
                             : ''
                         }`}
@@ -356,9 +378,9 @@ function ContentTab({
           </>
         )}
 
-        {showFolders && <ProfileFolders refreshKey={folderRefreshKey} />}
+        {isOrganizing && <ProfileFolders refreshKey={folderRefreshKey} />}
 
-        {hasMore && (
+        {!isOrganizing && hasMore && (
           <button
             type="button"
             onClick={onLoadMore}
@@ -369,7 +391,7 @@ function ContentTab({
           </button>
         )}
 
-        {showCreateFolderForm && (
+        {isOrganizing && showCreateFolderForm && (
           <div
             className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
             onClick={() => {
@@ -446,60 +468,67 @@ function ContentTab({
         )}
       </div>
 
-      <FolderDropOverlay folders={folders} isDragging={activePostId !== null} />
+      {isOrganizing && (
+        <FolderDropOverlay
+          folders={folders}
+          isDragging={activePostId !== null}
+        />
+      )}
 
-      <DragOverlay dropAnimation={null} adjustScale={false}>
-        {activePost ? (
-          <div
-            style={{
-              width: activePostSize?.width,
-              height: activePostSize?.height,
-            }}
-            className="overflow-hidden rounded-xl border border-white/20 bg-white shadow-2xl ring-1 ring-black/10 dark:bg-gray-900"
-          >
-            {activePost.type === 'IMAGE' ? (
-              <div className="flex h-full flex-col overflow-hidden">
-                {activePostImage && (
-                  <Image
-                    variants={activePostImage.variants}
-                    originalUrl={activePostImage.originalUrl}
-                    width={activePostImage.width}
-                    height={activePostImage.height}
-                    alt={activePost.title}
-                    className="min-h-0 flex-1 object-cover"
-                  />
-                )}
+      {isOrganizing && (
+        <DragOverlay dropAnimation={null} adjustScale={false}>
+          {activePost ? (
+            <div
+              style={{
+                width: activePostSize?.width,
+                height: activePostSize?.height,
+              }}
+              className="overflow-hidden rounded-xl border border-white/20 bg-white shadow-2xl ring-1 ring-black/10 dark:bg-gray-900"
+            >
+              {activePost.type === 'IMAGE' ? (
+                <div className="flex h-full flex-col overflow-hidden">
+                  {activePostImage && (
+                    <Image
+                      variants={activePostImage.variants}
+                      originalUrl={activePostImage.originalUrl}
+                      width={activePostImage.width}
+                      height={activePostImage.height}
+                      alt={activePost.title}
+                      className="min-h-0 flex-1 object-cover"
+                    />
+                  )}
 
-                <div className="shrink-0 p-2">
-                  <p className="truncate text-sm font-medium text-gray-900 dark:text-white">
-                    {activePost.title}
-                  </p>
+                  <div className="shrink-0 p-2">
+                    <p className="truncate text-sm font-medium text-gray-900 dark:text-white">
+                      {activePost.title}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <article className="h-full overflow-hidden p-4">
-                <header className="mb-3">
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-                    {activePost.title}
-                  </h3>
+              ) : (
+                <article className="h-full overflow-hidden p-4">
+                  <header className="mb-3">
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                      {activePost.title}
+                    </h3>
 
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    {new Date(activePost.createdAt).toLocaleDateString()}
-                  </p>
-                </header>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      {new Date(activePost.createdAt).toLocaleDateString()}
+                    </p>
+                  </header>
 
-                {activePost.content && (
-                  <Journal contentHtml={activePost.contentHtml ?? ''} />
-                )}
+                  {activePost.content && (
+                    <Journal contentHtml={activePost.contentHtml ?? ''} />
+                  )}
 
-                <span className="mt-3 inline-block text-sm underline">
-                  Read journal
-                </span>
-              </article>
-            )}
-          </div>
-        ) : null}
-      </DragOverlay>
+                  <span className="mt-3 inline-block text-sm underline">
+                    Read journal
+                  </span>
+                </article>
+              )}
+            </div>
+          ) : null}
+        </DragOverlay>
+      )}
     </DndContext>
   )
 }

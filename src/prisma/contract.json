@@ -913,6 +913,13 @@
                   "kind": "scalar"
                 }
               },
+              "thumbnailReferenceId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -1027,6 +1034,22 @@
                   "model": "Media",
                   "namespace": "public"
                 }
+              },
+              "thumbnailReference": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "thumbnailReferenceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "MediaReference",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1057,6 +1080,9 @@
                 },
                 "thumbnailMediaId": {
                   "column": "thumbnailMediaId"
+                },
+                "thumbnailReferenceId": {
+                  "column": "thumbnailReferenceId"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -1499,6 +1525,21 @@
                 },
                 "to": {
                   "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "thumbnailForFolders": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "thumbnailReferenceId"
+                  ]
+                },
+                "to": {
+                  "model": "Folder",
                   "namespace": "public"
                 }
               },
@@ -4393,6 +4434,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "thumbnailReferenceId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
@@ -4474,6 +4520,26 @@
                     "namespaceId": "public",
                     "tableName": "Media"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Folder_thumbnailReferenceId_idx_829be06d"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "thumbnailReferenceId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Folder"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaReference"
+                  }
                 }
               ],
               "indexes": [
@@ -4509,6 +4575,14 @@
                   ],
                   "name": "Folder_thumbnailMediaId_idx_60206f05",
                   "prefix": "Folder_thumbnailMediaId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "thumbnailReferenceId"
+                  ],
+                  "name": "Folder_thumbnailReferenceId_idx_829be06d",
+                  "prefix": "Folder_thumbnailReferenceId_idx",
                   "unique": false
                 },
                 {
@@ -6803,7 +6877,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "66870f5e933f5c7f6899331e0248b221d304c7e294572112ff8f96b7d292a307"
+    "storageHash": "d52e2224f3d36aeb4fe80be16feb2e0b376e2fc37cf6cbc0938a395ff92e7035"
   },
   "execution": {
     "executionHash": "9ea5f836d0be78b01b53ba533166f80baa173267049d3e09bfe0329f14c55634",

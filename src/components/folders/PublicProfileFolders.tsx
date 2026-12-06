@@ -188,6 +188,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {childFolders.map((folder) => (
           <div
+            key={folder.id}
             className="flex min-w-0 cursor-pointer flex-col gap-2"
             onClick={() => setSelectedFolderId(folder.id)}
           >

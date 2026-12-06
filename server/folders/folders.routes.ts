@@ -58,11 +58,81 @@ router.get('/', async (req, res) => {
       'sortOrder',
       'createdAt',
       'updatedAt',
+      'thumbnailMediaId',
+      'thumbnailReferenceId',
     )
     .orderBy((folder) => folder.sortOrder.asc())
     .all()
 
-  res.json({ data: folders })
+  const foldersWithThumbnails = await Promise.all(
+    folders.map(async (folder) => {
+      if (!folder.thumbnailMediaId) {
+        return { ...folder, thumbnail: null }
+      }
+
+      const image = await db.orm.public.Media.where({
+        id: folder.thumbnailMediaId,
+        userId,
+        status: 'READY',
+      })
+        .select('id', 'width', 'height', 'originalKey', 'publicOriginalKey')
+        .first()
+
+      if (!image) {
+        return { ...folder, thumbnail: null }
+      }
+
+      const isPublic = await isMediaPubliclyEligible(db, image.id)
+
+      const originalUrl = isPublic
+        ? image.publicOriginalKey
+          ? getPublicObjectUrl(image.publicOriginalKey)
+          : null
+        : await createOriginalDownloadUrl(image.originalKey)
+
+      const variants = await db.orm.public.MediaVariant.where({
+        mediaId: image.id,
+      })
+        .orderBy((variant) => variant.width.asc())
+        .select('width', 'height', 'format', 'objectKey', 'publicObjectKey')
+        .all()
+
+      const variantData = await Promise.all(
+        variants.map(async (variant) => {
+          if (isPublic) {
+            if (!variant.publicObjectKey) return null
+
+            return {
+              width: variant.width,
+              height: variant.height,
+              format: variant.format,
+              url: getMediaVariantUrl(variant.publicObjectKey),
+            }
+          }
+
+          return {
+            width: variant.width,
+            height: variant.height,
+            format: variant.format,
+            url: await createOriginalDownloadUrl(variant.objectKey),
+          }
+        }),
+      )
+
+      return {
+        ...folder,
+        thumbnail: {
+          id: image.id,
+          width: image.width,
+          height: image.height,
+          originalUrl,
+          variants: variantData.filter((variant) => variant !== null),
+        },
+      }
+    }),
+  )
+
+  res.json({ data: foldersWithThumbnails })
 })
 
 const createFolderSchema = z.object({
@@ -230,6 +300,7 @@ const updateFolderSchema = z
     description: z.string().trim().max(500).nullable().optional(),
     visibility: z.enum(['PRIVATE', 'PUBLIC']).optional(),
     thumbnailMediaId: z.string().uuid().nullable().optional(),
+    thumbnailReferenceId: z.string().uuid().nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided.',
@@ -271,9 +342,10 @@ router.patch('/:id', async (req, res) => {
       id: string
       visibility: 'PRIVATE' | 'PUBLIC'
       systemType: 'PRIVATE_REFERENCES' | null
+      thumbnailMediaId: string | null
     }>(
       `
-      SELECT "id", "visibility", "systemType"
+      SELECT "id", "visibility", "systemType", "thumbnailMediaId"
         FROM public."Folder"
           WHERE "id" = $1 AND "ownerId" = $2
         FOR UPDATE
@@ -304,17 +376,53 @@ router.patch('/:id', async (req, res) => {
         FROM public."Media"
         WHERE "id" = $1
           AND "userId" = $2
-          AND "folderId" = $3
           AND "status" = 'READY'
         `,
-        [parsed.data.thumbnailMediaId, userId, folderId],
+        [parsed.data.thumbnailMediaId, userId],
       )
 
       if (thumbnailResult.rowCount === 0) {
         await client.query('ROLLBACK')
         transactionStarted = false
         return res.status(400).json({
-          error: 'Thumbnail must be ready media in this folder.',
+          error: 'Thumbnail must be ready media owned by you.',
+        })
+      }
+    }
+
+    const nextThumbnailMediaId =
+      parsed.data.thumbnailMediaId !== undefined
+        ? parsed.data.thumbnailMediaId
+        : existingFolder.thumbnailMediaId
+
+    if (parsed.data.thumbnailReferenceId) {
+      if (!nextThumbnailMediaId) {
+        await client.query('ROLLBACK')
+        transactionStarted = false
+        return res.status(400).json({
+          error: 'A thumbnail reference requires a thumbnail media item.',
+        })
+      }
+
+      const referenceResult = await client.query(
+        `
+        SELECT "id"
+        FROM public."MediaReference"
+        WHERE "id" = $1
+          AND "ownerId" = $2
+          AND "mediaId" = $3
+          AND "revokedAt" IS NULL
+          AND ("expiresAt" IS NULL OR "expiresAt" > NOW())
+        `,
+        [parsed.data.thumbnailReferenceId, userId, nextThumbnailMediaId],
+      )
+
+      if (referenceResult.rowCount === 0) {
+        await client.query('ROLLBACK')
+        transactionStarted = false
+        return res.status(400).json({
+          error:
+            'Thumbnail reference must be active, unexpired, and belong to the selected media.',
         })
       }
     }
@@ -342,6 +450,15 @@ router.patch('/:id', async (req, res) => {
     if (parsed.data.thumbnailMediaId !== undefined) {
       values.push(parsed.data.thumbnailMediaId)
       updates.push(`"thumbnailMediaId" = $${values.length}`)
+    }
+
+    if (
+      parsed.data.thumbnailReferenceId !== undefined ||
+      (parsed.data.thumbnailMediaId !== undefined &&
+        parsed.data.thumbnailMediaId !== existingFolder.thumbnailMediaId)
+    ) {
+      values.push(parsed.data.thumbnailReferenceId ?? null)
+      updates.push(`"thumbnailReferenceId" = $${values.length}`)
     }
 
     if (updates.length > 0) {
@@ -986,6 +1103,7 @@ router.get('/:id/contents', async (req, res) => {
             id: image.id,
             width: image.width,
             height: image.height,
+            isPubliclyEligible: isPublic,
             originalUrl,
             variants: variantData.filter((variant) => variant !== null),
           }
@@ -1072,6 +1190,7 @@ router.get('/:id/contents', async (req, res) => {
 
         return {
           ...mediaItem,
+          isPubliclyEligible: isPublic,
           variants: originalVariant ? [originalVariant] : [],
         }
       }
@@ -1104,6 +1223,7 @@ router.get('/:id/contents', async (req, res) => {
 
       return {
         ...mediaItem,
+        isPubliclyEligible: isPublic,
         variants: variantData.filter((variant) => variant !== null),
       }
     }),

@@ -286,6 +286,8 @@ export interface Folder {
   visibility: FolderVisibility
   sortOrder: number
   thumbnail: PostImage | null
+  thumbnailMediaId: string | null
+  thumbnailReferenceId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -302,6 +304,7 @@ export interface UpdateFolderInput {
   description?: string | null
   visibility?: FolderVisibility
   thumbnailMediaId?: string | null
+  thumbnailReferenceId?: string | null
 }
 
 export interface FolderPost {
@@ -322,6 +325,7 @@ export interface FolderMedia {
   originalFilename: string
   width: number | null
   height: number | null
+  isPubliclyEligible: boolean
   createdAt: string
   variants: MediaVariant[]
 }
@@ -581,6 +585,7 @@ export interface PostImage {
   id: string
   width: number | null
   height: number | null
+  isPubliclyEligible: boolean
   originalUrl: string | null
   variants: PostImageVariant[]
 }
@@ -1585,6 +1590,28 @@ export const notificationsApi = {
     return api.patch<NotificationPreferencesResponse>(
       '/api/notifications/preferences',
       { preferences },
+    )
+  },
+}
+
+// -----------------------------------------------------------------------------
+// Media references
+// -----------------------------------------------------------------------------
+
+export interface CreateMediaReferenceResponse {
+  id: string
+  mediaId: string
+  url: string
+  expiresAt: string | null
+  createdAt: string
+}
+
+export const referencesApi = {
+  // POST /api/references/media/:mediaId
+  create(mediaId: string) {
+    return api.post<ApiResponse<CreateMediaReferenceResponse>>(
+      `/api/references/media/${encodeURIComponent(mediaId)}`,
+      { expiresIn: null },
     )
   },
 }
