@@ -271,7 +271,11 @@ function ContentTab({
                       >
                         <Link
                           to={`/posts/${post.id}`}
-                          className="group flex cursor-grab flex-col justify-center overflow-hidden rounded border border-current/10 active:cursor-grabbing"
+                          className={`group flex flex-col justify-center overflow-hidden rounded border border-current/10 ${
+                            showFolders
+                              ? 'cursor-grab active:cursor-grabbing'
+                              : ''
+                          }`}
                         >
                           <Image
                             variants={firstImage.variants}
@@ -313,7 +317,13 @@ function ContentTab({
                       postId={post.id}
                       disabled={!showFolders}
                     >
-                      <article className="cursor-grab flex-col justify-center overflow-hidden rounded border border-current/10 p-4 active:cursor-grabbing">
+                      <article
+                        className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${
+                          showFolders
+                            ? 'cursor-grab active:cursor-grabbing'
+                            : ''
+                        }`}
+                      >
                         <header className="mb-3">
                           <Link
                             to={`/posts/${post.id}`}
