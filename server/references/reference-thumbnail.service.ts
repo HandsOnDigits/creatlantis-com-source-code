@@ -30,11 +30,14 @@ export async function getOrCreateReferenceThumbnail(
       throw new Error('Ready media not found.')
     }
 
-    const existing = await db.orm.public.MediaVariant.where({
+    const existingVariants = await db.orm.public.MediaVariant.where({
       mediaId,
       format: 'WEBP',
-      width: THUMBNAIL_WIDTH,
-    }).first()
+    }).all()
+
+    const existing = existingVariants
+      .filter((variant) => variant.width <= THUMBNAIL_WIDTH)
+      .sort((a, b) => b.width - a.width)[0]
 
     if (existing) {
       return existing

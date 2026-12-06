@@ -103,6 +103,14 @@ router.post('/media/:mediaId', async (req, res) => {
     })
   }
 
+  const apiPublicUrl = process.env['API_PUBLIC_URL']?.replace(/\/+$/, '')
+
+  if (!apiPublicUrl) {
+    return res.status(500).json({
+      error: 'API_PUBLIC_URL is not configured.',
+    })
+  }
+
   try {
     const variant = await getOrCreateReferenceThumbnail(mediaId, userId)
 
@@ -122,19 +130,6 @@ router.post('/media/:mediaId', async (req, res) => {
       tokenHash,
       expiresAt,
     })
-
-    const apiPublicUrl = process.env['API_PUBLIC_URL']?.replace(/\/+$/, '')
-
-    if (!apiPublicUrl) {
-      await db.orm.public.MediaReference.where({
-        id: reference.id,
-        ownerId: userId,
-      }).delete()
-
-      return res.status(500).json({
-        error: 'API_PUBLIC_URL is not configured.',
-      })
-    }
 
     return res.status(201).json({
       data: {
@@ -188,19 +183,15 @@ router.delete('/:id', async (req, res) => {
     })
   }
 
-  if (reference.revokedAt === null) {
-    await db.orm.public.MediaReference.where({
-      id: referenceId,
-      ownerId: userId,
-    }).update({
-      revokedAt: new Date().toISOString(),
-    })
-  }
+  await db.orm.public.MediaReference.where({
+    id: referenceId,
+    ownerId: userId,
+  }).delete()
 
   return res.json({
     data: {
       id: referenceId,
-      revoked: true,
+      deleted: true,
     },
   })
 })

@@ -26,6 +26,7 @@ import { startNotificationCleanup } from './notifications/notifications.cleanup'
 import commentsRoutes from './comments/comments.routes'
 import foldersRoutes from './folders/folders.routes'
 import referencesRoutes from './references/references.routes'
+import { startReferenceCleanup } from './references/references.cleanup'
 
 import { closeReportSubmissionPool } from './reports/report-submission.service'
 
@@ -103,9 +104,13 @@ app.get('/api/health', async (_req, res) => {
 // Centralized error handler - always last
 app.use(errorHandler)
 
+// Clean ups
+
 startMediaReservationCleanup()
 
 startNotificationCleanup()
+
+startReferenceCleanup()
 
 // Start server
 const server = app.listen(port, () => {
