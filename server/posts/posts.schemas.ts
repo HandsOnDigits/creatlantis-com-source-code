@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 
 export const postListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
@@ -55,6 +55,8 @@ export const createPostSchema = z
     path: ['mediaIds'],
   })
 
+export type CreatePostInput = z.infer<typeof createPostSchema>
+
 export const updatePostSchema = z
   .object({
     title: z.string().trim().min(1).max(200).optional(),
@@ -86,6 +88,8 @@ export const updatePostSchema = z
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided.',
   })
+
+export type UpdatePostInput = z.infer<typeof updatePostSchema>
 
 export class InvalidPostCategoryError extends Error {
   constructor(public readonly categoryId: number) {
