@@ -184,7 +184,7 @@ function FolderThumbnailPicker({
                 return (
                   <div
                     key={image.id}
-                    className={`flex min-w-0 flex-col gap-2 rounded-lg border p-2 ${
+                    className={`flex h-fit min-w-0 flex-col gap-2 rounded-lg border p-2 ${
                       selectedMediaId === image.id
                         ? 'border-primary'
                         : 'border-white/10'
@@ -199,7 +199,7 @@ function FolderThumbnailPicker({
                         }
                       }}
                       aria-pressed={selectedMediaId === image.id}
-                      className="flex min-w-0 flex-col gap-2 text-left"
+                      className="flex h-fit min-w-0 flex-col gap-2 text-left"
                     >
                       <div className="bg-hr-line/20 flex aspect-video w-full items-center justify-center overflow-hidden rounded">
                         {previewUrl ? (

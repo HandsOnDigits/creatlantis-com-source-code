@@ -65,7 +65,7 @@ function FolderPosts({
                     onDestinationChange(post.id, event.target.value)
                   }
                   disabled={movingPostId !== null}
-                  className="min-w-0 flex-1"
+                  className="bg-background-blend min-w-0 flex-1"
                 >
                   <option value={selectedFolderId}>Current folder</option>
                   <option value="">Root folder</option>

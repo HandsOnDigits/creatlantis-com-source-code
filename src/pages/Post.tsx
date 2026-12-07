@@ -23,7 +23,6 @@ import Favorite from '../components/Favorite'
 import { usePostFeedback } from './post/usePostFeedback'
 import { usePostImageViewer } from './post/usePostImageViewer'
 
-
 // Images
 import viewIcon from '../assets/images/icons/viewIcon.webp'
 
@@ -149,7 +148,7 @@ function Post() {
           to="/"
           className="mb-6 inline-block transition-opacity hover:opacity-60"
         >
-          â† Back to collection
+          &larr; Back to collection
         </Link>
 
         {/* Post Header */}
@@ -431,7 +430,3 @@ function Post() {
 }
 
 export default Post
-
-
-
-
