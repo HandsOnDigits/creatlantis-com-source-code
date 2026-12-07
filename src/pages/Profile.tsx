@@ -84,8 +84,8 @@ function Profile() {
     loadMoreGallery,
     loadMoreJournal,
     loadMoreContent,
+    removeContentPost,
   } = useProfileContent(username)
-
 
   const {
     spotlightPosts,
@@ -267,7 +267,12 @@ function Profile() {
     <main className="relative min-h-screen">
       {/* Extra content */}
       <div className="absolute right-0 m-4 flex">
-        {user && profile.identityId !== user.identityId && <NoteComposer username={profile.username} identityId={profile.identityId} />}
+        {user && profile.identityId !== user.identityId && (
+          <NoteComposer
+            username={profile.username}
+            identityId={profile.identityId}
+          />
+        )}
         {user && profile.identityId == user.identityId && (
           <Link to="/profile/edit">
             <button
@@ -338,10 +343,7 @@ function Profile() {
           username={username ?? ''}
           onLoadMore={loadMoreContent}
           onPostMoved={(postId) => {
-            setContentPosts((current) =>
-              current.filter((post) => post.id !== postId),
-            )
-
+            removeContentPost(postId)
             setFolderRefreshKey((current) => current + 1)
           }}
           folderRefreshKey={folderRefreshKey}
@@ -365,8 +367,3 @@ function Profile() {
 }
 
 export default Profile
-
-
-
-
-

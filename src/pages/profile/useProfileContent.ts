@@ -213,6 +213,10 @@ export function useProfileContent(username: string | undefined) {
     }
   }
 
+  function removeContentPost(postId: number) {
+    setContentPosts((current) => current.filter((post) => post.id !== postId))
+  }
+
   return {
     contentPosts,
     contentLoading,
@@ -226,5 +230,6 @@ export function useProfileContent(username: string | undefined) {
     loadMoreGallery,
     loadMoreJournal,
     loadMoreContent,
+    removeContentPost,
   }
 }
