@@ -385,7 +385,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
             onClick={() => setSelectedFolderId(parentFolder?.id ?? null)}
             className="cancel"
           >
-            â† Back
+            &#8592; Back
           </button>
 
           <span className="text-sm opacity-60">{selectedFolder.name}</span>

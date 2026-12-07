@@ -1,4 +1,6 @@
-﻿import {
+﻿import type { Dispatch, SetStateAction } from 'react'
+
+import {
   DndContext,
   KeyboardSensor,
   PointerSensor,
@@ -22,7 +24,8 @@ import PostSelectorOverlay from '../../components/PostSelectorOverlay'
 
 import { postsApi, type Post } from '../../api/index'
 
-import type { Dispatch, SetStateAction } from 'react'
+// Images
+import moreIcon from '../../assets/images/icons/moreIcon.webp'
 
 interface SpotlightEditorProps {
   username: string
@@ -73,10 +76,10 @@ function SortablePost({ post, index, disabled }: SortablePostProps) {
         {...attributes}
         {...listeners}
         disabled={disabled}
-        className="cursor-grab touch-none px-2 text-xl opacity-50 select-none hover:opacity-100 active:cursor-grabbing disabled:cursor-not-allowed"
+        className="cursor-grab touch-none px-2 select-none active:cursor-grabbing disabled:cursor-not-allowed"
         aria-label={`Drag to reorder ${post.title || 'post'}`}
       >
-        â ¿
+        <img src={moreIcon} />
       </button>
 
       <div className="flex-1">

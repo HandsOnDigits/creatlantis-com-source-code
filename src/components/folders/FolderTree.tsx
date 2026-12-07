@@ -1,6 +1,9 @@
 ﻿import { useMemo } from 'react'
 import type { Folder } from '../../api/index'
 
+// Images
+import folderIcon from '../../assets/images/icons/folderContentIcon.webp'
+
 interface FolderTreeProps {
   folders: Folder[]
   selectedFolderId: string | null
@@ -53,8 +56,8 @@ function FolderTree({
             }`}
             style={{ paddingLeft: `${12 + depth * 18}px` }}
           >
-            <span className="shrink-0 opacity-60" aria-hidden="true">
-              {hasChildren ? 'â–¾' : 'â€º'}
+            <span className="shrink-0" aria-hidden="true">
+              <img src={folderIcon} className="navigation-icon" />
             </span>
 
             <span className="min-w-0 flex-1 truncate text-sm">

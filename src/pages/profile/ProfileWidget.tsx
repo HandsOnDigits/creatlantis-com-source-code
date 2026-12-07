@@ -103,7 +103,7 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
             aria-label="Previous Spotlight post"
             className="rounded px-3 py-1 hover:bg-current/10"
           >
-            â†
+            &#8592;
           </button>
 
           <div className="flex items-center gap-2">
@@ -127,7 +127,7 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
             aria-label="Next Spotlight post"
             className="rounded px-3 py-1 hover:bg-current/10"
           >
-            â†’
+            &#8594;
           </button>
         </div>
       )}
