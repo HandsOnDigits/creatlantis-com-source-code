@@ -1,9 +1,4 @@
-﻿import {
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-} from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { useAuth } from '../components/AuthContext'
@@ -18,7 +13,6 @@ import {
   postsApi,
   type Post as PostData,
   type PostImageVariant,
-  type PostFeedback,
 } from '../api/index'
 
 import { Image, Journal } from '../components/PostElements'
@@ -26,16 +20,12 @@ import PostComments from './PostComments'
 
 import NumberDisplay from '../components/NumberDisplay'
 import Favorite from '../components/Favorite'
+import { usePostFeedback } from './post/usePostFeedback'
+import { usePostImageViewer } from './post/usePostImageViewer'
 
-const MIN_ZOOM = 1
-const MAX_ZOOM = 8
 
 // Images
 import viewIcon from '../assets/images/icons/viewIcon.webp'
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max)
-}
 
 function getLargestImage(variants: PostImageVariant[]) {
   const largest = [...variants].sort((a, b) => b.width - a.width)
@@ -62,36 +52,6 @@ function Post() {
   const [post, setPost] = useState<PostData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  const [feedback, setFeedback] = useState<PostFeedback | null>(null)
-  const [feedbackLoading, setFeedbackLoading] = useState(false)
-  const [feedbackError, setFeedbackError] = useState<string | null>(null)
-  const [ratingSaving, setRatingSaving] = useState(false)
-  const [favoriteSaving, setFavoriteSaving] = useState(false)
-
-  // Image viewer state
-  const [selectedImage, setSelectedImage] = useState<{
-    src: string
-    alt: string
-  } | null>(null)
-
-  const [zoom, setZoom] = useState(MIN_ZOOM)
-  const [offset, setOffset] = useState({ x: 0, y: 0 })
-
-  // Pointer tracking for dragging and pinch zoom
-  const pointers = useRef(new Map<number, { x: number; y: number }>())
-
-  const dragStart = useRef({
-    x: 0,
-    y: 0,
-    offsetX: 0,
-    offsetY: 0,
-  })
-
-  const pinchStart = useRef({
-    distance: 0,
-    zoom: 1,
-  })
 
   // Load post
   useEffect(() => {
@@ -131,282 +91,36 @@ function Post() {
     }
   }, [id])
 
-  // Load post feedback and record a unique view.
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadFeedback() {
-      if (!post?.id) {
-        setFeedback(null)
-        return
-      }
-
-      try {
-        setFeedbackLoading(true)
-        setFeedbackError(null)
-
-        // Record the view before loading counts.
-        try {
-          await postsApi.recordView(post.id)
-        } catch (err) {
-          console.error('Failed to record post view:', err)
-        }
-
-        const response = await postsApi.getFeedback(post.id)
-
-        if (!cancelled) {
-          setFeedback(response.data)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setFeedbackError(
-            err instanceof Error
-              ? err.message
-              : 'Failed to load post feedback.',
-          )
-        }
-      } finally {
-        if (!cancelled) {
-          setFeedbackLoading(false)
-        }
-      }
-    }
-
-    void loadFeedback()
-
-    return () => {
-      cancelled = true
-    }
-  }, [post?.id, user?.id])
-
-  async function refreshFeedback() {
-    if (!post) return
-
-    const response = await postsApi.getFeedback(post.id)
-    setFeedback(response.data)
-  }
-
-  async function handleRate(rating: number) {
-    if (!post || ratingSaving) return
-
-    try {
-      setRatingSaving(true)
-      setFeedbackError(null)
-
-      await postsApi.rate(post.id, rating)
-      await refreshFeedback()
-    } catch (err) {
-      setFeedbackError(
-        err instanceof Error ? err.message : 'Failed to save rating.',
-      )
-    } finally {
-      setRatingSaving(false)
-    }
-  }
-
-  async function handleRemoveRating() {
-    if (!post || ratingSaving) return
-
-    try {
-      setRatingSaving(true)
-      setFeedbackError(null)
-
-      await postsApi.removeRating(post.id)
-      await refreshFeedback()
-    } catch (err) {
-      setFeedbackError(
-        err instanceof Error ? err.message : 'Failed to remove rating.',
-      )
-    } finally {
-      setRatingSaving(false)
-    }
-  }
-
-  async function handleToggleFavorite() {
-    if (!post || !feedback || favoriteSaving) return
-
-    try {
-      setFavoriteSaving(true)
-      setFeedbackError(null)
-
-      if (feedback.isFavorited) {
-        await postsApi.removeFavorite(post.id)
-      } else {
-        await postsApi.addFavorite(post.id)
-      }
-
-      await refreshFeedback()
-    } catch (err) {
-      setFeedbackError(
-        err instanceof Error ? err.message : 'Failed to update favorite.',
-      )
-    } finally {
-      setFavoriteSaving(false)
-    }
-  }
-
-  // Reset viewer
-  function closeViewer() {
-    setSelectedImage(null)
-    setZoom(MIN_ZOOM)
-    setOffset({ x: 0, y: 0 })
-    pointers.current.clear()
-  }
-
-  // Open viewer
-  function openViewer(src: string, alt: string) {
-    setZoom(MIN_ZOOM)
-    setOffset({ x: 0, y: 0 })
-    pointers.current.clear()
-
-    setSelectedImage({ src, alt })
-  }
-
-  // Prevent background scrolling and handle Escape
-  useEffect(() => {
-    if (!selectedImage) return
-
-    const previousOverflow = document.body.style.overflow
-
-    document.body.style.overflow = 'hidden'
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        closeViewer()
-      }
-
-      if (event.key === '+' || event.key === '=') {
-        setZoom((current) => clamp(current + 0.5, MIN_ZOOM, MAX_ZOOM))
-      }
-
-      if (event.key === '-') {
-        setZoom((current) => clamp(current - 0.5, MIN_ZOOM, MAX_ZOOM))
-      }
-
-      if (event.key === '0') {
-        setZoom(MIN_ZOOM)
-        setOffset({ x: 0, y: 0 })
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [selectedImage])
-
-  // Zoom controls
-  function changeZoom(amount: number) {
-    setZoom((current) => clamp(current + amount, MIN_ZOOM, MAX_ZOOM))
-  }
-
-  function resetZoom() {
-    setZoom(MIN_ZOOM)
-    setOffset({ x: 0, y: 0 })
-  }
-
-  // Calculate distance between two touch pointers
-  function getPointerDistance() {
-    const points = Array.from(pointers.current.values())
-
-    if (points.length < 2) return 0
-
-    const dx = points[0].x - points[1].x
-    const dy = points[0].y - points[1].y
-
-    return Math.sqrt(dx * dx + dy * dy)
-  }
-
-  // Pointer down: start dragging or pinching
-  function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    event.currentTarget.setPointerCapture(event.pointerId)
-
-    pointers.current.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    })
-
-    if (pointers.current.size === 2) {
-      pinchStart.current = {
-        distance: getPointerDistance(),
-        zoom,
-      }
-    } else if (zoom > 1) {
-      dragStart.current = {
-        x: event.clientX,
-        y: event.clientY,
-        offsetX: offset.x,
-        offsetY: offset.y,
-      }
-    }
-  }
-
-  // Pointer move: drag or pinch zoom
-  function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!pointers.current.has(event.pointerId)) return
-
-    pointers.current.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    })
-
-    if (pointers.current.size >= 2) {
-      const distance = getPointerDistance()
-      const start = pinchStart.current
-
-      if (start.distance > 0) {
-        setZoom(
-          clamp(start.zoom * (distance / start.distance), MIN_ZOOM, MAX_ZOOM),
-        )
-      }
-
-      return
-    }
-
-    if (zoom > 1) {
-      setOffset({
-        x: dragStart.current.offsetX + event.clientX - dragStart.current.x,
-        y: dragStart.current.offsetY + event.clientY - dragStart.current.y,
-      })
-    }
-  }
-
-  // Pointer up: finish gesture
-  function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
-    pointers.current.delete(event.pointerId)
-
-    if (pointers.current.size === 1) {
-      const remaining = Array.from(pointers.current.values())[0]
-
-      dragStart.current = {
-        x: remaining.x,
-        y: remaining.y,
-        offsetX: offset.x,
-        offsetY: offset.y,
-      }
-    }
-  }
-
-  // Mouse wheel zoom
-  function handleWheel(event: React.WheelEvent<HTMLDivElement>) {
-    event.preventDefault()
-
-    const amount = event.deltaY < 0 ? 0.25 : -0.25
-
-    changeZoom(amount)
-  }
-
-  // Double click / double tap zoom
-  function handleDoubleClick() {
-    if (zoom > 1) {
-      resetZoom()
-    } else {
-      setZoom(2.5)
-    }
-  }
-
+  const {
+    feedback,
+    feedbackLoading,
+    feedbackError,
+    ratingSaving,
+    favoriteSaving,
+    handleRate,
+    handleRemoveRating,
+    handleToggleFavorite,
+  } = usePostFeedback({
+    postId: post?.id,
+    userId: user?.id,
+  })
+  const {
+    selectedImage,
+    zoom,
+    offset,
+    pointers,
+    minZoom,
+    maxZoom,
+    openViewer,
+    closeViewer,
+    changeZoom,
+    resetZoom,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handleWheel,
+    handleDoubleClick,
+  } = usePostImageViewer()
   if (loading) {
     return <div className="p-8">Loading post...</div>
   }
@@ -635,7 +349,7 @@ function Post() {
               <button
                 type="button"
                 onClick={() => changeZoom(-0.5)}
-                disabled={zoom <= MIN_ZOOM}
+                disabled={zoom <= minZoom}
                 aria-label="Zoom out"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl transition-colors hover:bg-white/20 disabled:opacity-30"
               >
@@ -654,7 +368,7 @@ function Post() {
               <button
                 type="button"
                 onClick={() => changeZoom(0.5)}
-                disabled={zoom >= MAX_ZOOM}
+                disabled={zoom >= maxZoom}
                 aria-label="Zoom in"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl transition-colors hover:bg-white/20 disabled:opacity-30"
               >
@@ -717,3 +431,7 @@ function Post() {
 }
 
 export default Post
+
+
+
+
