@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Image, Journal } from '../../components/PostElements'
@@ -15,7 +15,7 @@ import type {
   PublicProfile,
   PublicProfileCustomization,
   ProfileWidget as ProfileWidgetType,
-} from '../../api'
+} from '../../api/index'
 
 interface ProfileWidgetProps {
   widget: ProfileWidgetType
@@ -103,7 +103,7 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
             aria-label="Previous Spotlight post"
             className="rounded px-3 py-1 hover:bg-current/10"
           >
-            ←
+            â†
           </button>
 
           <div className="flex items-center gap-2">
@@ -127,7 +127,7 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
             aria-label="Next Spotlight post"
             className="rounded px-3 py-1 hover:bg-current/10"
           >
-            →
+            â†’
           </button>
         </div>
       )}

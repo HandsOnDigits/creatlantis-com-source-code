@@ -1,4 +1,4 @@
-import type { PublicProfile } from '../../api'
+﻿import type { PublicProfile } from '../../api/index'
 
 import CommentsSection from '../../components/CommentsSection'
 

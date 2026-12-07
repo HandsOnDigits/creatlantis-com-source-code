@@ -1,4 +1,4 @@
-import {
+﻿import {
   DndContext,
   KeyboardSensor,
   PointerSensor,
@@ -20,7 +20,7 @@ import { CSS } from '@dnd-kit/utilities'
 
 import PostSelectorOverlay from '../../components/PostSelectorOverlay'
 
-import { postsApi, type Post } from '../../api'
+import { postsApi, type Post } from '../../api/index'
 
 import type { Dispatch, SetStateAction } from 'react'
 
@@ -76,7 +76,7 @@ function SortablePost({ post, index, disabled }: SortablePostProps) {
         className="cursor-grab touch-none px-2 text-xl opacity-50 select-none hover:opacity-100 active:cursor-grabbing disabled:cursor-not-allowed"
         aria-label={`Drag to reorder ${post.title || 'post'}`}
       >
-        ⠿
+        â ¿
       </button>
 
       <div className="flex-1">

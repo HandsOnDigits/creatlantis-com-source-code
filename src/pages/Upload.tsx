@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   categoriesApi,
@@ -6,7 +6,7 @@ import {
   postsApi,
   type Category,
   type PostType as ApiPostType,
-} from '../api'
+} from '../api/index'
 
 import { VerticalHR } from '../components/HRLines'
 

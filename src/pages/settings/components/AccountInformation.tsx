@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { usersApi } from '../../../api'
+import { usersApi } from '../../../api/index'
 import { useAuth } from '../../../components/AuthContext'
 
 import { HorizontalHR } from '../../../components/HRLines'

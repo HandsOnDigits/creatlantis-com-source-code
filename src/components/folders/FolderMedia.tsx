@@ -1,7 +1,7 @@
-import type {
+﻿import type {
   FolderMedia as FolderMediaItem,
   FolderContentsPagination,
-} from '../../api'
+} '../../api/index'
 import { HorizontalHR } from '../HRLines'
 
 interface FolderMediaProps {
@@ -61,7 +61,7 @@ function FolderMedia({
 
                   {item.width && item.height && (
                     <p className="text-xs opacity-50">
-                      {item.width} × {item.height}
+                      {item.width} Ã— {item.height}
                     </p>
                   )}
                 </article>
@@ -101,3 +101,4 @@ function FolderMedia({
 }
 
 export default FolderMedia
+

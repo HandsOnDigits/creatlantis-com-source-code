@@ -1,4 +1,4 @@
-import {
+﻿import {
   createContext,
   useCallback,
   useContext,
@@ -8,8 +8,10 @@ import {
 } from 'react'
 
 import { AuthStatus, useAuth } from './AuthContext'
-import { notificationsApi } from '../api'
-import type { Notification as NotificationItem } from '../api'
+import {
+  notificationsApi,
+  type Notification as NotificationItem,
+} from '../api/index'
 import { useLive } from './LiveContext'
 
 interface NotificationContextValue {

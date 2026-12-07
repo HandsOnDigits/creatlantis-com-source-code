@@ -1,7 +1,7 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 
-import { authApi } from '../../../api'
+import { authApi } from '../../../api/index'
 
 function ChangePassword() {
   const navigate = useNavigate()

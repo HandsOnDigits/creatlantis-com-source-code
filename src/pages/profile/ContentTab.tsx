@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
@@ -14,7 +14,7 @@ import {
 } from '@dnd-kit/core'
 
 import { Image, Journal } from '../../components/PostElements'
-import { foldersApi, postsApi, type Folder, type Post } from '../../api'
+import { foldersApi, postsApi, type Folder, type Post } from '../../api/index'
 
 import { HorizontalHR } from '../../components/HRLines'
 import ProfileFolders from '../../components/folders/ProfileFolders'

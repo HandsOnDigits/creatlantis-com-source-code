@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import type { Folder } from '../../api'
+﻿import { useMemo } from 'react'
+import type { Folder } from '../../api/index'
 
 interface FolderTreeProps {
   folders: Folder[]
@@ -54,7 +54,7 @@ function FolderTree({
             style={{ paddingLeft: `${12 + depth * 18}px` }}
           >
             <span className="shrink-0 opacity-60" aria-hidden="true">
-              {hasChildren ? '▾' : '›'}
+              {hasChildren ? 'â–¾' : 'â€º'}
             </span>
 
             <span className="min-w-0 flex-1 truncate text-sm">

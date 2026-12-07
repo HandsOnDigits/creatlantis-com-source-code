@@ -3,7 +3,7 @@
   FolderPost,
   FolderMedia as FolderMediaItem,
   FolderContentsPagination,
-} from '../../api'
+} from '../../api/index'
 import { HorizontalHR } from '../HRLines'
 
 import { Image, Journal } from '../PostElements'

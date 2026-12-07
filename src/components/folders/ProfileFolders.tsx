@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 
 import {
   foldersApi,
@@ -6,7 +6,7 @@ import {
   type Folder,
   type FolderContents,
   type FolderContentsPagination,
-} from '../../api'
+} from '../../api/index'
 
 import { HorizontalHR } from '../HRLines'
 

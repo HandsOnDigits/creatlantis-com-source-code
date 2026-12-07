@@ -1,6 +1,6 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 
-import { reportsApi } from '../../api'
+import { reportsApi } from '../../api/index'
 
 import { reportReasons } from './reportReasons'
 import type { ReportDialogProps } from './report.types'

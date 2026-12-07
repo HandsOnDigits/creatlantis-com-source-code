@@ -1,4 +1,4 @@
-import type { Folder, FolderPost, FolderContentsPagination } from '../../api'
+﻿import type { Folder, FolderPost, FolderContentsPagination } '../../api/index'
 import { HorizontalHR } from '../HRLines'
 
 interface FolderPostsProps {
@@ -51,7 +51,7 @@ function FolderPosts({
               </div>
 
               <p className="text-xs opacity-50">
-                {post.type} · {new Date(post.createdAt).toLocaleDateString()}
+                {post.type} Â· {new Date(post.createdAt).toLocaleDateString()}
               </p>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -123,3 +123,4 @@ function FolderPosts({
 }
 
 export default FolderPosts
+

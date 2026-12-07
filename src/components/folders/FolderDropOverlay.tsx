@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+﻿import type { ReactNode } from 'react'
 import { useDroppable } from '@dnd-kit/core'
-import type { Folder } from '../../api'
+import type { Folder } from '../../api/index'
 
 interface FolderDropOverlayProps {
   folders: Folder[]
@@ -32,7 +32,7 @@ function FolderDropTarget({ folder, depth, children }: FolderDropTargetProps) {
         }`}
         style={{ marginLeft: `${depth * 20}px` }}
       >
-        <span aria-hidden="true">📁</span>
+        <span aria-hidden="true">ðŸ“</span>
         <span className="min-w-0 flex-1 truncate text-sm font-medium">
           {folder.name}
         </span>
@@ -63,7 +63,7 @@ function CreateFolderDropTarget() {
           : 'bg-background border-current/30 hover:bg-current/5'
       }`}
     >
-      <span aria-hidden="true">＋</span>
+      <span aria-hidden="true">ï¼‹</span>
       <span className="flex-1 text-sm font-medium">Create a new folder</span>
       <span className="text-xs opacity-60">
         {isOver ? 'Drop here' : 'Drop to create'}

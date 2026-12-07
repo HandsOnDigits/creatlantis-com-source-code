@@ -1,9 +1,9 @@
-import type {
+﻿import type {
   Post,
   PublicProfile,
   PublicProfileCustomization,
   ProfileLayout,
-} from '../../api'
+} from '../../api/index'
 
 import ProfileWidget from './ProfileWidget'
 

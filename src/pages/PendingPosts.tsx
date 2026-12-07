@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { postsApi, type Post } from '../api'
+import { postsApi, type Post } from '../api/index'
 
 import { HorizontalHR } from '../components/HRLines'
 
@@ -73,7 +73,7 @@ function PendingPosts() {
               <h2 className="big-text font-semibold">{post.title}</h2>
 
               <p className="text-sm opacity-70">
-                {post.type} · {new Date(post.createdAt).toLocaleDateString()}
+                {post.type} Â· {new Date(post.createdAt).toLocaleDateString()}
               </p>
             </div>
 

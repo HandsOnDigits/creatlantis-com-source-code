@@ -1,4 +1,4 @@
-import {
+﻿import {
   createContext,
   useCallback,
   useContext,
@@ -9,7 +9,7 @@ import {
 } from 'react'
 
 import { AuthStatus, useAuth } from './AuthContext'
-import { authApi, getAccessToken, getApiUrl } from '../api'
+import { authApi, getAccessToken, getApiUrl } from '../api/index'
 
 export type LiveEventType =
   | 'post.created'

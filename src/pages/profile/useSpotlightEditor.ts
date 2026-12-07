@@ -1,6 +1,11 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+﻿import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 
-import { postsApi, profilesApi, type Post, type ProfileLayout } from '../../api'
+import {
+  postsApi,
+  profilesApi,
+  type Post,
+  type ProfileLayout,
+} from '../../api/index'
 
 interface UseSpotlightEditorParams {
   username: string | undefined

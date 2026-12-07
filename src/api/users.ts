@@ -1,0 +1,87 @@
+﻿import { api } from './client'
+import type { ApiResponse } from './shared'
+
+export interface User {
+  id: number
+  email: string
+  username: string
+  name: string | null
+  nameIsPublic: boolean
+  birthDate: string | null
+  birthDateIsPublic: boolean
+  avatarUrl: string | null
+  gender: string | null
+  genderIsPublic: boolean
+  createdAt: string
+}
+
+export interface UserDirectoryEntry {
+  id: number
+  username: string
+  name?: string
+  tagline: string | null
+  createdAt: string
+  avatarUrl: string | null
+}
+
+export interface UpdateUserInput {
+  email?: string
+  username?: string
+  name?: string
+  nameIsPublic?: boolean
+  birthDate?: string | null
+  gender?: string | null
+  genderIsPublic?: boolean
+  birthDateIsPublic?: boolean
+}
+
+export const usersApi = {
+  // GET /api/users
+  list() {
+    return api.get<ApiResponse<User[]>>('/api/users')
+  },
+
+  // GET /api/users/:id
+  get(id: number) {
+    return api.get<ApiResponse<User>>(`/api/users/${id}`)
+  },
+
+  // PATCH /api/users/:id
+  update(id: number, data: UpdateUserInput) {
+    return api.patch<ApiResponse<User>>(`/api/users/${id}`, data)
+  },
+
+  // DELETE /api/users/:id
+  delete(id: number) {
+    return api.delete<void>(`/api/users/${id}`)
+  },
+
+  directory(
+    page = 1,
+    limit = 24,
+    sort: 'newest' | 'oldest' | 'alphabetical' = 'newest',
+    search?: string,
+  ) {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(limit),
+      sort,
+    })
+
+    if (search) {
+      params.set('search', search)
+    }
+
+    return api.get<
+      ApiResponse<UserDirectoryEntry[]> & {
+        pagination: {
+          page: number
+          limit: number
+          hasMore: boolean
+        }
+      }
+    >(`/api/users/directory?${params}`, {
+      authenticated: false,
+    })
+  },
+}

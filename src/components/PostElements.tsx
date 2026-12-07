@@ -1,4 +1,4 @@
-import type { PostImageVariant } from '../api'
+﻿import type { PostImageVariant } from '../api/index'
 
 import RichContent from './RichContent'
 

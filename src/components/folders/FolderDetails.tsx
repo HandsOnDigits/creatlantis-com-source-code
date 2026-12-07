@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import type { Folder } from '../../api'
+﻿import { useMemo } from 'react'
+import type { Folder } from '../../api/index'
 
 import { Image } from '../PostElements'
 import FolderThumbnailPicker from './FolderThumbnailPicker'

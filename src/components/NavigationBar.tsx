@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth, AuthStatus } from './AuthContext'
 
-import { profilesApi, type PublicProfile } from '../api'
+import { profilesApi, type PublicProfile } from '../api/index'
 
 import { VerticalHR, HorizontalHR } from './HRLines'
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
@@ -25,7 +25,11 @@ import {
 
 import { CSS } from '@dnd-kit/utilities'
 
-import { profilesApi, type ProfileLayout, type ProfileWidget } from '../api'
+import {
+  profilesApi,
+  type ProfileLayout,
+  type ProfileWidget,
+} from '../api/index'
 
 import { HorizontalHR } from '../components/HRLines'
 
@@ -92,7 +96,7 @@ function SortableWidget({
           aria-label={`Drag to reorder ${label}`}
           title="Drag to reorder or move"
         >
-          ⠿
+          â ¿
         </button>
 
         <div className="min-w-0 flex-1">

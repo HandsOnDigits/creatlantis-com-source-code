@@ -1,4 +1,4 @@
-import {
+﻿import {
   createContext,
   useContext,
   useEffect,
@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import { api, ApiError, clearAccessToken, setAccessToken } from '../api'
+import { api, ApiError, clearAccessToken, setAccessToken } from '../api/index'
 
 interface ApiResponse<T> {
   data: T

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import type { CollectionType, CollectionSort } from './SearchAndFilter'
@@ -12,7 +12,7 @@ import {
   type Category,
   type Post,
   type UserDirectoryEntry,
-} from '../api'
+} from '../api/index'
 
 interface CollectionProps {
   collectionType: CollectionType

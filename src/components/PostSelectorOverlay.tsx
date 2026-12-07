@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 
-import { postsApi, type Post } from '../api'
+import { postsApi, type Post } from '../api/index'
 
 import { Image, Journal } from './PostElements'
 

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from './AuthContext'
-import { commentsApi, type Comment } from '../api'
+import { commentsApi, type Comment } from '../api/index'
 
 import ReportButton from './ReportButton'
 import Favorite from './Favorite'

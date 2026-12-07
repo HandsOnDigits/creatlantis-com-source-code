@@ -1,0 +1,184 @@
+﻿import type { ProfileWidgetType } from '../types/profile'
+import { api } from './client'
+import type { ApiResponse } from './shared'
+import type {
+  Folder,
+  FolderContents,
+  FolderContentsPagination,
+} from './folders'
+import type { Post } from './posts'
+
+export interface ProfileWidget {
+  id: string
+  type: ProfileWidgetType
+  config?: {
+    title?: string
+    content?: string
+    postIds?: number[]
+  }
+}
+
+export interface ProfileColumn {
+  id: 'main' | 'sidebar'
+  widgets: ProfileWidget[]
+}
+
+export interface ProfileLayout {
+  columns: ProfileColumn[]
+}
+
+export interface ProfileLayoutResponse {
+  version: number
+  layout: ProfileLayout
+}
+
+export interface ProfileCustomization {
+  id?: string
+  userId?: number
+  description: string
+  customCss: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface PublicProfileCustomization {
+  descriptionHtml: string
+}
+
+export interface UpdateProfileCustomizationInput {
+  description?: string
+  customCss?: string
+}
+
+export interface PublicProfile {
+  id: number
+  identityId: string
+  username: string
+  favoritesArePublic: boolean
+  name?: string
+  birthDate?: string
+  gender?: string
+  tagline: string | null
+  createdAt: string
+  avatarUrl: string | null
+  customization: PublicProfileCustomization
+  layout: ProfileLayoutResponse
+}
+
+export const profilesApi = {
+  // GET /api/profiles/:id
+  get(id: number) {
+    return api.get<ApiResponse<PublicProfile>>(`/api/profiles/${id}`, {
+      authenticated: false,
+    })
+  },
+
+  getMyCustomization() {
+    return api.get<ApiResponse<ProfileCustomization>>(
+      '/api/profiles/me/customization',
+    )
+  },
+
+  updateMyCustomization(data: UpdateProfileCustomizationInput) {
+    return api.put<ApiResponse<ProfileCustomization>>(
+      '/api/profiles/me/customization',
+      data,
+    )
+  },
+
+  getCustomization(id: number) {
+    return api.get<ApiResponse<PublicProfileCustomization>>(
+      `/api/profiles/${id}/customization`,
+      { authenticated: false },
+    )
+  },
+
+  // GET /api/profiles/username/:username
+  getByUsername(username: string) {
+    return api.get<ApiResponse<PublicProfile>>(
+      `/api/profiles/username/${encodeURIComponent(username)}`,
+      { authenticated: false },
+    )
+  },
+
+  getPublicFolders(username: string) {
+    return api.get<ApiResponse<Folder[]>>(
+      `/api/profiles/username/${encodeURIComponent(username)}/folders`,
+      { authenticated: false },
+    )
+  },
+
+  getPublicFolderContents(
+    username: string,
+    folderId: string,
+    params?: {
+      postsPage?: number
+      mediaPage?: number
+      limit?: number
+    },
+  ) {
+    const query = new URLSearchParams()
+
+    if (params?.postsPage !== undefined) {
+      query.set('postsPage', String(params.postsPage))
+    }
+
+    if (params?.mediaPage !== undefined) {
+      query.set('mediaPage', String(params.mediaPage))
+    }
+
+    if (params?.limit !== undefined) {
+      query.set('limit', String(params.limit))
+    }
+
+    const search = query.toString()
+
+    return api.get<{
+      data: FolderContents
+      pagination: FolderContentsPagination
+    }>(
+      `/api/profiles/username/${encodeURIComponent(username)}/folders/${encodeURIComponent(folderId)}/contents${search ? `?${search}` : ''}`,
+      { authenticated: false },
+    )
+  },
+
+  getFavoritesByUsername(username: string) {
+    return api.get<ApiResponse<Post[]>>(
+      `/api/profiles/username/${encodeURIComponent(username)}/favorites`,
+    )
+  },
+
+  // GET /api/profiles/username/:username/customization
+  getCustomizationByUsername(username: string) {
+    return api.get<ApiResponse<PublicProfileCustomization>>(
+      `/api/profiles/username/${encodeURIComponent(username)}/customization`,
+      { authenticated: false },
+    )
+  },
+
+  getMyLayout() {
+    return api.get<ApiResponse<ProfileLayoutResponse>>(
+      '/api/profiles/me/layout',
+    )
+  },
+
+  updateMyLayout(layout: ProfileLayout) {
+    return api.put<ApiResponse<ProfileLayoutResponse>>(
+      '/api/profiles/me/layout',
+      { layout },
+    )
+  },
+
+  getLayoutByUsername(username: string) {
+    return api.get<ApiResponse<ProfileLayoutResponse>>(
+      `/api/profiles/username/${encodeURIComponent(username)}/layout`,
+      { authenticated: false },
+    )
+  },
+
+  updateMyTagline: (tagline: string | null) =>
+    api.put<ApiResponse<{ tagline: string | null }>>(
+      '/api/profiles/me/tagline',
+      { tagline },
+    ),
+}

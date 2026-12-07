@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../components/AuthContext'
@@ -6,7 +6,7 @@ import {
   notesApi,
   type NotesConversationMembership,
   type NotesMessage,
-} from '../api'
+} from '../api/index'
 
 import { useLive } from '../components/LiveContext'
 

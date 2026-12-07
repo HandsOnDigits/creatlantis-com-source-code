@@ -1,7 +1,7 @@
-import NavTabs, { type NavTab } from '../../components/NavTabs'
+﻿import NavTabs, { type NavTab } from '../../components/NavTabs'
 import { ProfileIcon } from '../../components/ProfileIcon'
 
-import { type PublicProfile } from '../../api'
+import { type PublicProfile } from '../../api/index'
 
 type ProfileTabType = 'profile' | 'content' | 'faves'
 

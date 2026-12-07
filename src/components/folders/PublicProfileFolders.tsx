@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
@@ -6,7 +6,7 @@ import {
   type Folder,
   type FolderContents,
   type FolderContentsPagination,
-} from '../../api'
+} from '../../api/index'
 import { Image, Journal } from '../PostElements'
 import { HorizontalHR } from '../HRLines'
 
@@ -258,7 +258,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
                       </Link>
 
                       <p className="mt-1 text-xs opacity-50">
-                        {post.type} ·{' '}
+                        {post.type} Â·{' '}
                         {new Date(post.createdAt).toLocaleDateString()}
                       </p>
                     </div>
@@ -321,7 +321,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
 
                   {media.width && media.height && (
                     <p className="text-xs opacity-50">
-                      {media.width} × {media.height}
+                      {media.width} Ã— {media.height}
                     </p>
                   )}
                 </article>
@@ -385,7 +385,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
             onClick={() => setSelectedFolderId(parentFolder?.id ?? null)}
             className="cancel"
           >
-            ← Back
+            â† Back
           </button>
 
           <span className="text-sm opacity-60">{selectedFolder.name}</span>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../components/AuthContext'
@@ -23,7 +23,7 @@ import {
   type PublicProfile,
   type PublicProfileCustomization,
   type ProfileLayout,
-} from '../api'
+} from '../api/index'
 
 function Profile() {
   const { username } = useParams<{ username: string }>()

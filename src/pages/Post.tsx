@@ -1,4 +1,4 @@
-import {
+﻿import {
   useEffect,
   useRef,
   useState,
@@ -19,7 +19,7 @@ import {
   type Post as PostData,
   type PostImageVariant,
   type PostFeedback,
-} from '../api'
+} from '../api/index'
 
 import { Image, Journal } from '../components/PostElements'
 import PostComments from './PostComments'
@@ -435,7 +435,7 @@ function Post() {
           to="/"
           className="mb-6 inline-block transition-opacity hover:opacity-60"
         >
-          ← Back to collection
+          â† Back to collection
         </Link>
 
         {/* Post Header */}
@@ -639,7 +639,7 @@ function Post() {
                 aria-label="Zoom out"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl transition-colors hover:bg-white/20 disabled:opacity-30"
               >
-                −
+                âˆ’
               </button>
 
               <button
@@ -667,7 +667,7 @@ function Post() {
                 aria-label="Close image viewer"
                 className="ml-2 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-2xl transition-colors hover:bg-white/20"
               >
-                ×
+                Ã—
               </button>
             </div>
           </div>
@@ -707,8 +707,8 @@ function Post() {
 
           {/* Instructions */}
           <div className="pointer-events-none absolute right-0 bottom-5 left-0 text-center text-xs text-white/50">
-            Scroll or pinch to zoom · Drag to move · Double-click to toggle zoom
-            · ESC to close
+            Scroll or pinch to zoom Â· Drag to move Â· Double-click to toggle
+            zoom Â· ESC to close
           </div>
         </div>
       )}

@@ -1,9 +1,9 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+﻿import { useEffect, useState, type ChangeEvent } from 'react'
 
 // images
 import default_pp from '../../../assets/images/default_pp.webp'
 
-import { profilesApi, avatarsApi } from '../../../api'
+import { profilesApi, avatarsApi } from '../../../api/index'
 
 interface ProfilePictureProps {
   username: string
