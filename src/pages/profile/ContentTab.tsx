@@ -17,6 +17,7 @@ import { Image, Journal } from '../../components/PostElements'
 import { foldersApi, postsApi, type Folder, type Post } from '../../api/index'
 
 import { HorizontalHR } from '../../components/HRLines'
+import NavTabs from '../../components/NavTabs'
 import ProfileFolders from '../../components/folders/ProfileFolders'
 import FolderDropOverlay from '../../components/folders/FolderDropOverlay'
 import PublicProfileFolders from '../../components/folders/PublicProfileFolders'
@@ -101,12 +102,14 @@ function ContentTab({
   const [movingPost, setMovingPost] = useState(false)
   const [moveError, setMoveError] = useState<string | null>(null)
 
+  const [showAddToFolderDialog, setShowAddToFolderDialog] = useState(false)
+  const [postToAddToFolderId, setPostToAddToFolderId] = useState<number | null>(
+    null,
+  )
   const [showCreateFolderForm, setShowCreateFolderForm] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
+  const [newFolderParentId, setNewFolderParentId] = useState('')
   const [creatingFolder, setCreatingFolder] = useState(false)
-  const [postToMoveIntoNewFolder, setPostToMoveIntoNewFolder] = useState<
-    number | null
-  >(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -115,13 +118,13 @@ function ContentTab({
   )
 
   useEffect(() => {
-    if (!showFolders || activeSubtab !== 'organize') return
+    if (!showFolders) return
 
     foldersApi
       .list()
       .then((response) => setFolders(response.data))
       .catch((error) => console.error('Failed to load folders:', error))
-  }, [showFolders, activeSubtab, folderRefreshKey])
+  }, [showFolders, folderRefreshKey])
 
   function handleDragStart(event: DragStartEvent) {
     const postId = event.active.data.current?.postId
@@ -150,9 +153,8 @@ function ContentTab({
     if (typeof postId !== 'number') return
 
     if (dropData?.createFolder === true) {
-      setPostToMoveIntoNewFolder(postId)
-      setNewFolderName('')
-      setShowCreateFolderForm(true)
+      setPostToAddToFolderId(postId)
+      setShowAddToFolderDialog(true)
       return
     }
 
@@ -174,11 +176,32 @@ function ContentTab({
     }
   }
 
-  async function handleCreateFolderFromDrop() {
-    const name = newFolderName.trim()
-    const postId = postToMoveIntoNewFolder
+  async function handleAddPostToFolder(folderId: string) {
+    const postId = postToAddToFolderId
 
-    if (!name || postId === null || creatingFolder) return
+    if (postId === null || movingPost) return
+
+    setMovingPost(true)
+    setMoveError(null)
+
+    try {
+      await postsApi.update(postId, { folderId })
+      onPostMoved(postId)
+      setShowAddToFolderDialog(false)
+      setPostToAddToFolderId(null)
+    } catch (error) {
+      console.error('Failed to move post into folder:', error)
+      setMoveError('Could not move the post. Please try again.')
+    } finally {
+      setMovingPost(false)
+    }
+  }
+
+  async function handleCreateFolderInDialog() {
+    const name = newFolderName.trim()
+    const postId = postToAddToFolderId
+
+    if (!name || postId === null || creatingFolder || movingPost) return
 
     setCreatingFolder(true)
     setMoveError(null)
@@ -188,19 +211,21 @@ function ContentTab({
         name,
         description: null,
         visibility: 'PRIVATE',
-        parentId: null,
+        parentId: newFolderParentId || null,
       })
 
       setFolders((current) => [...current, response.data])
-      setShowCreateFolderForm(false)
-      setNewFolderName('')
-      setPostToMoveIntoNewFolder(null)
 
       setMovingPost(true)
 
       try {
         await postsApi.update(postId, { folderId: response.data.id })
         onPostMoved(postId)
+        setShowAddToFolderDialog(false)
+        setPostToAddToFolderId(null)
+        setShowCreateFolderForm(false)
+        setNewFolderName('')
+        setNewFolderParentId('')
       } catch (error) {
         console.error('Failed to move post into new folder:', error)
         setMoveError('Folder created, but the post could not be moved.')
@@ -225,33 +250,19 @@ function ContentTab({
     >
       <div className="flex flex-col gap-12 p-6">
         {showFolders && (
-          <nav className="flex gap-6 border-b border-current/20">
-            <button
-              type="button"
-              onClick={() => setActiveSubtab('content')}
-              className={`pb-3 text-sm transition-opacity ${
-                activeSubtab === 'content'
-                  ? 'border-b-2 border-current font-bold'
-                  : 'opacity-60 hover:opacity-100'
-              }`}
-              aria-current={activeSubtab === 'content' ? 'page' : undefined}
-            >
-              Content
-            </button>
+          <div>
+            <NavTabs<'content' | 'organize'>
+              tabs={[
+                { id: 'content', label: 'Content' },
+                { id: 'organize', label: 'Organize' },
+              ]}
+              activeTab={activeSubtab}
+              onChange={setActiveSubtab}
+              ariaLabel="Profile content tabs"
+            />
 
-            <button
-              type="button"
-              onClick={() => setActiveSubtab('organize')}
-              className={`pb-3 text-sm transition-opacity ${
-                activeSubtab === 'organize'
-                  ? 'border-b-2 border-current font-bold'
-                  : 'opacity-60 hover:opacity-100'
-              }`}
-              aria-current={activeSubtab === 'organize' ? 'page' : undefined}
-            >
-              Organize
-            </button>
-          </nav>
+            <div className="light-to-dark-gradient text-sm"></div>
+          </div>
         )}
 
         {username && activeSubtab === 'content' && (
@@ -289,12 +300,12 @@ function ContentTab({
                       <DraggablePost
                         key={post.id}
                         postId={post.id}
-                        disabled={!isOrganizing}
+                        disabled={!showFolders}
                       >
                         <Link
                           to={`/posts/${post.id}`}
                           className={`group flex flex-col justify-center overflow-hidden rounded border border-current/10 ${
-                            isOrganizing
+                            showFolders
                               ? 'cursor-grab active:cursor-grabbing'
                               : ''
                           }`}
@@ -337,11 +348,11 @@ function ContentTab({
                     <DraggablePost
                       key={post.id}
                       postId={post.id}
-                      disabled={!isOrganizing}
+                      disabled={!showFolders}
                     >
                       <article
                         className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${
-                          isOrganizing
+                          showFolders
                             ? 'cursor-grab active:cursor-grabbing'
                             : ''
                         }`}
@@ -391,70 +402,159 @@ function ContentTab({
           </button>
         )}
 
-        {isOrganizing && showCreateFolderForm && (
+        {showFolders && showAddToFolderDialog && (
           <div
             className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
             onClick={() => {
-              if (creatingFolder) return
+              if (movingPost || creatingFolder) return
+              setShowAddToFolderDialog(false)
               setShowCreateFolderForm(false)
+              setPostToAddToFolderId(null)
               setNewFolderName('')
-              setPostToMoveIntoNewFolder(null)
+              setNewFolderParentId('')
             }}
           >
             <div
               role="dialog"
               aria-modal="true"
-              aria-labelledby="create-folder-title"
+              aria-labelledby="add-to-folder-title"
               onClick={(event) => event.stopPropagation()}
               className="bg-drop-down border-style w-full max-w-lg p-5 shadow-2xl"
             >
-              <h3 id="create-folder-title" className="extra-big-text">
-                Create a folder
+              <h3 id="add-to-folder-title" className="extra-big-text">
+                {showCreateFolderForm ? 'Create a folder' : 'Add to folder'}
               </h3>
 
               <HorizontalHR />
 
-              <p className="mt-2">
-                Enter a name for the folder to move this post into.
-              </p>
-              <input
-                type="text"
-                value={newFolderName}
-                onChange={(event) => setNewFolderName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    void handleCreateFolderFromDrop()
-                  }
-                }}
-                placeholder="Folder name"
-                disabled={creatingFolder}
-                autoFocus
-                className="border-style bg-background-blend mt-4 w-full rounded-lg p-2 text-sm"
-              />
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleCreateFolderFromDrop()}
-                  disabled={!newFolderName.trim() || creatingFolder}
-                  className="submit"
-                >
-                  {creatingFolder ? 'Creating...' : 'Create'}
-                </button>
+              {showCreateFolderForm ? (
+                <>
+                  <p className="mt-2">
+                    Create a folder and move this post into it.
+                  </p>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCreateFolderForm(false)
-                    setNewFolderName('')
-                    setPostToMoveIntoNewFolder(null)
-                  }}
-                  disabled={creatingFolder}
-                  className="cancel"
-                >
-                  Cancel
-                </button>
-              </div>
+                  <label className="mt-4 block text-sm">
+                    Folder name
+                    <input
+                      type="text"
+                      value={newFolderName}
+                      onChange={(event) => setNewFolderName(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          void handleCreateFolderInDialog()
+                        }
+                      }}
+                      placeholder="Folder name"
+                      disabled={creatingFolder || movingPost}
+                      autoFocus
+                      className="border-style bg-background-blend mt-2 w-full rounded-lg p-2 text-sm"
+                    />
+                  </label>
+
+                  <label className="mt-4 block text-sm">
+                    Parent folder
+                    <select
+                      value={newFolderParentId}
+                      onChange={(event) =>
+                        setNewFolderParentId(event.target.value)
+                      }
+                      disabled={creatingFolder || movingPost}
+                      className="border-style bg-background-blend mt-2 w-full rounded-lg p-2 text-sm"
+                    >
+                      <option value="">Root folder</option>
+                      {folders.map((folder) => (
+                        <option key={folder.id} value={folder.id}>
+                          {folder.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleCreateFolderInDialog()}
+                      disabled={
+                        !newFolderName.trim() || creatingFolder || movingPost
+                      }
+                      className="submit"
+                    >
+                      {creatingFolder || movingPost
+                        ? 'Creating...'
+                        : 'Create folder'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCreateFolderForm(false)
+                        setNewFolderName('')
+                        setNewFolderParentId('')
+                      }}
+                      disabled={creatingFolder || movingPost}
+                      className="cancel"
+                    >
+                      Back
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="mt-2">
+                    Choose a folder to move this post into.
+                  </p>
+
+                  <div className="mt-4 max-h-80 space-y-2 overflow-y-auto">
+                    {folders.length === 0 ? (
+                      <p className="text-sm opacity-70">
+                        You haven't created any folders yet.
+                      </p>
+                    ) : (
+                      folders.map((folder) => (
+                        <button
+                          key={folder.id}
+                          type="button"
+                          onClick={() => void handleAddPostToFolder(folder.id)}
+                          disabled={movingPost}
+                          className="border-style bg-background-blend hover:bg-background-blend/70 w-full rounded-lg p-3 text-left transition disabled:opacity-50"
+                        >
+                          {folder.name}
+                        </button>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateFolderForm(true)}
+                      disabled={movingPost}
+                      className="submit"
+                    >
+                      Create new folder
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAddToFolderDialog(false)
+                        setPostToAddToFolderId(null)
+                      }}
+                      disabled={movingPost}
+                      className="cancel"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {moveError && (
+                <p role="alert" className="error-feedback">
+                  {moveError}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -462,20 +562,17 @@ function ContentTab({
         {movingPost && <p className="text-sm opacity-60">Moving post...</p>}
 
         {moveError && (
-          <p role="alert" className="text-sm text-red-500">
+          <p role="alert" className="error-feedback">
             {moveError}
           </p>
         )}
       </div>
 
-      {isOrganizing && (
-        <FolderDropOverlay
-          folders={folders}
-          isDragging={activePostId !== null}
-        />
+      {showFolders && activePostId !== null && (
+        <FolderDropOverlay folders={folders} isDragging />
       )}
 
-      {isOrganizing && (
+      {showFolders && (
         <DragOverlay dropAnimation={null} adjustScale={false}>
           {activePost ? (
             <div

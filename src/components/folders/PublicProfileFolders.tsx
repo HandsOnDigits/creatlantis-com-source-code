@@ -393,7 +393,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="error-feedback text-sm">
           {error}
         </p>
       )}

@@ -380,7 +380,7 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
                     type="button"
                     disabled={isBusy}
                     onClick={() => void deleteComment(comment.id)}
-                    className="text-red-500 hover:underline"
+                    className="delete"
                   >
                     Delete
                   </button>
