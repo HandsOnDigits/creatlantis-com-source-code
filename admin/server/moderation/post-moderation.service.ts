@@ -5,11 +5,16 @@ import { reconcileMediaPublication } from '../../../server/storage/media-publica
 
 const PUBLICATION_RETRY_MS = 60 * 1000
 
+const mediaPublicationLock = async <T>(
+  _userId: number,
+  operation: () => Promise<T>,
+): Promise<T> => operation()
+
 async function reconcileMediaPublicationWithRetry(
   mediaId: string,
 ): Promise<void> {
   try {
-    await reconcileMediaPublication(mainDb, mediaId)
+    await reconcileMediaPublication(mainDb, mediaId, mediaPublicationLock)
 
     await mainDb.orm.public.Media.where({
       id: mediaId,

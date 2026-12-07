@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import type { db } from '../../src/prisma/db'
-import { withMediaPublicationLock } from './media-publication-lock'
 
 import {
   getFolderAffectedMediaIds,
@@ -19,7 +18,23 @@ import {
 
 type Database = typeof db
 
+export type MediaPublicationLock = <T>(
+  userId: number,
+  operation: () => Promise<T>,
+) => Promise<T>
+
 const MAX_ORIGINAL_SIZE = 10 * 1024 * 1024
+
+async function resolveMediaPublicationLock(
+  lock?: MediaPublicationLock,
+): Promise<MediaPublicationLock> {
+  if (lock) {
+    return lock
+  }
+
+  const module = await import('./media-publication-lock')
+  return module.withMediaPublicationLock
+}
 
 function createPublicObjectKey(
   mediaId: string,
@@ -333,6 +348,7 @@ export async function revokeMediaFromPublic(
 export async function reconcileMediaPublication(
   database: Database,
   mediaId: string,
+  lock?: MediaPublicationLock,
 ): Promise<void> {
   const media = await database.orm.public.Media.where({ id: mediaId })
     .select('id', 'userId')
@@ -342,7 +358,9 @@ export async function reconcileMediaPublication(
     throw new Error('Media record not found.')
   }
 
-  await withMediaPublicationLock(media.userId, async () => {
+  const withLock = await resolveMediaPublicationLock(lock)
+
+  await withLock(media.userId, async () => {
     const eligible = await isMediaPubliclyEligible(database, mediaId)
 
     if (eligible) {
@@ -356,6 +374,7 @@ export async function reconcileMediaPublication(
 export async function recoverMissingMediaPublicObjects(
   database: Database,
   mediaId: string,
+  lock?: MediaPublicationLock,
 ): Promise<void> {
   const owner = await database.orm.public.Media.where({ id: mediaId })
     .select('id', 'userId')
@@ -365,7 +384,9 @@ export async function recoverMissingMediaPublicObjects(
     return
   }
 
-  await withMediaPublicationLock(owner.userId, async () => {
+  const withLock = await resolveMediaPublicationLock(lock)
+
+  await withLock(owner.userId, async () => {
     const eligible = await isMediaPubliclyEligible(database, mediaId)
 
     if (!eligible) {
@@ -401,10 +422,11 @@ export async function recoverMissingMediaPublicObjects(
 export async function reconcileFolderMediaPublication(
   database: Database,
   folderIds: string[],
+  lock?: MediaPublicationLock,
 ): Promise<void> {
   const mediaIds = await getFolderAffectedMediaIds(database, folderIds)
 
   for (const mediaId of mediaIds) {
-    await reconcileMediaPublication(database, mediaId)
+    await reconcileMediaPublication(database, mediaId, lock)
   }
 }
