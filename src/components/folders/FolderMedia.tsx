@@ -1,7 +1,7 @@
 ﻿import type {
   FolderMedia as FolderMediaItem,
   FolderContentsPagination,
-} '../../api/index'
+} from '../../api/index'
 import { HorizontalHR } from '../HRLines'
 
 interface FolderMediaProps {
@@ -101,4 +101,3 @@ function FolderMedia({
 }
 
 export default FolderMedia
-

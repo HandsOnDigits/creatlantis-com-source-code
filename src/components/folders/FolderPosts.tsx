@@ -1,4 +1,8 @@
-﻿import type { Folder, FolderPost, FolderContentsPagination } '../../api/index'
+﻿import type {
+  Folder,
+  FolderPost,
+  FolderContentsPagination,
+} from '../../api/index'
 import { HorizontalHR } from '../HRLines'
 
 interface FolderPostsProps {
@@ -123,4 +127,3 @@ function FolderPosts({
 }
 
 export default FolderPosts
-
