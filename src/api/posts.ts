@@ -67,6 +67,7 @@ export interface CreatePostInput {
   content?: string | null
   mediaIds?: string[]
   categoryIds?: number[]
+  folderId?: string | null
 }
 
 export interface UpdatePostInput {

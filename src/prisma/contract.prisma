@@ -340,6 +340,9 @@ model UploadReservation {
   expiresAt   TimestamptzString
   createdAt   TimestamptzString @default(now())
 
+  folder   Folder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  folderId String?
+
   @@index([userId, createdAt])
   @@index([expiresAt])
 }
@@ -578,8 +581,9 @@ model Folder {
   thumbnailReference   MediaReference?   @relation("FolderThumbnailReference", fields: [thumbnailReferenceId], references: [id], onDelete: SetNull)
   systemType           FolderSystemType?
 
-  posts Post[]
-  media Media[]
+  posts              Post[]
+  media              Media[]
+  uploadReservations UploadReservation[]
 
   createdAt TimestamptzString @default(now())
   updatedAt temporal.UpdatedAtString

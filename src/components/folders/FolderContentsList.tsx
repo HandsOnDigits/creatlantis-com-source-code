@@ -17,6 +17,9 @@ interface FolderContentsListProps {
   postsPage: number
   mediaPage: number
   contentsLoading: boolean
+  uploadingMedia: boolean
+  mediaUploadStatus: string
+  onUploadMedia: (file: File) => void
   postMoveDestinations: Record<number, string>
   movingPostId: number | null
   onDestinationChange: (postId: number, destinationId: string) => void
@@ -43,6 +46,9 @@ function FolderContentsList({
   postsPage,
   mediaPage,
   contentsLoading,
+  uploadingMedia,
+  mediaUploadStatus,
+  onUploadMedia,
   postMoveDestinations,
   movingPostId,
   onDestinationChange,
@@ -69,6 +75,27 @@ function FolderContentsList({
     <section>
       <h3 className="font-semibold">Contents</h3>
       <HorizontalHR />
+
+      <div className="flex flex-wrap items-center gap-3 py-3">
+        <label className="bg-primary text-primary-foreground cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90">
+          {uploadingMedia ? 'Uploading...' : 'Upload media'}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            disabled={uploadingMedia}
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (file) onUploadMedia(file)
+              event.target.value = ''
+            }}
+          />
+        </label>
+
+        {mediaUploadStatus && (
+          <p className="text-sm opacity-60">{mediaUploadStatus}</p>
+        )}
+      </div>
 
       {items.length === 0 ? (
         <p className="py-3 text-sm opacity-60">This folder is empty.</p>

@@ -2,6 +2,7 @@
 
 import {
   foldersApi,
+  mediaApi,
   postsApi,
   type Folder,
   type FolderContents,
@@ -29,6 +30,8 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
     null,
   )
   const [contentsLoading, setContentsLoading] = useState(false)
+  const [uploadingMedia, setUploadingMedia] = useState(false)
+  const [mediaUploadStatus, setMediaUploadStatus] = useState('')
 
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
@@ -371,6 +374,29 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
     }
   }
 
+  async function handleUploadMedia(file: File) {
+    if (!selectedFolderId) return
+
+    setUploadingMedia(true)
+    setMediaUploadStatus('Uploading media...')
+
+    try {
+      await mediaApi.upload(file, {
+        folderId: selectedFolderId,
+        waitForProcessing: true,
+      })
+
+      setMediaUploadStatus('Upload complete.')
+      await refreshContents()
+    } catch (err) {
+      console.error('Failed to upload media:', err)
+      setError(err instanceof Error ? err.message : 'Unable to upload media.')
+      setMediaUploadStatus('')
+    } finally {
+      setUploadingMedia(false)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {showCreateForm && (
@@ -520,6 +546,9 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
                   onMovePost={(postId) => void handleMovePost(postId)}
                   onPostsPageChange={setPostsPage}
                   onMediaPageChange={setMediaPage}
+                  uploadingMedia={uploadingMedia}
+                  mediaUploadStatus={mediaUploadStatus}
+                  onUploadMedia={(file) => void handleUploadMedia(file)}
                   creatingFolderForPostId={creatingFolderForPostId}
                   inlineFolderName={inlineFolderName}
                   creatingInlineFolder={creatingInlineFolder}

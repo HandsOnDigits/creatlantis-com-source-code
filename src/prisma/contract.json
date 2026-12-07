@@ -1050,6 +1050,21 @@
                   "model": "MediaReference",
                   "namespace": "public"
                 }
+              },
+              "uploadReservations": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "folderId"
+                  ]
+                },
+                "to": {
+                  "model": "UploadReservation",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -3006,6 +3021,13 @@
                   "kind": "scalar"
                 }
               },
+              "folderId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -3036,6 +3058,22 @@
               }
             },
             "relations": {
+              "folder": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "folderId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Folder",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -3066,6 +3104,9 @@
                 },
                 "filename": {
                   "column": "filename"
+                },
+                "folderId": {
+                  "column": "folderId"
                 },
                 "id": {
                   "column": "id"
@@ -6404,6 +6445,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "folderId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -6445,6 +6491,26 @@
                     "namespaceId": "public",
                     "tableName": "User"
                   }
+                },
+                {
+                  "index": {
+                    "name": "UploadReservation_folderId_idx_5985e562"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "folderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UploadReservation"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Folder"
+                  }
                 }
               ],
               "indexes": [
@@ -6454,6 +6520,14 @@
                   ],
                   "name": "UploadReservation_expiresAt_idx_6b6b8c10",
                   "prefix": "UploadReservation_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "folderId"
+                  ],
+                  "name": "UploadReservation_folderId_idx_5985e562",
+                  "prefix": "UploadReservation_folderId_idx",
                   "unique": false
                 },
                 {
@@ -6877,7 +6951,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d52e2224f3d36aeb4fe80be16feb2e0b376e2fc37cf6cbc0938a395ff92e7035"
+    "storageHash": "552e35e872d453ff2d558d3abf76907aab234cfa2c0ebca6a0324ea9a3983632"
   },
   "execution": {
     "executionHash": "9ea5f836d0be78b01b53ba533166f80baa173267049d3e09bfe0329f14c55634",

@@ -1,10 +1,13 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+
 import {
   categoriesApi,
+  foldersApi,
   mediaApi,
   postsApi,
   type Category,
+  type Folder,
   type PostType as ApiPostType,
 } from '../api/index'
 
@@ -58,6 +61,10 @@ function Upload() {
 
   const [showSuccessPopup, setShowSuccessPopup] = useState(false)
 
+  const [folders, setFolders] = useState<Folder[]>([])
+  const [foldersLoading, setFoldersLoading] = useState(true)
+  const [selectedFolderId, setSelectedFolderId] = useState('')
+
   useEffect(() => {
     if (!file) {
       setPreviewUrl(null)
@@ -101,6 +108,32 @@ function Upload() {
     }
   }, [])
 
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadFolders() {
+      try {
+        const response = await foldersApi.list()
+
+        if (!cancelled) {
+          setFolders(response.data)
+        }
+      } catch (error) {
+        console.error('Failed to load folders:', error)
+      } finally {
+        if (!cancelled) {
+          setFoldersLoading(false)
+        }
+      }
+    }
+
+    void loadFolders()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   if (!isPostType(type) || type === PostType.Model) {
     return <div>Post type is unavailable.</div>
   }
@@ -128,6 +161,7 @@ function Upload() {
         setStatus('Uploading image...')
 
         const media = await mediaApi.upload(file, {
+          folderId: selectedFolderId || null,
           waitForProcessing: true,
           signal: controller.signal,
           onStatusChange: (stage) => {
@@ -150,6 +184,7 @@ function Upload() {
         categoryIds: selectedCategoryIds,
         content: content || null,
         mediaIds,
+        folderId: selectedFolderId || null,
       })
 
       setStatus('Post created successfully.')
@@ -299,6 +334,28 @@ function Upload() {
             <p className="text-sm opacity-70">
               Separate tags with commas. Maximum 20 tags, 30 characters each.
             </p>
+          </div>
+
+          <div className="submit-input item flex-col">
+            <label htmlFor="upload-folder">Save post to folder</label>
+
+            <select
+              id="upload-folder"
+              value={selectedFolderId}
+              onChange={(event) => setSelectedFolderId(event.target.value)}
+              disabled={foldersLoading}
+              className="border-style bg-background-blend w-fit p-2"
+            >
+              <option value="">
+                {foldersLoading ? 'Loading folders...' : 'No folder (root)'}
+              </option>
+
+              {folders.map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* File inputs */}

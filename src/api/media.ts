@@ -11,12 +11,7 @@ const ALLOWED_MEDIA_TYPES: MediaContentType[] = [
 ]
 
 export type MediaStatus =
-  | 'PENDING_UPLOAD'
-  | 'UPLOADED'
-  | 'PROCESSING'
-  | 'READY'
-  | 'FAILED'
-  | 'DELETING'
+  'PENDING_UPLOAD' | 'UPLOADED' | 'PROCESSING' | 'READY' | 'FAILED' | 'DELETING'
 
 export type MediaUploadStage = 'UPLOADING' | 'COMPLETING' | MediaStatus
 
@@ -24,6 +19,7 @@ export interface CreateMediaUploadInput {
   filename: string
   contentType: MediaContentType
   size: number
+  folderId?: string | null
 }
 
 export interface CreateMediaUploadResponse {
@@ -178,6 +174,7 @@ export const mediaApi = {
   async upload(
     file: File,
     options: {
+      folderId?: string | null
       waitForProcessing?: boolean
       processingInterval?: number
       processingTimeout?: number
@@ -197,6 +194,7 @@ export const mediaApi = {
       filename: file.name,
       contentType: file.type as MediaContentType,
       size: file.size,
+      folderId: options.folderId,
     })
 
     let completed = false

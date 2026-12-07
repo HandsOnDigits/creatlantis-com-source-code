@@ -24,6 +24,7 @@ const createUploadSchema = z.object({
   filename: z.string().trim().min(1).max(255),
   contentType: z.enum(allowedContentTypes),
   size: z.number().int().positive().max(MAX_FILE_SIZE),
+  folderId: z.string().uuid().nullable().optional(),
 })
 
 // Retrieve media processing status and available variants.
@@ -227,13 +228,28 @@ router.post('/uploads', requireAuth, async (req, res) => {
     })
   }
 
-  const { filename, contentType, size } = parsed.data
+  const { filename, contentType, size, folderId } = parsed.data
   const userId = req.auth?.userId
 
   if (!userId) {
     return res.status(401).json({
       error: 'Authentication required',
     })
+  }
+
+  if (folderId) {
+    const folder = await db.orm.public.Folder.where({
+      id: folderId,
+      ownerId: userId,
+    })
+      .select('id')
+      .first()
+
+    if (!folder) {
+      return res.status(404).json({
+        error: 'Folder not found.',
+      })
+    }
   }
 
   const reservationId = randomUUID()
@@ -248,6 +264,7 @@ router.post('/uploads', requireAuth, async (req, res) => {
     contentType,
     size: BigInt(size),
     expiresAt,
+    folderId: folderId ?? null,
   })
 
   try {
@@ -450,6 +467,7 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
     await tx.orm.public.Media.create({
       id: reservation.id,
       userId: reservation.userId,
+      folderId: reservation.folderId,
       originalKey: reservation.objectKey,
       originalFileId: metadata.fileId,
       originalFilename: reservation.filename,

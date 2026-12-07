@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d52e2224f3d36aeb4fe80be16feb2e0b376e2fc37cf6cbc0938a395ff92e7035'>;
+  StorageHashBase<'552e35e872d453ff2d558d3abf76907aab234cfa2c0ebca6a0324ea9a3983632'>;
 export type ExecutionHash =
   ExecutionHashBase<'9ea5f836d0be78b01b53ba533166f80baa173267049d3e09bfe0329f14c55634'>;
 export type ProfileHash =
@@ -590,8 +590,16 @@ export namespace Models {
     posts: public_Post[];
     thumbnailMedia: public_Media | null;
     thumbnailReference: public_MediaReference | null;
+    uploadReservations: public_UploadReservation[];
     readonly [RelationKeys]?:
-      'children' | 'media' | 'owner' | 'parent' | 'posts' | 'thumbnailMedia' | 'thumbnailReference';
+      | 'children'
+      | 'media'
+      | 'owner'
+      | 'parent'
+      | 'posts'
+      | 'thumbnailMedia'
+      | 'thumbnailReference'
+      | 'uploadReservations';
   };
   export type public_InviteKey = {
     createdAt: FieldOutputTypes['public']['InviteKey']['createdAt'];
@@ -800,12 +808,14 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['UploadReservation']['createdAt'];
     expiresAt: FieldOutputTypes['public']['UploadReservation']['expiresAt'];
     filename: FieldOutputTypes['public']['UploadReservation']['filename'];
+    folderId: FieldOutputTypes['public']['UploadReservation']['folderId'];
     id: FieldOutputTypes['public']['UploadReservation']['id'];
     objectKey: FieldOutputTypes['public']['UploadReservation']['objectKey'];
     size: FieldOutputTypes['public']['UploadReservation']['size'];
     userId: FieldOutputTypes['public']['UploadReservation']['userId'];
+    folder: public_Folder | null;
     user: public_User;
-    readonly [RelationKeys]?: 'user';
+    readonly [RelationKeys]?: 'folder' | 'user';
   };
   export type public_User = {
     birthDate: FieldOutputTypes['public']['User']['birthDate'];
@@ -2949,6 +2959,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly folderId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2984,6 +3000,12 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
+                  readonly name: 'UploadReservation_folderId_idx_5985e562';
+                  readonly prefix: 'UploadReservation_folderId_idx';
+                  readonly columns: readonly ['folderId'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'UploadReservation_userId_createdAt_idx_f726f04a';
                   readonly prefix: 'UploadReservation_userId_createdAt_idx';
                   readonly columns: readonly ['userId', 'createdAt'];
@@ -3006,6 +3028,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UploadReservation';
+                    readonly columns: readonly ['folderId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Folder';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -3921,6 +3955,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['thumbnailReferenceId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly uploadReservations: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UploadReservation';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['folderId'];
                 };
               };
             };
@@ -5163,6 +5208,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly folderId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -5181,6 +5230,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly folder: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Folder';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['folderId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -5199,6 +5260,7 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly expiresAt: { readonly column: 'expiresAt' };
                 readonly filename: { readonly column: 'filename' };
+                readonly folderId: { readonly column: 'folderId' };
                 readonly id: { readonly column: 'id' };
                 readonly objectKey: { readonly column: 'objectKey' };
                 readonly size: { readonly column: 'size' };
