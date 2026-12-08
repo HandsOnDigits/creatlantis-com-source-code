@@ -156,7 +156,8 @@ html.green-theme {
       &#delete,
       &.delete,
       &.end,
-      &#logout {
+      &#logout,
+      &#leave {
         @apply bg-red-500 hover:bg-red-600;
       }
 

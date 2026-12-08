@@ -23,6 +23,7 @@ import ProfileEditor from './pages/ProfileEditor'
 import Settings from './pages/settings'
 import Notes from './pages/Notes'
 import Notifications from './pages/Notifications'
+import ExternalLinkWarning from './pages/ExternalLinkWarning'
 
 function App() {
   const { connected, subscribe } = useLive()
@@ -67,8 +68,9 @@ function App() {
         <Route path="/posts/:id/edit" element={<EditPost />} />
         <Route path="/settings" element={<Settings />} />
 
-        {/* Public profile */}
+        {/* Public pages */}
         <Route path="/profile/:username" element={<Profile />} />
+        <Route path="/external-link" element={<ExternalLinkWarning />} />
 
         {/* Private pages (login only) */}
         <Route element={<ProtectedRoute />}>

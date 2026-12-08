@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 
 /*
- * !IMPORTENT DETAIL!
+ * !IMPORTANT DETAIL!
  * content.innerHTML = html assumes the HTML has already been sanitized.
- * Keep that sanitization responsibility in the existing content pipeline; don't treat this component as a sanitizer.
+ * Keep that sanitization responsibility in the existing content pipeline.
  */
 function RichContent({ html }: { html: string }) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -43,9 +43,50 @@ function RichContent({ html }: { html: string }) {
     const content = document.createElement('div')
     content.innerHTML = html
 
+    const handleClick = (event: MouseEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+
+      const anchor = target.closest('a')
+      if (!anchor || !content.contains(anchor)) return
+
+      const rawHref = anchor.getAttribute('href')
+      if (!rawHref) return
+
+      let destination: URL
+
+      try {
+        destination = new URL(rawHref, window.location.href)
+      } catch {
+        return
+      }
+
+      if (
+        destination.protocol !== 'http:' &&
+        destination.protocol !== 'https:'
+      ) {
+        return
+      }
+
+      if (destination.origin === window.location.origin) {
+        return
+      }
+
+      event.preventDefault()
+      event.stopPropagation()
+
+      const warningUrl = new URL('/external-link', window.location.origin)
+      warningUrl.searchParams.set('url', destination.href)
+
+      window.location.assign(warningUrl.href)
+    }
+
+    content.addEventListener('click', handleClick)
+
     shadow.replaceChildren(style, content)
 
     return () => {
+      content.removeEventListener('click', handleClick)
       shadow.replaceChildren()
     }
   }, [html])
