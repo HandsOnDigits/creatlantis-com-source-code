@@ -133,7 +133,15 @@ router.get('/user/:username', async (req, res) => {
           authorId: user.id,
           publicationStatus: 'APPROVED',
         })
-          .select('id', 'type', 'title', 'content', 'createdAt', 'authorId')
+          .select(
+            'id',
+            'publicId',
+            'type',
+            'title',
+            'content',
+            'createdAt',
+            'authorId',
+          )
           .first(),
       ),
     )

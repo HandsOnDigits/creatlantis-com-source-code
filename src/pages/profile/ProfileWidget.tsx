@@ -72,7 +72,7 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
   return (
     <div className="flex flex-col items-center">
       <div className="h-200 max-w-200 min-w-125">
-        <Link to={`/posts/${post.id}`}>
+        <Link to={`/posts/${post.publicId}`}>
           {firstImage &&
           (firstImage.variants.length > 0 || firstImage.originalUrl) ? (
             <Image
@@ -233,7 +233,7 @@ export default function ProfileWidget({
                 return (
                   <Link
                     key={post.id}
-                    to={`/posts/${post.id}`}
+                    to={`/posts/${post.publicId}`}
                     className="block overflow-hidden rounded border border-current/10 transition-opacity hover:opacity-70"
                   >
                     {firstImage &&

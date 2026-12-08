@@ -37,6 +37,7 @@ export interface PostListResponse {
 
 export interface Post {
   id: number
+  publicId: string
   type: PostType
   title: string
   tags?: {
@@ -119,9 +120,9 @@ export const postsApi = {
     })
   },
 
-  // GET /api/posts/:id
-  get(id: number) {
-    return api.get<ApiResponse<Post>>(`/api/posts/${id}`, {
+  // GET /api/posts/:publicId
+  getByPublicId(publicId: string) {
+    return api.get<ApiResponse<Post>>(`/api/posts/${publicId}`, {
       authenticated: false,
     })
   },
@@ -136,9 +137,9 @@ export const postsApi = {
     return api.get<PostListResponse>(`/api/posts/mine/pending?${params}`)
   },
 
-  // GET /api/posts/:id/edit
-  getForEdit(id: number) {
-    return api.get<ApiResponse<EditablePost>>(`/api/posts/${id}/edit`)
+  // GET /api/posts/:publicId/edit
+  getForEdit(publicId: string) {
+    return api.get<ApiResponse<EditablePost>>(`/api/posts/${publicId}/edit`)
   },
 
   // PATCH /api/posts/:id

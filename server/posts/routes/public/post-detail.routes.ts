@@ -1,33 +1,43 @@
 ﻿import { Router } from 'express'
 
 import { db } from '../../../../src/prisma/db'
-import { mainQueryPool } from '../../../db/main-query.pool'
-import { getMediaVariantUrl, getPublicObjectUrl } from '../../../storage/b2.client'
+import {
+  getMediaVariantUrl,
+  getPublicObjectUrl,
+} from '../../../storage/b2.client'
 import { isPostPubliclyEligible } from '../../../storage/content-visibility.service'
 import { renderContent } from '../../../utils/rendering'
-import { parsePostId } from '../../posts.helpers'
+import { parsePostPublicId } from '../../posts.helpers'
 
 const router = Router()
 
 router.get('/:id', async (req, res) => {
-  const id = parsePostId(req.params.id)
+  const publicId = parsePostPublicId(req.params.id)
 
-  if (id === null) {
+  if (publicId === null) {
     return res.status(400).json({ error: 'Invalid post ID' })
   }
 
   const post = await db.orm.public.Post.where({
-    id,
+    publicId,
     publicationStatus: 'APPROVED',
   })
-    .select('id', 'type', 'title', 'content', 'createdAt', 'authorId')
+    .select(
+      'id',
+      'publicId',
+      'type',
+      'title',
+      'content',
+      'createdAt',
+      'authorId',
+    )
     .first()
 
   if (!post) {
     return res.status(404).json({ error: 'Post not found' })
   }
 
-  if (!(await isPostPubliclyEligible(db, id))) {
+  if (!(await isPostPubliclyEligible(db, post.id))) {
     return res.status(404).json({ error: 'Post not found' })
   }
 
@@ -55,7 +65,7 @@ router.get('/:id', async (req, res) => {
         .first()
     : null
 
-  const postMedia = await db.orm.public.PostMedia.where({ postId: id })
+  const postMedia = await db.orm.public.PostMedia.where({ postId: post.id })
     .orderBy((media) => media.position.asc())
     .all()
 
@@ -117,8 +127,5 @@ router.get('/:id', async (req, res) => {
     },
   })
 })
-
-// Get a user's approved image posts for their profile gallery
-
 
 export default router

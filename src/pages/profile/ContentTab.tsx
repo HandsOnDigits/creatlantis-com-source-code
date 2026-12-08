@@ -305,7 +305,7 @@ function ContentTab({
                       >
                         <div className="flex flex-col gap-2">
                           <Link
-                            to={`/posts/${post.id}`}
+                            to={`/posts/${post.publicId}`}
                             className={`group flex flex-col justify-center overflow-hidden rounded border border-current/10 ${
                               showFolders
                                 ? 'cursor-grab active:cursor-grabbing'
@@ -366,7 +366,7 @@ function ContentTab({
                       >
                         <header className="mb-3">
                           <Link
-                            to={`/posts/${post.id}`}
+                            to={`/posts/${post.publicId}`}
                             className="text-lg font-bold transition-opacity hover:opacity-60"
                           >
                             {post.title}
@@ -382,7 +382,7 @@ function ContentTab({
                         )}
 
                         <Link
-                          to={`/posts/${post.id}`}
+                          to={`/posts/${post.publicId}`}
                           className="mt-3 inline-block text-sm underline transition-opacity hover:opacity-60"
                         >
                           Read journal

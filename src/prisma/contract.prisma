@@ -310,7 +310,9 @@ model MediaDownloadReference {
 }
 
 model Post {
-  id       Int     @id @default(autoincrement())
+  id       Int    @id @default(autoincrement())
+  publicId String @unique
+
   title    String
   content  String?
   author   User    @relation(fields: [authorId], references: [id])

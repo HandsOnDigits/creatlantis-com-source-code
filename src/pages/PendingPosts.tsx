@@ -77,7 +77,7 @@ function PendingPosts() {
               </p>
             </div>
 
-            <Link to={`/posts/${post.id}/edit`}>
+            <Link to={`/posts/${post.publicId}/edit`}>
               <img title={`Edit post ${post.title}`} src={editIcon} />
             </Link>
           </article>

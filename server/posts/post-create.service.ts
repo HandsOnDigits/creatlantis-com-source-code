@@ -1,20 +1,12 @@
 import { db } from '../../src/prisma/db'
 import { mainQueryPool } from '../db/main-query.pool'
-import { normalizeTags } from './posts.helpers'
+import { generatePostPublicId, normalizeTags } from './posts.helpers'
 import type { CreatePostInput } from './posts.schemas'
 
 const POST_CONTENT_LOCK_KEY = 124657902
 
 export async function createPost(userId: number, data: CreatePostInput) {
-  const {
-    type,
-    title,
-    content,
-    mediaIds,
-    categoryIds,
-    tags,
-    folderId,
-  } = data
+  const { type, title, content, mediaIds, categoryIds, tags, folderId } = data
 
   const uniqueTags = normalizeTags(tags)
 
@@ -70,8 +62,19 @@ export async function createPost(userId: number, data: CreatePostInput) {
         }
       }
 
+      const publicId = await generatePostPublicId(async (candidate) => {
+        const existing = await tx.orm.public.Post.where({
+          publicId: candidate,
+        })
+          .select('id')
+          .first()
+
+        return existing !== null
+      })
+
       // Create the post.
       const createdPost = await tx.orm.public.Post.create({
+        publicId,
         type,
         title,
         content: content ?? null,

@@ -1,12 +1,13 @@
 ﻿import { Router } from 'express'
-import { z } from 'zod'
 
 import { db } from '../../../../src/prisma/db'
 import { mainQueryPool } from '../../../db/main-query.pool'
-import { getMediaVariantUrl, getPublicObjectUrl } from '../../../storage/b2.client'
-import { isPostPubliclyEligible } from '../../../storage/content-visibility.service'
+import {
+  getMediaVariantUrl,
+  getPublicObjectUrl,
+} from '../../../storage/b2.client'
 import { renderContent } from '../../../utils/rendering'
-import { parseCategoryId, parsePostId } from '../../posts.helpers'
+import { parseCategoryId } from '../../posts.helpers'
 import { postListQuerySchema } from '../../posts.schemas'
 
 const router = Router()
@@ -149,7 +150,15 @@ router.get('/', async (req, res) => {
           id: row.id,
           publicationStatus: 'APPROVED',
         })
-          .select('id', 'type', 'title', 'content', 'createdAt', 'authorId')
+          .select(
+            'id',
+            'publicId',
+            'type',
+            'title',
+            'content',
+            'createdAt',
+            'authorId',
+          )
           .first(),
       ),
     )
@@ -255,6 +264,5 @@ router.get('/', async (req, res) => {
 })
 
 // Get the authenticated user's posts awaiting approval.
-
 
 export default router

@@ -302,6 +302,7 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
       })
         .select(
           'id',
+          'publicId',
           'type',
           'title',
           'content',

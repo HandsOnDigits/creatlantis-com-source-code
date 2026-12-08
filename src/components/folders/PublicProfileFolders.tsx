@@ -251,7 +251,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
                   >
                     <div className="min-w-0">
                       <Link
-                        to={`/posts/${post.id}`}
+                        to={`/posts/${post.publicId}`}
                         className="font-semibold hover:opacity-60"
                       >
                         {post.title || 'Untitled post'}
@@ -265,7 +265,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
 
                     {post.type === 'IMAGE' && post.images[0] && (
                       <Link
-                        to={`/posts/${post.id}`}
+                        to={`/posts/${post.publicId}`}
                         className="overflow-hidden rounded border border-current/10"
                       >
                         <Image

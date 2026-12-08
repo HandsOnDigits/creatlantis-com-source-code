@@ -22,7 +22,7 @@ import { CSS } from '@dnd-kit/utilities'
 
 import PostSelectorOverlay from '../../components/PostSelectorOverlay'
 
-import { postsApi, type Post } from '../../api/index'
+import type { Post } from '../../api/index'
 
 // Images
 import moreIcon from '../../assets/images/icons/moreIcon.webp'
@@ -251,20 +251,9 @@ function SpotlightEditor({
           selectedPostIds={selectedPosts.map((post) => post.id)}
           maxSelections={20}
           onClose={() => onSelectorOpenChange(false)}
-          onConfirm={async (postIds) => {
-            try {
-              const posts = await Promise.all(
-                postIds.map(async (id) => {
-                  const response = await postsApi.get(id)
-                  return response.data
-                }),
-              )
-
-              onSelectedPostsChange(posts)
-              onSelectorOpenChange(false)
-            } catch (err) {
-              console.error('Failed to load selected Spotlight posts:', err)
-            }
+          onConfirm={(posts) => {
+            onSelectedPostsChange(posts)
+            onSelectorOpenChange(false)
           }}
         />
       )}

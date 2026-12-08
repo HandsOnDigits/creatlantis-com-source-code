@@ -34,7 +34,15 @@ router.get('/mine/pending', requireAuth, async (req, res) => {
         authorId: userId,
         publicationStatus: 'PENDING_APPROVAL',
       })
-        .select('id', 'type', 'title', 'content', 'createdAt', 'authorId')
+        .select(
+          'id',
+          'publicId',
+          'type',
+          'title',
+          'content',
+          'createdAt',
+          'authorId',
+        )
         .first()
 
       if (!post) return null
@@ -57,6 +65,5 @@ router.get('/mine/pending', requireAuth, async (req, res) => {
     },
   })
 })
-
 
 export default router

@@ -2144,6 +2144,13 @@
                   "kind": "scalar"
                 }
               },
+              "publicId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "publicationStatus": {
                 "nullable": false,
                 "type": {
@@ -2361,6 +2368,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "publicId": {
+                  "column": "publicId"
                 },
                 "publicationStatus": {
                   "column": "publicationStatus"
@@ -5771,6 +5781,11 @@
                   },
                   "nullable": false
                 },
+                "publicId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
                 "publicationStatus": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5891,7 +5906,13 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "publicId"
+                  ]
+                }
+              ]
             },
             "PostFavorite": {
               "columns": {
@@ -7231,7 +7252,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1b3272264339ae74236ee68fd81b240c36debdb3dc2f956dcf544bafc1f9b660"
+    "storageHash": "e957079975bae259f0df29462ab628db9156c26448c2729e16f1e4e32a6c6cd4"
   },
   "execution": {
     "executionHash": "5253a887f9596bc24c2b89a23201ed254318bc1610bdcf6590579525b4a8beae",

@@ -36,6 +36,7 @@ export interface UpdateFolderInput {
 
 export interface FolderPost {
   id: number
+  publicId: string
   type: 'IMAGE' | 'JOURNAL' | 'MODEL'
   title: string | null
   content: string | null

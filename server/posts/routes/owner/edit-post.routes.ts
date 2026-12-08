@@ -3,7 +3,7 @@ import { Router } from 'express'
 import { db } from '../../../../src/prisma/db'
 import { requireAuth } from '../../../auth/auth.middleware'
 import { updatePost } from '../../post-edit.service'
-import { parsePostId } from '../../posts.helpers'
+import { parsePostId, parsePostPublicId } from '../../posts.helpers'
 import {
   updatePostSchema,
   InvalidPostCategoryError,
@@ -13,21 +13,27 @@ import {
 const router = Router()
 
 router.get('/:id/edit', requireAuth, async (req, res) => {
-  const postId = parsePostId(req.params.id)
+  const publicId = parsePostPublicId(req.params.id)
 
-  if (!postId) {
+  if (publicId === null) {
     return res.status(400).json({
       error: 'Invalid post ID.',
     })
   }
 
-  const userId = req.auth!.userId
-
   const post = await db.orm.public.Post.where({
-    id: postId,
-    authorId: userId,
+    publicId,
+    authorId: req.auth!.userId,
   })
-    .select('id', 'type', 'title', 'content', 'createdAt', 'publicationStatus')
+    .select(
+      'id',
+      'publicId',
+      'type',
+      'title',
+      'content',
+      'createdAt',
+      'publicationStatus',
+    )
     .first()
 
   if (!post) {
@@ -37,7 +43,7 @@ router.get('/:id/edit', requireAuth, async (req, res) => {
   }
 
   const postTags = await db.orm.public.PostTag.where({
-    postId,
+    postId: post.id,
   }).all()
 
   const tags = await Promise.all(
@@ -49,7 +55,7 @@ router.get('/:id/edit', requireAuth, async (req, res) => {
   )
 
   const postCategories = await db.orm.public.CategoryPost.where({
-    postId,
+    postId: post.id,
   })
     .orderBy((association) => association.position.asc())
     .all()
@@ -74,7 +80,7 @@ router.get('/:id/edit', requireAuth, async (req, res) => {
 router.patch('/:id', requireAuth, async (req, res) => {
   const postId = parsePostId(req.params.id)
 
-  if (!postId) {
+  if (postId === null) {
     return res.status(400).json({
       error: 'Invalid post ID.',
     })
@@ -89,12 +95,21 @@ router.patch('/:id', requireAuth, async (req, res) => {
     })
   }
 
+  const post = await db.orm.public.Post.where({
+    id: postId,
+    authorId: req.auth!.userId,
+  })
+    .select('id')
+    .first()
+
+  if (!post) {
+    return res.status(404).json({
+      error: 'Post not found.',
+    })
+  }
+
   try {
-    const updatedPost = await updatePost(
-      postId,
-      req.auth!.userId,
-      parsed.data,
-    )
+    const updatedPost = await updatePost(post.id, req.auth!.userId, parsed.data)
 
     if (!updatedPost) {
       return res.status(404).json({

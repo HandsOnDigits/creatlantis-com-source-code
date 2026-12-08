@@ -11,7 +11,7 @@ interface PostSelectorOverlayProps {
   username: string
   selectedPostIds: number[]
   maxSelections: number
-  onConfirm: (postIds: number[]) => void
+  onConfirm: (posts: Post[]) => void
   onClose: () => void
 }
 
@@ -220,7 +220,13 @@ function PostSelectorOverlay({
 
           <button
             type="button"
-            onClick={() => onConfirm(selection)}
+            onClick={() =>
+              onConfirm(
+                selection
+                  .map((id) => posts.find((post) => post.id === id))
+                  .filter((post): post is Post => post !== undefined),
+              )
+            }
             disabled={loading || Boolean(error)}
             className="submit"
           >

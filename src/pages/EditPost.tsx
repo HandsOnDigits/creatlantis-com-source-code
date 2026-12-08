@@ -13,8 +13,6 @@ function EditPost() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
 
-  const postId = Number(id)
-
   const [post, setPost] = useState<EditablePost | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [title, setTitle] = useState('')
@@ -32,7 +30,7 @@ function EditPost() {
     let cancelled = false
 
     async function loadPost() {
-      if (!Number.isSafeInteger(postId) || postId <= 0) {
+      if (!id || !/^[A-Za-z0-9_-]{8}$/.test(id)) {
         setError('Invalid post ID.')
         setLoading(false)
         return
@@ -40,7 +38,7 @@ function EditPost() {
 
       try {
         const [postResponse, categoryResponse] = await Promise.all([
-          postsApi.getForEdit(postId),
+          postsApi.getForEdit(id),
           categoriesApi.list(),
         ])
 
@@ -72,7 +70,7 @@ function EditPost() {
     return () => {
       cancelled = true
     }
-  }, [postId])
+  }, [id])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -95,7 +93,7 @@ function EditPost() {
       })
 
       setStatus('Post updated successfully.')
-      navigate(`/posts/${post.id}`)
+      navigate(`/posts/${post.publicId}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update post.')
     } finally {
@@ -224,7 +222,7 @@ function EditPost() {
             {saving ? 'Saving...' : 'Save'}
           </button>
 
-          <Link to={`/posts/${post.id}`}>
+          <Link to={`/posts/${post.publicId}`}>
             <button className="cancel">Cancel</button>
           </Link>
 

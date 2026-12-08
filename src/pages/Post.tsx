@@ -57,7 +57,7 @@ function Post() {
     let cancelled = false
 
     async function loadPost() {
-      if (!id || !/^[1-9]\d*$/.test(id)) {
+      if (!id || !/^[A-Za-z0-9_-]{8}$/.test(id)) {
         setError('Invalid post ID.')
         setLoading(false)
         return
@@ -67,7 +67,7 @@ function Post() {
         setLoading(true)
         setError(null)
 
-        const response = await postsApi.get(Number(id))
+        const response = await postsApi.getByPublicId(id)
 
         if (!cancelled) {
           setPost(response.data)
@@ -157,7 +157,7 @@ function Post() {
 
           {user?.id === post.authorId && (
             <Link
-              to={`/posts/${post.id}/edit`}
+              to={`/posts/${post.publicId}/edit`}
               className="mt-3 inline-block underline transition-opacity hover:opacity-60"
             >
               <button className="edit">Edit post</button>

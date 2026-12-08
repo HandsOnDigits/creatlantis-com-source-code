@@ -232,7 +232,7 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
                   key={post.id}
                   className="mb-3 w-full max-w-150 cursor-pointer overflow-hidden lg:break-inside-avoid"
                 >
-                  <Link to={`/posts/${post.id}`} className="block">
+                  <Link to={`/posts/${post.publicId}`} className="block">
                     <h3
                       className="mb-2 truncate font-semibold"
                       title={post.title}

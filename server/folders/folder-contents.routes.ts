@@ -104,6 +104,7 @@ router.get('/:id/contents', async (req, res) => {
       })
         .select(
           'id',
+          'publicId',
           'type',
           'title',
           'content',
@@ -325,6 +326,4 @@ router.get('/:id/contents', async (req, res) => {
   })
 })
 
-
 export default router
-

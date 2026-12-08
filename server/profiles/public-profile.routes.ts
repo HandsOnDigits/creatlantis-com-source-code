@@ -4,10 +4,7 @@ import { db } from '../../src/prisma/db'
 import { optionalAuth } from '../auth/auth.middleware'
 import { renderContent } from '../utils/rendering'
 import { mainQueryPool } from '../db/main-query.pool'
-import {
-  getMediaVariantUrl,
-  getPublicObjectUrl,
-} from '../storage/b2.client'
+import { getMediaVariantUrl, getPublicObjectUrl } from '../storage/b2.client'
 import { isPostPubliclyEligible } from '../storage/content-visibility.service'
 
 import {
@@ -168,7 +165,15 @@ router.get('/username/:username/favorites', optionalAuth, async (req, res) => {
         id,
         publicationStatus: 'APPROVED',
       })
-        .select('id', 'type', 'title', 'content', 'createdAt', 'authorId')
+        .select(
+          'id',
+          'publicId',
+          'type',
+          'title',
+          'content',
+          'createdAt',
+          'authorId',
+        )
         .first()
 
       if (!post) return null
