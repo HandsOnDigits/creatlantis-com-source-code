@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'e957079975bae259f0df29462ab628db9156c26448c2729e16f1e4e32a6c6cd4'>;
+  StorageHashBase<'f696e0195073b36b66d062247434b2d7840461435b3f1f561d9af1b677b0d0e2'>;
 export type ExecutionHash =
   ExecutionHashBase<'5253a887f9596bc24c2b89a23201ed254318bc1610bdcf6590579525b4a8beae'>;
 export type ProfileHash =
@@ -619,6 +619,7 @@ export namespace Models {
     originalKey: FieldOutputTypes['public']['Media']['originalKey'];
     originalMimeType: FieldOutputTypes['public']['Media']['originalMimeType'];
     originalSize: FieldOutputTypes['public']['Media']['originalSize'];
+    orphanedAt: FieldOutputTypes['public']['Media']['orphanedAt'];
     processedAt: FieldOutputTypes['public']['Media']['processedAt'];
     processingAttempts: FieldOutputTypes['public']['Media']['processingAttempts'];
     processingError: FieldOutputTypes['public']['Media']['processingError'];
@@ -1705,6 +1706,12 @@ type ContractBase = Omit<
                 readonly originalSize: {
                   readonly dataType: 'pg/int8';
                   readonly codecId: 'pg/int8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly orphanedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -4207,6 +4214,13 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8@1' };
               };
+              readonly orphanedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly processedAt: {
                 readonly nullable: true;
                 readonly type: {
@@ -4327,6 +4341,7 @@ type ContractBase = Omit<
                 readonly originalKey: { readonly column: 'originalKey' };
                 readonly originalMimeType: { readonly column: 'originalMimeType' };
                 readonly originalSize: { readonly column: 'originalSize' };
+                readonly orphanedAt: { readonly column: 'orphanedAt' };
                 readonly processedAt: { readonly column: 'processedAt' };
                 readonly processingAttempts: { readonly column: 'processingAttempts' };
                 readonly processingError: { readonly column: 'processingError' };

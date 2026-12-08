@@ -214,11 +214,13 @@ model Media {
   width  Int?
   height Int?
 
-  status             MediaStatus        @default(PENDING_UPLOAD)
-  processingAttempts Int                @default(0)
+  status             MediaStatus @default(PENDING_UPLOAD)
+  processingAttempts Int         @default(0)
   processingError    String?
-  nextAttemptAt      TimestamptzString?
-  processedAt        TimestamptzString?
+
+  nextAttemptAt TimestamptzString?
+  processedAt   TimestamptzString?
+  orphanedAt    TimestamptzString?
 
   createdAt TimestamptzString @default(now())
   updatedAt temporal.UpdatedAtString

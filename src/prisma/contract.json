@@ -1237,6 +1237,13 @@
                   "kind": "scalar"
                 }
               },
+              "orphanedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
               "processedAt": {
                 "nullable": true,
                 "type": {
@@ -1425,6 +1432,9 @@
                 },
                 "originalSize": {
                   "column": "originalSize"
+                },
+                "orphanedAt": {
+                  "column": "orphanedAt"
                 },
                 "processedAt": {
                   "column": "processedAt"
@@ -4916,6 +4926,11 @@
                   "dataType": "pg/int8",
                   "nullable": true
                 },
+                "orphanedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
                 "processedAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
@@ -7252,7 +7267,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e957079975bae259f0df29462ab628db9156c26448c2729e16f1e4e32a6c6cd4"
+    "storageHash": "f696e0195073b36b66d062247434b2d7840461435b3f1f561d9af1b677b0d0e2"
   },
   "execution": {
     "executionHash": "5253a887f9596bc24c2b89a23201ed254318bc1610bdcf6590579525b4a8beae",

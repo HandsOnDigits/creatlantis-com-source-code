@@ -11,6 +11,8 @@ import {
 import { isMediaPubliclyEligible } from '../../storage/content-visibility.service'
 import { processMediaJob } from './media.processor'
 
+import { cleanupOrphanedMedia, cleanupRejectedPosts } from './media.cleanup'
+
 export type MediaJob = NonNullable<Awaited<ReturnType<typeof claimMediaJob>>>
 
 const PUBLICATION_LEASE_MS = 5 * 60 * 1000
@@ -248,13 +250,32 @@ async function runWorker(): Promise<void> {
   console.log('Media worker started')
 
   const INTEGRITY_SCAN_INTERVAL_MS = 15 * 60 * 1000
+  const CLEANUP_INTERVAL_MS = 15 * 60 * 1000
+  const RESERVATION_CLEANUP_INTERVAL_MS = 60 * 1000
 
   let nextReservationCleanupAt = 0
   let nextIntegrityScanAt = 0
-  const RESERVATION_CLEANUP_INTERVAL_MS = 60 * 1000
+  let nextCleanupAt = 0
 
   while (true) {
     try {
+      // Run cleanup immediately at startup, then every 15 minutes.
+      if (Date.now() >= nextCleanupAt) {
+        nextCleanupAt = Date.now() + CLEANUP_INTERVAL_MS
+
+        try {
+          await cleanupRejectedPosts()
+        } catch (error) {
+          console.error('Rejected post cleanup failed:', error)
+        }
+
+        try {
+          await cleanupOrphanedMedia()
+        } catch (error) {
+          console.error('Orphaned media cleanup failed:', error)
+        }
+      }
+
       if (Date.now() >= nextReservationCleanupAt) {
         nextReservationCleanupAt = Date.now() + RESERVATION_CLEANUP_INTERVAL_MS
         await cleanupExpiredUploadReservations()
