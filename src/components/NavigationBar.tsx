@@ -2,8 +2,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth, AuthStatus } from './AuthContext'
 
-import { profilesApi, type PublicProfile } from '../api/index'
-
 import { VerticalHR, HorizontalHR } from './HRLines'
 
 import { useNotifications } from './NotificationContext'
@@ -41,35 +39,7 @@ function NavigationBar({
 
   const { unreadCount } = useNotifications()
 
-  const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null)
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-
-    setPublicProfile(null)
-
-    if (!user?.username) {
-      return
-    }
-
-    profilesApi
-      .getByUsername(user.username)
-      .then((response) => {
-        if (!cancelled) {
-          setPublicProfile(response.data)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setPublicProfile(null)
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [user?.username])
 
   const handleLogout = async () => {
     try {
@@ -182,7 +152,7 @@ function NavigationBar({
           {/* User short info */}
           <div className="flex items-center gap-2" id="main-user">
             <img
-              src={publicProfile?.avatarUrl ?? default_pp}
+              src={user?.avatarUrl ?? default_pp}
               className="navigation-icon"
             />
             <p> {user?.username ?? 'Guest'} </p>

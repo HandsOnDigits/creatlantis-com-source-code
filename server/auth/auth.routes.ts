@@ -184,7 +184,10 @@ router.get('/me', requireAuth, async (req, res) => {
       )
       .first(),
 
-    db.orm.public.UserAvatar.where({ userId: req.auth!.userId })
+    db.orm.public.UserAvatar.where({
+      userId: req.auth!.userId,
+      status: 'APPROVED',
+    })
       .select('publicObjectKey', 'status')
       .first(),
   ])
