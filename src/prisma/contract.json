@@ -36,6 +36,10 @@
       "model": "Media",
       "namespace": "public"
     },
+    "MediaDownloadReference": {
+      "model": "MediaDownloadReference",
+      "namespace": "public"
+    },
     "MediaReference": {
       "model": "MediaReference",
       "namespace": "public"
@@ -1449,6 +1453,120 @@
               },
               "namespaceId": "public",
               "table": "Media"
+            }
+          },
+          "MediaDownloadReference": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "mediaId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ownerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "tokenHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "media": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "mediaId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Media",
+                  "namespace": "public"
+                }
+              },
+              "owner": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "ownerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "mediaId": {
+                  "column": "mediaId"
+                },
+                "ownerId": {
+                  "column": "ownerId"
+                },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
+                "tokenHash": {
+                  "column": "tokenHash"
+                }
+              },
+              "namespaceId": "public",
+              "table": "MediaDownloadReference"
             }
           },
           "MediaReference": {
@@ -3328,6 +3446,21 @@
                   "namespace": "public"
                 }
               },
+              "mediaDownloadReferences": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "ownerId"
+                  ]
+                },
+                "to": {
+                  "model": "MediaDownloadReference",
+                  "namespace": "public"
+                }
+              },
               "mediaReferences": {
                 "cardinality": "1:N",
                 "on": {
@@ -4909,6 +5042,138 @@
                 {
                   "columns": [
                     "publicOriginalKey"
+                  ]
+                }
+              ]
+            },
+            "MediaDownloadReference": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "mediaId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "ownerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "tokenHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "MediaDownloadReference_ownerId_idx_e2d0c1ef"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "ownerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaDownloadReference"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "MediaDownloadReference_mediaId_idx_6b06655c"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "mediaId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaDownloadReference"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Media"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "expiresAt"
+                  ],
+                  "name": "MediaDownloadReference_expiresAt_idx_6b6b8c10",
+                  "prefix": "MediaDownloadReference_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "mediaId"
+                  ],
+                  "name": "MediaDownloadReference_mediaId_idx_6b06655c",
+                  "prefix": "MediaDownloadReference_mediaId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "ownerId",
+                    "createdAt"
+                  ],
+                  "name": "MediaDownloadReference_ownerId_createdAt_idx_ffd2310a",
+                  "prefix": "MediaDownloadReference_ownerId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "ownerId"
+                  ],
+                  "name": "MediaDownloadReference_ownerId_idx_e2d0c1ef",
+                  "prefix": "MediaDownloadReference_ownerId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "tokenHash"
                   ]
                 }
               ]
@@ -6951,10 +7216,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "552e35e872d453ff2d558d3abf76907aab234cfa2c0ebca6a0324ea9a3983632"
+    "storageHash": "1d73ba3df58b13a1a2a21ec439e22611dba5936e21dda3186be9a49df59e2004"
   },
   "execution": {
-    "executionHash": "9ea5f836d0be78b01b53ba533166f80baa173267049d3e09bfe0329f14c55634",
+    "executionHash": "5253a887f9596bc24c2b89a23201ed254318bc1610bdcf6590579525b4a8beae",
     "mutations": {
       "defaults": [
         {
@@ -7058,6 +7323,17 @@
           "ref": {
             "entry": "Media",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "MediaDownloadReference",
+            "field": "id",
             "namespace": "public"
           }
         },

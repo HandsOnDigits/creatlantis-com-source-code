@@ -5,6 +5,7 @@ import { db } from '../../src/prisma/db'
 import { renderContent } from '../utils/rendering'
 import { mainQueryPool } from '../db/main-query.pool'
 import { downloadOriginalBuffer } from '../storage/b2.client'
+import { getMediaVariantUrl, getPublicObjectUrl } from '../storage/b2.public'
 import {
   isFolderPublicOrRoot,
   isMediaPubliclyEligible,
@@ -14,6 +15,7 @@ import {
 import { getPublicFolderThumbnail } from './public-profile-folders.service'
 
 const router = Router()
+
 const MAX_THUMBNAIL_SIZE = 10 * 1024 * 1024
 
 const publicFolderContentsQuerySchema = z.object({

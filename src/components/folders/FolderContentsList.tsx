@@ -8,6 +8,8 @@ import { HorizontalHR } from '../HRLines'
 
 import { Image, Journal } from '../PostElements'
 
+import OriginalDownloadLink from '../media/OriginalDownloadLink'
+
 interface FolderContentsListProps {
   posts: FolderPost[]
   media: FolderMediaItem[]
@@ -122,15 +124,19 @@ function FolderContentsList({
                   </p>
 
                   {post.type === 'IMAGE' && post.images[0] && (
-                    <div className="overflow-hidden rounded border border-current/10">
-                      <Image
-                        variants={post.images[0].variants}
-                        originalUrl={post.images[0].originalUrl}
-                        width={post.images[0].width}
-                        height={post.images[0].height}
-                        alt={post.title || 'Post image'}
-                      />
-                    </div>
+                    <>
+                      <div className="overflow-hidden rounded border border-current/10">
+                        <Image
+                          variants={post.images[0].variants}
+                          originalUrl={post.images[0].originalUrl}
+                          width={post.images[0].width}
+                          height={post.images[0].height}
+                          alt={post.title || 'Post image'}
+                        />
+                      </div>
+
+                      <OriginalDownloadLink mediaId={post.images[0].id} />
+                    </>
                   )}
 
                   {post.type === 'JOURNAL' && post.content && (
@@ -270,6 +276,8 @@ function FolderContentsList({
                 <p className="mt-auto text-xs opacity-50">
                   Media · {new Date(item.createdAt).toLocaleDateString()}
                 </p>
+
+                <OriginalDownloadLink mediaId={item.id} />
               </article>
             )
           })}

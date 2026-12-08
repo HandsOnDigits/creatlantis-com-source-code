@@ -107,6 +107,7 @@ model User {
 
   media                    Media[]
   mediaReferences          MediaReference[]
+  mediaDownloadReferences  MediaDownloadReference[]
   uploadReservations       UploadReservation[]
   avatarUploadReservations AvatarUploadReservation[]
 
@@ -276,6 +277,29 @@ model MediaReference {
 
   createdAt           TimestamptzString @default(now())
   thumbnailForFolders Folder[]          @relation("FolderThumbnailReference")
+
+  @@index([ownerId, createdAt])
+  @@index([mediaId])
+  @@index([expiresAt])
+}
+
+model MediaDownloadReference {
+  id String @id @onCreate(uuid())
+
+  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId Int
+
+  media   Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  mediaId String
+
+  // SHA-256 hash of the unguessable public download token
+  tokenHash String @unique
+
+  // Null means permanent; otherwise the link expires at this time
+  expiresAt TimestamptzString?
+  revokedAt TimestamptzString?
+
+  createdAt TimestamptzString @default(now())
 
   @@index([ownerId, createdAt])
   @@index([mediaId])

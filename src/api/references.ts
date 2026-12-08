@@ -9,12 +9,87 @@ export interface CreateMediaReferenceResponse {
   createdAt: string
 }
 
+export interface MediaReference {
+  id: string
+  mediaId: string
+  variantId: string
+  expiresAt: string | null
+  revokedAt: string | null
+  createdAt: string
+}
+
+export interface CreateMediaDownloadReferenceResponse {
+  id: string
+  mediaId: string
+  url: string
+  expiresAt: string | null
+  createdAt: string
+}
+
+export interface MediaDownloadReference {
+  id: string
+  mediaId: string
+  expiresAt: string | null
+  revokedAt: string | null
+  createdAt: string
+}
+
+export type MediaReferenceExpiry = '1h' | '24h' | '7d' | null
+
 export const referencesApi = {
   // POST /api/references/media/:mediaId
   create(mediaId: string) {
     return api.post<ApiResponse<CreateMediaReferenceResponse>>(
       `/api/references/media/${encodeURIComponent(mediaId)}`,
       { expiresIn: null },
+    )
+  },
+
+  // GET /api/references
+  list() {
+    return api.get<ApiResponse<MediaReference[]>>('/api/references')
+  },
+
+  // POST /api/references/:id/revoke
+  revoke(referenceId: string) {
+    return api.post<ApiResponse<{ id: string; revoked: boolean }>>(
+      `/api/references/${encodeURIComponent(referenceId)}/revoke`,
+    )
+  },
+
+  // DELETE /api/references/:id
+  delete(referenceId: string) {
+    return api.delete<ApiResponse<{ id: string; deleted: boolean }>>(
+      `/api/references/${encodeURIComponent(referenceId)}`,
+    )
+  },
+
+  // POST /api/references/downloads/media/:mediaId
+  createDownload(mediaId: string, expiresIn: MediaReferenceExpiry = null) {
+    return api.post<ApiResponse<CreateMediaDownloadReferenceResponse>>(
+      `/api/references/downloads/media/${encodeURIComponent(mediaId)}`,
+      { expiresIn },
+    )
+  },
+
+  // GET /api/references/downloads
+  listDownloads() {
+    return api.get<ApiResponse<MediaDownloadReference[]>>(
+      '/api/references/downloads',
+    )
+  },
+
+  // POST /api/references/downloads/:id/revoke
+  revokeDownload(referenceId: string) {
+    return api.post<ApiResponse<{ id: string; revoked: boolean }>>(
+      `/api/references/downloads/${encodeURIComponent(referenceId)}/revoke`,
+    )
+  },
+
+  // DELETE /api/references/downloads/:id
+  deleteDownload(referenceId: string) {
+    return api.delete<ApiResponse<{ id: string; deleted: boolean }>>(
+      `/api/references/downloads/${encodeURIComponent(referenceId)}`,
     )
   },
 }

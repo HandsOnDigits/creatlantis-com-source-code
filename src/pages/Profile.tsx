@@ -7,6 +7,7 @@ import { useAuth } from '../components/AuthContext'
 import ProfileTabs from './profile/ProfileTabs'
 import ProfileTab from './profile/ProfileTab'
 import ContentTab from './profile/ContentTab'
+import ReferencesTab from './profile/ReferencesTab'
 import NoteComposer from './profile/NoteComposer'
 import { useProfileContent } from './profile/useProfileContent'
 
@@ -51,14 +52,16 @@ function Profile() {
 
   const requestedTab = searchParams.get('tab')
 
-  const activeTab: 'profile' | 'content' | 'faves' =
+  const activeTab: 'profile' | 'content' | 'faves' | 'references' =
     requestedTab === 'content'
       ? 'content'
       : requestedTab === 'faves' && showFaves
         ? 'faves'
-        : 'profile'
+        : requestedTab === 'references' && isOwnProfile
+          ? 'references'
+          : 'profile'
 
-  function changeTab(tab: 'profile' | 'content' | 'faves') {
+  function changeTab(tab: 'profile' | 'content' | 'faves' | 'references') {
     const nextParams = new URLSearchParams(searchParams)
 
     if (tab === 'profile') {
@@ -291,6 +294,7 @@ function Profile() {
         onChange={changeTab}
         profileInfo={profile}
         showFaves={showFaves}
+        showReferences={isOwnProfile}
       />
 
       <SpotlightEditor
@@ -362,6 +366,9 @@ function Profile() {
           folderRefreshKey={folderRefreshKey}
         />
       )}
+
+      {/* References tab */}
+      {activeTab === 'references' && isOwnProfile && <ReferencesTab />}
     </main>
   )
 }

@@ -21,6 +21,7 @@ import NavTabs from '../../components/NavTabs'
 import ProfileFolders from '../../components/folders/ProfileFolders'
 import FolderDropOverlay from '../../components/folders/FolderDropOverlay'
 import PublicProfileFolders from '../../components/folders/PublicProfileFolders'
+import OriginalDownloadLink from '../../components/media/OriginalDownloadLink'
 
 interface DraggablePostProps {
   postId: number
@@ -302,29 +303,35 @@ function ContentTab({
                         postId={post.id}
                         disabled={!showFolders}
                       >
-                        <Link
-                          to={`/posts/${post.id}`}
-                          className={`group flex flex-col justify-center overflow-hidden rounded border border-current/10 ${
-                            showFolders
-                              ? 'cursor-grab active:cursor-grabbing'
-                              : ''
-                          }`}
-                        >
-                          <Image
-                            variants={firstImage.variants}
-                            originalUrl={firstImage.originalUrl}
-                            width={firstImage.width}
-                            height={firstImage.height}
-                            alt={post.title}
-                            className="transition-transform duration-300 group-hover:scale-105"
-                          />
+                        <div className="flex flex-col gap-2">
+                          <Link
+                            to={`/posts/${post.id}`}
+                            className={`group flex flex-col justify-center overflow-hidden rounded border border-current/10 ${
+                              showFolders
+                                ? 'cursor-grab active:cursor-grabbing'
+                                : ''
+                            }`}
+                          >
+                            <Image
+                              variants={firstImage.variants}
+                              originalUrl={firstImage.originalUrl}
+                              width={firstImage.width}
+                              height={firstImage.height}
+                              alt={post.title}
+                              className="transition-transform duration-300 group-hover:scale-105"
+                            />
 
-                          <div className="p-2">
-                            <p className="truncate text-sm font-medium">
-                              {post.title}
-                            </p>
-                          </div>
-                        </Link>
+                            <div className="p-2">
+                              <p className="truncate text-sm font-medium">
+                                {post.title}
+                              </p>
+                            </div>
+                          </Link>
+
+                          {showFolders && (
+                            <OriginalDownloadLink mediaId={firstImage.id} />
+                          )}
+                        </div>
                       </DraggablePost>
                     )
                   })}

@@ -3,7 +3,7 @@ import { ProfileIcon } from '../../components/ProfileIcon'
 
 import { type PublicProfile } from '../../api/index'
 
-type ProfileTabType = 'profile' | 'content' | 'faves'
+type ProfileTabType = 'profile' | 'content' | 'faves' | 'references'
 
 //images
 import infoIcon from '../../assets/images/icons/infoIcon.webp'
@@ -15,6 +15,7 @@ interface ProfileTabsProps {
   onChange: (tab: ProfileTabType) => void
   profileInfo: PublicProfile
   showFaves: boolean
+  showReferences: boolean
 }
 
 function ProfileTabs({
@@ -22,6 +23,7 @@ function ProfileTabs({
   onChange,
   profileInfo,
   showFaves,
+  showReferences,
 }: ProfileTabsProps) {
   const tabs: NavTab<ProfileTabType>[] = [
     { id: 'profile', label: 'Profile', icon: infoIcon },
@@ -30,6 +32,10 @@ function ProfileTabs({
 
   if (showFaves) {
     tabs.push({ id: 'faves', label: 'Faves', icon: faveIcon })
+  }
+
+  if (showReferences) {
+    tabs.push({ id: 'references', label: 'References' })
   }
 
   return (

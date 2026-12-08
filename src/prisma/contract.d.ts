@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'552e35e872d453ff2d558d3abf76907aab234cfa2c0ebca6a0324ea9a3983632'>;
+  StorageHashBase<'1d73ba3df58b13a1a2a21ec439e22611dba5936e21dda3186be9a49df59e2004'>;
 export type ExecutionHash =
-  ExecutionHashBase<'9ea5f836d0be78b01b53ba533166f80baa173267049d3e09bfe0329f14c55634'>;
+  ExecutionHashBase<'5253a887f9596bc24c2b89a23201ed254318bc1610bdcf6590579525b4a8beae'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -636,6 +636,18 @@ export namespace Models {
     readonly [RelationKeys]?:
       'folder' | 'postMedia' | 'references' | 'thumbnailForFolders' | 'user' | 'variants';
   };
+  export type public_MediaDownloadReference = {
+    createdAt: FieldOutputTypes['public']['MediaDownloadReference']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['MediaDownloadReference']['expiresAt'];
+    id: FieldOutputTypes['public']['MediaDownloadReference']['id'];
+    mediaId: FieldOutputTypes['public']['MediaDownloadReference']['mediaId'];
+    ownerId: FieldOutputTypes['public']['MediaDownloadReference']['ownerId'];
+    revokedAt: FieldOutputTypes['public']['MediaDownloadReference']['revokedAt'];
+    tokenHash: FieldOutputTypes['public']['MediaDownloadReference']['tokenHash'];
+    media: public_Media;
+    owner: public_User;
+    readonly [RelationKeys]?: 'media' | 'owner';
+  };
   export type public_MediaReference = {
     createdAt: FieldOutputTypes['public']['MediaReference']['createdAt'];
     expiresAt: FieldOutputTypes['public']['MediaReference']['expiresAt'];
@@ -839,6 +851,7 @@ export namespace Models {
     commentsAuthored: public_Comment[];
     folders: public_Folder[];
     media: public_Media[];
+    mediaDownloadReferences: public_MediaDownloadReference[];
     mediaReferences: public_MediaReference[];
     notificationPreferences: public_NotificationPreference[];
     notificationsActed: public_Notification[];
@@ -859,6 +872,7 @@ export namespace Models {
       | 'commentsAuthored'
       | 'folders'
       | 'media'
+      | 'mediaDownloadReferences'
       | 'mediaReferences'
       | 'notificationPreferences'
       | 'notificationsActed'
@@ -907,6 +921,7 @@ export declare const models: {
     Folder: Models.public_Folder;
     InviteKey: Models.public_InviteKey;
     Media: Models.public_Media;
+    MediaDownloadReference: Models.public_MediaDownloadReference;
     MediaReference: Models.public_MediaReference;
     MediaVariant: Models.public_MediaVariant;
     Notification: Models.public_Notification;
@@ -1801,6 +1816,107 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Folder';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly MediaDownloadReference: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly mediaId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ownerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly revokedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly tokenHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'MediaDownloadReference_expiresAt_idx_6b6b8c10';
+                  readonly prefix: 'MediaDownloadReference_expiresAt_idx';
+                  readonly columns: readonly ['expiresAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'MediaDownloadReference_mediaId_idx_6b06655c';
+                  readonly prefix: 'MediaDownloadReference_mediaId_idx';
+                  readonly columns: readonly ['mediaId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'MediaDownloadReference_ownerId_createdAt_idx_ffd2310a';
+                  readonly prefix: 'MediaDownloadReference_ownerId_createdAt_idx';
+                  readonly columns: readonly ['ownerId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'MediaDownloadReference_ownerId_idx_e2d0c1ef';
+                  readonly prefix: 'MediaDownloadReference_ownerId_idx';
+                  readonly columns: readonly ['ownerId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MediaDownloadReference';
+                    readonly columns: readonly ['ownerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MediaDownloadReference';
+                    readonly columns: readonly ['mediaId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Media';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -3404,6 +3520,10 @@ type ContractBase = Omit<
     readonly Folder: { readonly namespace: 'public' & NamespaceId; readonly model: 'Folder' };
     readonly InviteKey: { readonly namespace: 'public' & NamespaceId; readonly model: 'InviteKey' };
     readonly Media: { readonly namespace: 'public' & NamespaceId; readonly model: 'Media' };
+    readonly MediaDownloadReference: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MediaDownloadReference';
+    };
     readonly MediaReference: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MediaReference';
@@ -4201,6 +4321,83 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
                 readonly width: { readonly column: 'width' };
+              };
+            };
+          };
+          readonly MediaDownloadReference: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly mediaId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ownerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly revokedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly media: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Media';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['mediaId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly owner: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['ownerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'MediaDownloadReference';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly mediaId: { readonly column: 'mediaId' };
+                readonly ownerId: { readonly column: 'ownerId' };
+                readonly revokedAt: { readonly column: 'revokedAt' };
+                readonly tokenHash: { readonly column: 'tokenHash' };
               };
             };
           };
@@ -5409,6 +5606,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly mediaDownloadReferences: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MediaDownloadReference';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['ownerId'];
+                };
+              };
               readonly mediaReferences: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5921,6 +6129,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Media';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'MediaDownloadReference';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },
