@@ -19,6 +19,8 @@ function ReferencesTab() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [downloadUrls, setDownloadUrls] = useState<Record<string, string>>({})
+  const [revealingId, setRevealingId] = useState<string | null>(null)
 
   async function loadReferences() {
     try {
@@ -131,6 +133,42 @@ function ReferencesTab() {
     }
   }
 
+  async function revealDownloadUrl(referenceId: string) {
+    try {
+      setRevealingId(referenceId)
+      setError(null)
+
+      const response = await referencesApi.getDownloadUrl(referenceId)
+
+      setDownloadUrls((current) => ({
+        ...current,
+        [referenceId]: response.data.url,
+      }))
+    } catch (err) {
+      console.error('Failed to recover download URL:', err)
+
+      const message =
+        err instanceof Error ? err.message : 'Could not recover download URL.'
+
+      setError(message)
+    } finally {
+      setRevealingId(null)
+    }
+  }
+
+  async function copyDownloadUrl(referenceId: string) {
+    const url = downloadUrls[referenceId]
+
+    if (!url) return
+
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch (err) {
+      console.error('Failed to copy download URL:', err)
+      setError('Could not copy download URL. Select and copy it manually.')
+    }
+  }
+
   return (
     <section className="p-6">
       <div className="mb-6">
@@ -207,6 +245,46 @@ function ReferencesTab() {
                         Delete
                       </button>
                     </div>
+                  </div>
+
+                  <div className="mt-4 border-t border-current/20 pt-3">
+                    {downloadUrls[reference.id] ? (
+                      <div className="space-y-2">
+                        <label
+                          htmlFor={`download-url-${reference.id}`}
+                          className="block text-sm font-medium"
+                        >
+                          Private download URL
+                        </label>
+
+                        <input
+                          id={`download-url-${reference.id}`}
+                          type="text"
+                          readOnly
+                          value={downloadUrls[reference.id]}
+                          className="w-full min-w-0"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => void copyDownloadUrl(reference.id)}
+                          className="edit"
+                        >
+                          Copy URL
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={revealingId === reference.id}
+                        onClick={() => void revealDownloadUrl(reference.id)}
+                        className="edit"
+                      >
+                        {revealingId === reference.id
+                          ? 'Loading URL...'
+                          : 'Show URL'}
+                      </button>
+                    )}
                   </div>
                 </div>
               )

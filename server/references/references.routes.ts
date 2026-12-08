@@ -6,6 +6,10 @@ import { db } from '../../src/prisma/db'
 import { requireAuth } from '../auth/auth.middleware'
 import { downloadOriginalBuffer } from '../storage/b2.client'
 import { getOrCreateReferenceThumbnail } from './reference-thumbnail.service'
+import {
+  encryptDownloadToken,
+  decryptDownloadToken,
+} from './download-token-crypto'
 
 const router = Router()
 
@@ -269,6 +273,7 @@ router.post('/downloads/media/:mediaId', async (req, res) => {
       ownerId: userId,
       mediaId,
       tokenHash,
+      tokenCiphertext: encryptDownloadToken(token),
       expiresAt,
     })
 
@@ -301,6 +306,59 @@ router.get('/', async (req, res) => {
   return res.json({
     data: references,
   })
+})
+
+router.get('/downloads/:id/url', async (req, res) => {
+  const userId = req.auth!.userId
+  const referenceId = req.params.id
+
+  if (!z.string().uuid().safeParse(referenceId).success) {
+    return res.status(400).json({
+      error: 'Invalid download reference ID.',
+    })
+  }
+
+  const reference = await db.orm.public.MediaDownloadReference.where({
+    id: referenceId,
+    ownerId: userId,
+  }).first()
+
+  if (!reference) {
+    return res.status(404).json({
+      error: 'Download reference not found.',
+    })
+  }
+
+  if (!reference.tokenCiphertext) {
+    return res.status(409).json({
+      error:
+        'This link was created before URL recovery was supported. Create a new link to save its URL.',
+    })
+  }
+
+  const apiPublicUrl = process.env['API_PUBLIC_URL']?.replace(/\/+$/, '')
+
+  if (!apiPublicUrl) {
+    return res.status(500).json({
+      error: 'API_PUBLIC_URL is not configured.',
+    })
+  }
+
+  try {
+    const token = decryptDownloadToken(reference.tokenCiphertext)
+
+    return res.json({
+      data: {
+        url: `${apiPublicUrl}/api/references/download/${token}`,
+      },
+    })
+  } catch (error) {
+    console.error('Failed to decrypt media download reference:', error)
+
+    return res.status(500).json({
+      error: 'Failed to recover download URL.',
+    })
+  }
 })
 
 router.get('/downloads', async (req, res) => {

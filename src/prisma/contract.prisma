@@ -295,6 +295,9 @@ model MediaDownloadReference {
   // SHA-256 hash of the unguessable public download token
   tokenHash String @unique
 
+  // AES-256-GCM encrypted download token, recoverable only by the API
+  tokenCiphertext String?
+
   // Null means permanent; otherwise the link expires at this time
   expiresAt TimestamptzString?
   revokedAt TimestamptzString?

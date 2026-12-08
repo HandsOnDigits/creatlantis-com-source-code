@@ -79,6 +79,13 @@ export const referencesApi = {
     )
   },
 
+  // GET /api/references/downloads/:id/url
+  getDownloadUrl(referenceId: string) {
+    return api.get<ApiResponse<{ url: string }>>(
+      `/api/references/downloads/${encodeURIComponent(referenceId)}/url`,
+    )
+  },
+
   // POST /api/references/downloads/:id/revoke
   revokeDownload(referenceId: string) {
     return api.post<ApiResponse<{ id: string; revoked: boolean }>>(

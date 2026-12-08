@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'1d73ba3df58b13a1a2a21ec439e22611dba5936e21dda3186be9a49df59e2004'>;
+  StorageHashBase<'1b3272264339ae74236ee68fd81b240c36debdb3dc2f956dcf544bafc1f9b660'>;
 export type ExecutionHash =
   ExecutionHashBase<'5253a887f9596bc24c2b89a23201ed254318bc1610bdcf6590579525b4a8beae'>;
 export type ProfileHash =
@@ -643,6 +643,7 @@ export namespace Models {
     mediaId: FieldOutputTypes['public']['MediaDownloadReference']['mediaId'];
     ownerId: FieldOutputTypes['public']['MediaDownloadReference']['ownerId'];
     revokedAt: FieldOutputTypes['public']['MediaDownloadReference']['revokedAt'];
+    tokenCiphertext: FieldOutputTypes['public']['MediaDownloadReference']['tokenCiphertext'];
     tokenHash: FieldOutputTypes['public']['MediaDownloadReference']['tokenHash'];
     media: public_Media;
     owner: public_User;
@@ -1857,6 +1858,12 @@ type ContractBase = Omit<
                 readonly revokedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly tokenCiphertext: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -4359,6 +4366,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                 };
               };
+              readonly tokenCiphertext: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly tokenHash: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4397,6 +4408,7 @@ type ContractBase = Omit<
                 readonly mediaId: { readonly column: 'mediaId' };
                 readonly ownerId: { readonly column: 'ownerId' };
                 readonly revokedAt: { readonly column: 'revokedAt' };
+                readonly tokenCiphertext: { readonly column: 'tokenCiphertext' };
                 readonly tokenHash: { readonly column: 'tokenHash' };
               };
             };

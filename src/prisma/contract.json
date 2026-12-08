@@ -1499,6 +1499,13 @@
                   "kind": "scalar"
                 }
               },
+              "tokenCiphertext": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "tokenHash": {
                 "nullable": false,
                 "type": {
@@ -1560,6 +1567,9 @@
                 },
                 "revokedAt": {
                   "column": "revokedAt"
+                },
+                "tokenCiphertext": {
+                  "column": "tokenCiphertext"
                 },
                 "tokenHash": {
                   "column": "tokenHash"
@@ -5082,6 +5092,11 @@
                   "dataType": "pg/timestamptz",
                   "nullable": true
                 },
+                "tokenCiphertext": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "tokenHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -7216,7 +7231,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1d73ba3df58b13a1a2a21ec439e22611dba5936e21dda3186be9a49df59e2004"
+    "storageHash": "1b3272264339ae74236ee68fd81b240c36debdb3dc2f956dcf544bafc1f9b660"
   },
   "execution": {
     "executionHash": "5253a887f9596bc24c2b89a23201ed254318bc1610bdcf6590579525b4a8beae",
