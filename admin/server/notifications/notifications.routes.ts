@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
-
 import { db } from '../../src/prisma/db'
+
 import { requireMfaVerifiedAdmin } from '../middleware/auth.middleware'
 
 const router = Router()

@@ -1,4 +1,4 @@
-import webpush from 'web-push'
+import * as webpush from 'web-push'
 
 import { db } from '../../src/prisma/db'
 
@@ -19,13 +19,25 @@ export interface AdminPushPayload {
   tag?: string
 }
 
+export interface AdminPushResult {
+  sent: number
+  failed: number
+  removed: number
+}
+
 export async function sendAdminPushNotification(
   adminId: string,
   payload: AdminPushPayload,
-): Promise<void> {
+): Promise<AdminPushResult> {
   const subscriptions = await db.orm.public.AdminPushSubscription.where({
     adminId,
   }).all()
+
+  const result: AdminPushResult = {
+    sent: 0,
+    failed: 0,
+    removed: 0,
+  }
 
   await Promise.all(
     subscriptions.map(async (subscription) => {
@@ -40,6 +52,8 @@ export async function sendAdminPushNotification(
           },
           JSON.stringify(payload),
         )
+
+        result.sent++
       } catch (error) {
         const statusCode =
           typeof error === 'object' && error !== null && 'statusCode' in error
@@ -52,11 +66,15 @@ export async function sendAdminPushNotification(
             adminId,
           }).delete()
 
+          result.removed++
           return
         }
 
+        result.failed++
         console.error('Failed to send admin push notification:', error)
       }
     }),
   )
+
+  return result
 }

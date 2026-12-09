@@ -4,6 +4,7 @@ import { requireAuth } from '../../../auth/auth.middleware'
 import { publishLiveEvent } from '../../../live/live.service'
 import { createPost } from '../../post-create.service'
 import { createPostSchema } from '../../posts.schemas'
+import { notifyAdminsOfNewPost } from '../../../notifications/admin-push.client'
 
 const router = Router()
 
@@ -36,6 +37,13 @@ router.post('/', requireAuth, async (req, res) => {
       },
       { userIds: [userId] },
     )
+
+    if (post.publicationStatus === 'PENDING_APPROVAL') {
+      void notifyAdminsOfNewPost({
+        publicId: post.publicId,
+        title: post.title,
+      })
+    }
 
     return res.status(201).json({
       data: post,

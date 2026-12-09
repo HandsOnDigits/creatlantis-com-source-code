@@ -13,6 +13,7 @@ import passkeyRoutes from './auth/passkeys.routes'
 import moderationRoutes from './moderation/moderation.routes'
 import categoriesRoutes from './categories/categories.routes'
 import notificationsRoutes from './notifications/notifications.routes'
+import notificationsInternalRoutes from './notifications/notifications.internal.routes'
 import { closeModerationLockPool } from './db/moderation-lock.pool'
 
 const app = express()
@@ -51,6 +52,7 @@ app.use('/api/passkeys', passkeyRoutes)
 app.use('/api/moderation', moderationRoutes)
 app.use('/api/categories', categoriesRoutes)
 app.use('/api/notifications', notificationsRoutes)
+app.use('/api/internal/notifications', notificationsInternalRoutes)
 
 app.get('/api/health', async (_req, res, next) => {
   try {
