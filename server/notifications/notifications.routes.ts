@@ -13,6 +13,7 @@ router.use(requireAuth)
 const notificationTypes = [
   'FOLLOW',
   'POST_LIKE',
+  'POST_MENTION',
   'POST_COMMENT',
   'PROFILE_COMMENT',
   'COMMENT_REPLY',

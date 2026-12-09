@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'343dc298713d086ee536f56f7a2b390523f038be4fcfaa98d9bd3b58da652c63'>;
+  StorageHashBase<'c40e90427d396f6d0974325d3089c3362552e21bf55a57367098ae55243868ab'>;
 export type ExecutionHash =
   ExecutionHashBase<'d9099bd90e9977f00251a71abd42f994e2f6c376c752c11efcff7ab9c4367cd5'>;
 export type ProfileHash =
@@ -300,6 +300,7 @@ type FieldTypeOverrides = {
             | 'FOLLOW'
             | 'POST_LIKE'
             | 'POST_COMMENT'
+            | 'POST_MENTION'
             | 'PROFILE_COMMENT'
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
@@ -314,6 +315,7 @@ type FieldTypeOverrides = {
             | 'FOLLOW'
             | 'POST_LIKE'
             | 'POST_COMMENT'
+            | 'POST_MENTION'
             | 'PROFILE_COMMENT'
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
@@ -332,6 +334,7 @@ type FieldTypeOverrides = {
             | 'FOLLOW'
             | 'POST_LIKE'
             | 'POST_COMMENT'
+            | 'POST_MENTION'
             | 'PROFILE_COMMENT'
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
@@ -346,6 +349,7 @@ type FieldTypeOverrides = {
             | 'FOLLOW'
             | 'POST_LIKE'
             | 'POST_COMMENT'
+            | 'POST_MENTION'
             | 'PROFILE_COMMENT'
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
@@ -420,6 +424,7 @@ type ColumnTypeOverrides = {
           | 'FOLLOW'
           | 'POST_LIKE'
           | 'POST_COMMENT'
+          | 'POST_MENTION'
           | 'PROFILE_COMMENT'
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
@@ -434,6 +439,7 @@ type ColumnTypeOverrides = {
           | 'FOLLOW'
           | 'POST_LIKE'
           | 'POST_COMMENT'
+          | 'POST_MENTION'
           | 'PROFILE_COMMENT'
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
@@ -452,6 +458,7 @@ type ColumnTypeOverrides = {
           | 'FOLLOW'
           | 'POST_LIKE'
           | 'POST_COMMENT'
+          | 'POST_MENTION'
           | 'PROFILE_COMMENT'
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
@@ -466,6 +473,7 @@ type ColumnTypeOverrides = {
           | 'FOLLOW'
           | 'POST_LIKE'
           | 'POST_COMMENT'
+          | 'POST_MENTION'
           | 'PROFILE_COMMENT'
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
@@ -3578,6 +3586,7 @@ type ContractBase = Omit<
                 'FOLLOW',
                 'POST_LIKE',
                 'POST_COMMENT',
+                'POST_MENTION',
                 'PROFILE_COMMENT',
                 'COMMENT_REPLY',
                 'POST_APPROVED',
@@ -6150,6 +6159,7 @@ type ContractBase = Omit<
               { readonly name: 'FOLLOW'; readonly value: 'FOLLOW' },
               { readonly name: 'POST_LIKE'; readonly value: 'POST_LIKE' },
               { readonly name: 'POST_COMMENT'; readonly value: 'POST_COMMENT' },
+              { readonly name: 'POST_MENTION'; readonly value: 'POST_MENTION' },
               { readonly name: 'PROFILE_COMMENT'; readonly value: 'PROFILE_COMMENT' },
               { readonly name: 'COMMENT_REPLY'; readonly value: 'COMMENT_REPLY' },
               { readonly name: 'POST_APPROVED'; readonly value: 'POST_APPROVED' },
@@ -6208,6 +6218,7 @@ type ContractBase = Omit<
             { readonly name: 'FOLLOW'; readonly value: 'FOLLOW' },
             { readonly name: 'POST_LIKE'; readonly value: 'POST_LIKE' },
             { readonly name: 'POST_COMMENT'; readonly value: 'POST_COMMENT' },
+            { readonly name: 'POST_MENTION'; readonly value: 'POST_MENTION' },
             { readonly name: 'PROFILE_COMMENT'; readonly value: 'PROFILE_COMMENT' },
             { readonly name: 'COMMENT_REPLY'; readonly value: 'COMMENT_REPLY' },
             { readonly name: 'POST_APPROVED'; readonly value: 'POST_APPROVED' },

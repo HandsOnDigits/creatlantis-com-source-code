@@ -5,6 +5,7 @@ export type NotificationType =
   | 'POST_LIKE'
   | 'POST_COMMENT'
   | 'PROFILE_COMMENT'
+  | 'POST_MENTION'
   | 'COMMENT_REPLY'
   | 'POST_APPROVED'
   | 'POST_REJECTED'

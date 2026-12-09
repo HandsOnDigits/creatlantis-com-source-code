@@ -5,6 +5,7 @@ import { publishLiveEvent } from '../../../live/live.service'
 import { createPost } from '../../post-create.service'
 import { createPostSchema } from '../../posts.schemas'
 import { notifyAdminsOfNewPost } from '../../../notifications/admin-push.client'
+import { notifyPostMentions } from '../../../notifications/post-mentions.service'
 
 const router = Router()
 
@@ -28,6 +29,15 @@ router.post('/', requireAuth, async (req, res) => {
         error: 'One or more media files or categories are unavailable.',
       })
     }
+
+    void notifyPostMentions({
+      postPublicId: post.publicId,
+      postTitle: post.title,
+      content: post.content,
+      actorId: userId,
+    }).catch((error) => {
+      console.error('Failed to notify post mentions:', error)
+    })
 
     publishLiveEvent(
       'post.created',

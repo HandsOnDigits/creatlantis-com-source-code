@@ -33,6 +33,11 @@ const notificationGroups: {
         description: 'When someone comments on your posts.',
       },
       {
+        type: 'POST_MENTION',
+        label: 'Post mentions',
+        description: 'When someone mentions you in a post.',
+      },
+      {
         type: 'PROFILE_COMMENT',
         label: 'Profile comments',
         description: 'When someone comments on your profile.',

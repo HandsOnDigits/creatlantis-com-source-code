@@ -1,6 +1,7 @@
 import { db } from '../../src/prisma/db'
 import { mainQueryPool } from '../db/main-query.pool'
 import { reconcileMediaPublication } from '../storage/media-publication.service'
+import { notifyPostMentions } from '../notifications/post-mentions.service'
 import { normalizeTags } from './posts.helpers'
 import {
   InvalidPostCategoryError,
@@ -27,6 +28,9 @@ export async function updatePost(
     ])
     advisoryLockAcquired = true
 
+    let previousTitle = ''
+    let previousContent: string | null = null
+
     const updatedPost = await db.transaction(async (tx) => {
       const existingPost = await tx.orm.public.Post.where({
         id: postId,
@@ -34,6 +38,7 @@ export async function updatePost(
       })
         .select(
           'id',
+          'publicId',
           'type',
           'title',
           'content',
@@ -46,6 +51,9 @@ export async function updatePost(
       if (!existingPost) {
         return null
       }
+
+      previousTitle = existingPost.title
+      previousContent = existingPost.content
 
       // Validate the destination folder before changing the post.
       if (data.folderId !== undefined && data.folderId !== null) {
@@ -193,6 +201,7 @@ export async function updatePost(
       })
         .select(
           'id',
+          'publicId',
           'type',
           'title',
           'content',
@@ -250,6 +259,17 @@ export async function updatePost(
     if (!updatedPost) {
       return null
     }
+
+    void notifyPostMentions({
+      postPublicId: updatedPost.publicId,
+      postTitle: updatedPost.title,
+      content: updatedPost.content,
+      actorId: userId,
+      previousTitle,
+      previousContent,
+    }).catch((error) => {
+      console.error('Failed to notify post mentions:', error)
+    })
 
     // Release the content lock before acquiring the publication lock.
     // Both locks use the same per-user advisory lock.

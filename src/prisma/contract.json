@@ -214,6 +214,10 @@
                 "value": "POST_COMMENT"
               },
               {
+                "name": "POST_MENTION",
+                "value": "POST_MENTION"
+              },
+              {
                 "name": "PROFILE_COMMENT",
                 "value": "PROFILE_COMMENT"
               },
@@ -5630,8 +5634,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "Notification_type_check_28bdaee5",
+                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "Notification_type_check_02d94ff8",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -5780,8 +5784,8 @@
             "NotificationPreference": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "NotificationPreference_type_check_28bdaee5",
+                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "NotificationPreference_type_check_02d94ff8",
                   "prefix": "NotificationPreference_type_check"
                 }
               ],
@@ -7437,6 +7441,7 @@
                 "FOLLOW",
                 "POST_LIKE",
                 "POST_COMMENT",
+                "POST_MENTION",
                 "PROFILE_COMMENT",
                 "COMMENT_REPLY",
                 "POST_APPROVED",
@@ -7471,7 +7476,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "343dc298713d086ee536f56f7a2b390523f038be4fcfaa98d9bd3b58da652c63"
+    "storageHash": "c40e90427d396f6d0974325d3089c3362552e21bf55a57367098ae55243868ab"
   },
   "execution": {
     "executionHash": "d9099bd90e9977f00251a71abd42f994e2f6c376c752c11efcff7ab9c4367cd5",

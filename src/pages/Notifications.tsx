@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useNotifications } from '../components/NotificationContext'
 
 import NavTabs, { type NavTab } from '../components/NavTabs'
@@ -10,6 +11,8 @@ type NotificationFilter = 'ALL' | 'UNREAD' | 'READ'
 function Notifications() {
   const { notifications, unreadCount, loading, error, markRead, markAllRead } =
     useNotifications()
+
+  const navigate = useNavigate()
 
   const [activeTab, setActiveTab] = useState<NotificationFilter>('ALL')
   const [actionError, setActionError] = useState<string | null>(null)
@@ -38,6 +41,36 @@ function Notifications() {
       setActionError('Unable to mark this notification as read.')
     } finally {
       setMarkingId(null)
+    }
+  }
+
+  async function handleOpenMention(notificationId: string, data: unknown) {
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      !('postPublicId' in data) ||
+      typeof data.postPublicId !== 'string' ||
+      !/^[A-Za-z0-9_-]{8}$/.test(data.postPublicId)
+    ) {
+      setActionError('Unable to open this post.')
+      return
+    }
+
+    try {
+      setActionError(null)
+
+      const notification = notifications.find(
+        (item) => item.id === notificationId,
+      )
+
+      if (notification?.readAt === null) {
+        await markRead(notificationId)
+      }
+
+      navigate(`/posts/${data.postPublicId}`)
+    } catch (err) {
+      console.error('Failed to open mentioned post:', err)
+      setActionError('Unable to open this post.')
     }
   }
 
@@ -138,6 +171,18 @@ function Notifications() {
                     <p className="mt-1 wrap-break-word whitespace-pre-wrap">
                       {notification.message}
                     </p>
+                  )}
+
+                  {notification.type === 'POST_MENTION' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleOpenMention(notification.id, notification.data)
+                      }
+                      className="edit mt-2 self-start"
+                    >
+                      View post
+                    </button>
                   )}
 
                   <time
