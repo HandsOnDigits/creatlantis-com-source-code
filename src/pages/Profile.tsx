@@ -350,6 +350,10 @@ function Profile() {
             removeContentPost(postId)
             setFolderRefreshKey((current) => current + 1)
           }}
+          onPostDeleted={(postId) => {
+            removeContentPost(postId)
+            setFolderRefreshKey((current) => current + 1)
+          }}
           folderRefreshKey={folderRefreshKey}
         />
       )}
@@ -363,6 +367,7 @@ function Profile() {
           onLoadMore={() => {}}
           emptyMessage="No favorite posts yet."
           onPostMoved={() => {}}
+          onPostDeleted={() => {}}
           folderRefreshKey={folderRefreshKey}
         />
       )}

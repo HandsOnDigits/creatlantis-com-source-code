@@ -215,4 +215,9 @@ export const postsApi = {
   recordView(id: number) {
     return api.post<ApiResponse<{ counted: boolean }>>(`/api/posts/${id}/view`)
   },
+
+  // DELETE /api/posts/:publicId
+  delete(publicId: string) {
+    return api.delete<void>(`/api/posts/${encodeURIComponent(publicId)}`)
+  },
 }

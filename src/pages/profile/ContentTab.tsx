@@ -66,6 +66,7 @@ interface ContentTabProps {
   username?: string
   onLoadMore: () => void
   onPostMoved: (postId: number) => void
+  onPostDeleted: (postId: number) => void
   emptyMessage?: string
   folderRefreshKey: number
 }
@@ -78,6 +79,7 @@ function ContentTab({
   username,
   onLoadMore,
   onPostMoved,
+  onPostDeleted,
   emptyMessage = 'No published content yet.',
   folderRefreshKey,
 }: ContentTabProps) {
@@ -111,6 +113,9 @@ function ContentTab({
   const [newFolderName, setNewFolderName] = useState('')
   const [newFolderParentId, setNewFolderParentId] = useState('')
   const [creatingFolder, setCreatingFolder] = useState(false)
+
+  const [deletingPostId, setDeletingPostId] = useState<number | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -241,6 +246,29 @@ function ContentTab({
     }
   }
 
+  async function handleDeletePost(post: Post) {
+    if (
+      !showFolders ||
+      deletingPostId !== null ||
+      !window.confirm(`Delete "${post.title}"? This action cannot be undone.`)
+    ) {
+      return
+    }
+
+    setDeletingPostId(post.id)
+    setDeleteError(null)
+
+    try {
+      await postsApi.delete(post.publicId)
+      onPostDeleted(post.id)
+    } catch (error) {
+      console.error('Failed to delete post:', error)
+      setDeleteError('Could not delete the post. Please try again.')
+    } finally {
+      setDeletingPostId(null)
+    }
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -329,7 +357,26 @@ function ContentTab({
                           </Link>
 
                           {showFolders && (
-                            <OriginalDownloadLink mediaId={firstImage.id} />
+                            <div className="flex items-center justify-between gap-2">
+                              <OriginalDownloadLink mediaId={firstImage.id} />
+
+                              <button
+                                type="button"
+                                onPointerDown={(event) =>
+                                  event.stopPropagation()
+                                }
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  void handleDeletePost(post)
+                                }}
+                                disabled={deletingPostId !== null || movingPost}
+                                className="delete"
+                              >
+                                {deletingPostId === post.id
+                                  ? 'Deleting...'
+                                  : 'Delete'}
+                              </button>
+                            </div>
                           )}
                         </div>
                       </DraggablePost>
@@ -356,6 +403,7 @@ function ContentTab({
                       key={post.id}
                       postId={post.id}
                       disabled={!showFolders}
+                      className="flex flex-col"
                     >
                       <article
                         className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${
@@ -388,6 +436,23 @@ function ContentTab({
                           Read journal
                         </Link>
                       </article>
+
+                      {showFolders && (
+                        <button
+                          type="button"
+                          onPointerDown={(event) => event.stopPropagation()}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            void handleDeletePost(post)
+                          }}
+                          disabled={deletingPostId !== null || movingPost}
+                          className="delete"
+                        >
+                          {deletingPostId === post.id
+                            ? 'Deleting...'
+                            : 'Delete'}
+                        </button>
+                      )}
                     </DraggablePost>
                   ))}
                 </div>
@@ -568,9 +633,9 @@ function ContentTab({
 
         {movingPost && <p className="text-sm opacity-60">Moving post...</p>}
 
-        {moveError && (
+        {deleteError && (
           <p role="alert" className="error-feedback">
-            {moveError}
+            {deleteError}
           </p>
         )}
       </div>
