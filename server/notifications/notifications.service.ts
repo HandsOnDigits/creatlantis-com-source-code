@@ -1,5 +1,6 @@
 import { db } from '../../src/prisma/db'
 import { publishLiveEvent } from '../live/live.service'
+import { sendPushNotification } from './push.service'
 
 export type NotificationType =
   | 'FOLLOW'
@@ -75,6 +76,15 @@ export async function createNotification(input: CreateNotificationInput) {
     },
     { userIds: [input.recipientId] },
   )
+
+  void sendPushNotification(input.recipientId, {
+    title: input.title,
+    body: input.message ?? '',
+    notificationId: notification.id,
+    type: notification.type,
+  }).catch((error) => {
+    console.error('Unexpected push notification error:', error)
+  })
 
   return notification
 }

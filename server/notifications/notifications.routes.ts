@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { randomUUID } from 'node:crypto'
 
 import { db } from '../../src/prisma/db'
 import { mainQueryPool } from '../db/main-query.pool'
@@ -317,6 +318,107 @@ router.patch('/preferences', async (req, res) => {
       type,
       enabled: savedByType.get(type) ?? true,
     })),
+  })
+})
+
+const pushSubscriptionSchema = z
+  .object({
+    endpoint: z
+      .string()
+      .url()
+      .max(2048)
+      .refine((value) => new URL(value).protocol === 'https:'),
+    expirationTime: z.number().nullable().optional(),
+    keys: z
+      .object({
+        p256dh: z.string().min(1).max(200),
+        auth: z.string().min(1).max(200),
+      })
+      .strict(),
+  })
+  .strict()
+
+const pushUnsubscribeSchema = z
+  .object({
+    endpoint: z.string().url().max(2048),
+  })
+  .strict()
+
+// Return the public VAPID key to the authenticated browser.
+router.get('/push/vapid-public-key', (_req, res) => {
+  const publicKey = process.env.VAPID_PUBLIC_KEY
+
+  if (!publicKey) {
+    return res.status(503).json({
+      error: 'Push notifications are not configured',
+    })
+  }
+
+  return res.json({ publicKey })
+})
+
+// Save or update this user's browser push subscription.
+router.post('/push/subscribe', async (req, res) => {
+  const parsed = pushSubscriptionSchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Invalid push subscription',
+      details: parsed.error.issues,
+    })
+  }
+
+  const userId = req.auth!.userId
+  const { endpoint, keys } = parsed.data
+
+  await mainQueryPool.query(
+    `
+      INSERT INTO public."PushSubscription" (
+        "id",
+        "userId",
+        "endpoint",
+        "p256dh",
+        "auth",
+        "createdAt",
+        "updatedAt"
+      )
+      VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+      ON CONFLICT ("endpoint")
+      DO UPDATE SET
+        "userId" = EXCLUDED."userId",
+        "p256dh" = EXCLUDED."p256dh",
+        "auth" = EXCLUDED."auth",
+        "updatedAt" = NOW()
+    `,
+    [randomUUID(), userId, endpoint, keys.p256dh, keys.auth],
+  )
+
+  return res.json({ success: true })
+})
+
+// Remove only this user's subscription for the supplied endpoint.
+router.delete('/push/subscribe', async (req, res) => {
+  const parsed = pushUnsubscribeSchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Invalid push subscription endpoint',
+      details: parsed.error.issues,
+    })
+  }
+
+  const result = await mainQueryPool.query(
+    `
+      DELETE FROM public."PushSubscription"
+      WHERE "userId" = $1
+        AND "endpoint" = $2
+    `,
+    [req.auth!.userId, parsed.data.endpoint],
+  )
+
+  return res.json({
+    success: true,
+    deleted: (result.rowCount ?? 0) > 0,
   })
 })
 

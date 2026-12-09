@@ -115,6 +115,7 @@ model User {
   notificationsReceived   Notification[]           @relation(name: "NotificationRecipient")
   notificationsActed      Notification[]           @relation(name: "NotificationActor")
   notificationPreferences NotificationPreference[]
+  pushSubscriptions       PushSubscription[]
 
   // Comments
   commentsAuthored        Comment[]     @relation("CommentAuthor")
@@ -578,6 +579,22 @@ model NotificationPreference {
   updatedAt temporal.UpdatedAtString
 
   @@id([userId, type])
+}
+
+model PushSubscription {
+  id String @id @onCreate(uuid())
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+
+  endpoint String @unique
+  p256dh   String
+  auth     String
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.UpdatedAtString
+
+  @@index([userId])
 }
 
 model InviteKey {

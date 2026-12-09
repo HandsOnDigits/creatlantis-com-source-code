@@ -1,4 +1,4 @@
-﻿import { api } from './client'
+﻿import { api, apiRequest } from './client'
 
 export type NotificationType =
   | 'FOLLOW'
@@ -100,6 +100,32 @@ export const notificationsApi = {
     return api.patch<NotificationPreferencesResponse>(
       '/api/notifications/preferences',
       { preferences },
+    )
+  },
+
+  // GET /api/notifications/push/vapid-public-key
+  getPushVapidPublicKey() {
+    return api.get<{ publicKey: string }>(
+      '/api/notifications/push/vapid-public-key',
+    )
+  },
+
+  // POST /api/notifications/push/subscribe
+  subscribeToPush(subscription: PushSubscriptionJSON) {
+    return api.post<{ success: boolean }>(
+      '/api/notifications/push/subscribe',
+      subscription,
+    )
+  },
+
+  // DELETE /api/notifications/push/subscribe
+  unsubscribeFromPush(endpoint: string) {
+    return apiRequest<{ success: boolean; deleted: boolean }>(
+      '/api/notifications/push/subscribe',
+      {
+        method: 'DELETE',
+        body: JSON.stringify({ endpoint }),
+      },
     )
   },
 }
