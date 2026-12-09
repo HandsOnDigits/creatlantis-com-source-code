@@ -24,6 +24,10 @@
       "model": "AdminPasskey",
       "namespace": "public"
     },
+    "AdminPushSubscription": {
+      "model": "AdminPushSubscription",
+      "namespace": "public"
+    },
     "AdminRecoveryCode": {
       "model": "AdminRecoveryCode",
       "namespace": "public"
@@ -342,6 +346,21 @@
                 },
                 "to": {
                   "model": "AdminPasskey",
+                  "namespace": "public"
+                }
+              },
+              "pushSubscriptions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "adminId"
+                  ]
+                },
+                "to": {
+                  "model": "AdminPushSubscription",
                   "namespace": "public"
                 }
               },
@@ -839,6 +858,94 @@
               },
               "namespaceId": "public",
               "table": "AdminPasskey"
+            }
+          },
+          "AdminPushSubscription": {
+            "fields": {
+              "adminId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "auth": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "endpoint": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "p256dh": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "admin": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "adminId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "AdminAccount",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "adminId": {
+                  "column": "adminId"
+                },
+                "auth": {
+                  "column": "auth"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "endpoint": {
+                  "column": "endpoint"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "p256dh": {
+                  "column": "p256dh"
+                }
+              },
+              "namespaceId": "public",
+              "table": "AdminPushSubscription"
             }
           },
           "AdminRecoveryCode": {
@@ -1710,6 +1817,88 @@
                 }
               ]
             },
+            "AdminPushSubscription": {
+              "columns": {
+                "adminId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "auth": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "endpoint": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "p256dh": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "AdminPushSubscription_adminId_idx_530179db"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "adminId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AdminPushSubscription"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AdminAccount"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "adminId"
+                  ],
+                  "name": "AdminPushSubscription_adminId_idx_530179db",
+                  "prefix": "AdminPushSubscription_adminId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "endpoint"
+                  ]
+                }
+              ]
+            },
             "AdminRecoveryCode": {
               "columns": {
                 "adminId": {
@@ -2185,10 +2374,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d551cc10a6f2ec0c851fb052660234846d67b1a7189aa7d872dc1bf38a3469b3"
+    "storageHash": "9307b037a740ff1ab2ea90f7c241bbb5d9b604abafbf7fe03bf6d821c0c39d17"
   },
   "execution": {
-    "executionHash": "e897ca8943cda8f487e8e55eb92452b9f71b2a384f8fc4b3b6a363c479168c30",
+    "executionHash": "0d9f3a535feeb7ea290debfbf7d4b03f8a1ef60952e467e551aec7198e737322",
     "mutations": {
       "defaults": [
         {
@@ -2272,6 +2461,17 @@
           },
           "ref": {
             "entry": "AdminPasskey",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "AdminPushSubscription",
             "field": "id",
             "namespace": "public"
           }

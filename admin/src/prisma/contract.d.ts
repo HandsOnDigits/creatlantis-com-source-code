@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d551cc10a6f2ec0c851fb052660234846d67b1a7189aa7d872dc1bf38a3469b3'>;
+  StorageHashBase<'9307b037a740ff1ab2ea90f7c241bbb5d9b604abafbf7fe03bf6d821c0c39d17'>;
 export type ExecutionHash =
-  ExecutionHashBase<'e897ca8943cda8f487e8e55eb92452b9f71b2a384f8fc4b3b6a363c479168c30'>;
+  ExecutionHashBase<'0d9f3a535feeb7ea290debfbf7d4b03f8a1ef60952e467e551aec7198e737322'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -418,6 +418,7 @@ export namespace Models {
     mfa: public_AdminMfa | null;
     mfaMethodSelection: public_AdminMfaMethodSelection | null;
     passkeys: public_AdminPasskey[];
+    pushSubscriptions: public_AdminPushSubscription[];
     recoveryCodes: public_AdminRecoveryCode[];
     sessions: public_AdminSession[];
     readonly [RelationKeys]?:
@@ -426,6 +427,7 @@ export namespace Models {
       | 'mfa'
       | 'mfaMethodSelection'
       | 'passkeys'
+      | 'pushSubscriptions'
       | 'recoveryCodes'
       | 'sessions';
   };
@@ -473,6 +475,16 @@ export namespace Models {
     publicKey: FieldOutputTypes['public']['AdminPasskey']['publicKey'];
     signCount: FieldOutputTypes['public']['AdminPasskey']['signCount'];
     transports: FieldOutputTypes['public']['AdminPasskey']['transports'];
+    admin: public_AdminAccount;
+    readonly [RelationKeys]?: 'admin';
+  };
+  export type public_AdminPushSubscription = {
+    adminId: FieldOutputTypes['public']['AdminPushSubscription']['adminId'];
+    auth: FieldOutputTypes['public']['AdminPushSubscription']['auth'];
+    createdAt: FieldOutputTypes['public']['AdminPushSubscription']['createdAt'];
+    endpoint: FieldOutputTypes['public']['AdminPushSubscription']['endpoint'];
+    id: FieldOutputTypes['public']['AdminPushSubscription']['id'];
+    p256dh: FieldOutputTypes['public']['AdminPushSubscription']['p256dh'];
     admin: public_AdminAccount;
     readonly [RelationKeys]?: 'admin';
   };
@@ -524,6 +536,7 @@ export declare const models: {
     AdminMfa: Models.public_AdminMfa;
     AdminMfaMethodSelection: Models.public_AdminMfaMethodSelection;
     AdminPasskey: Models.public_AdminPasskey;
+    AdminPushSubscription: Models.public_AdminPushSubscription;
     AdminRecoveryCode: Models.public_AdminRecoveryCode;
     AdminSession: Models.public_AdminSession;
     Report: Models.public_Report;
@@ -932,6 +945,71 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly AdminPushSubscription: {
+              columns: {
+                readonly adminId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly auth: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly endpoint: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly p256dh: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['endpoint'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'AdminPushSubscription_adminId_idx_530179db';
+                  readonly prefix: 'AdminPushSubscription_adminId_idx';
+                  readonly columns: readonly ['adminId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AdminPushSubscription';
+                    readonly columns: readonly ['adminId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AdminAccount';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly AdminRecoveryCode: {
               columns: {
                 readonly adminId: {
@@ -1298,6 +1376,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'AdminPasskey';
     };
+    readonly AdminPushSubscription: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AdminPushSubscription';
+    };
     readonly AdminRecoveryCode: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'AdminRecoveryCode';
@@ -1414,6 +1496,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'AdminPasskey';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['adminId'];
+                };
+              };
+              readonly pushSubscriptions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AdminPushSubscription';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -1733,6 +1826,63 @@ type ContractBase = Omit<
                 readonly publicKey: { readonly column: 'publicKey' };
                 readonly signCount: { readonly column: 'signCount' };
                 readonly transports: { readonly column: 'transports' };
+              };
+            };
+          };
+          readonly AdminPushSubscription: {
+            readonly fields: {
+              readonly adminId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly auth: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly endpoint: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly p256dh: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly admin: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AdminAccount';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['adminId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'AdminPushSubscription';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly adminId: { readonly column: 'adminId' };
+                readonly auth: { readonly column: 'auth' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly endpoint: { readonly column: 'endpoint' };
+                readonly id: { readonly column: 'id' };
+                readonly p256dh: { readonly column: 'p256dh' };
               };
             };
           };
@@ -2181,6 +2331,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'AdminPasskey';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'AdminPushSubscription';
             readonly field: 'id';
             readonly namespace: 'public';
           };

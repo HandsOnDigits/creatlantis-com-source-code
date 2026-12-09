@@ -1,5 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
+import AdminNotificationSettings from './AdminNotificationSettings'
+
 const navigation = [
   {
     label: 'Dashboard',
@@ -93,10 +95,12 @@ export default function AdminLayout() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="border-admin-border flex h-16 items-center border-b px-6">
+        <header className="border-admin-border flex min-h-16 items-center justify-between gap-4 border-b px-6 py-3">
           <span className="text-admin-muted text-sm font-medium">
             Administration panel
           </span>
+
+          <AdminNotificationSettings />
         </header>
 
         <main className="p-6 md:p-8">
