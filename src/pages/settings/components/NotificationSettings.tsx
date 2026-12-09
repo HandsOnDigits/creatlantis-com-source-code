@@ -58,6 +58,16 @@ const notificationGroups: {
         label: 'Post rejected',
         description: 'When one of your posts is rejected.',
       },
+      {
+        type: 'AVATAR_APPROVED',
+        label: 'Avatar approved',
+        description: 'When your avatar is approved.',
+      },
+      {
+        type: 'AVATAR_REJECTED',
+        label: 'Avatar rejected',
+        description: 'When your avatar is rejected.',
+      },
     ],
   },
   {
