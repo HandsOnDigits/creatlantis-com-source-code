@@ -3,12 +3,15 @@ import {
   deleteOriginalObject,
   verifyPublicObject,
 } from '../../storage/b2.client'
+
 import {
+  cleanupEligibleMediaStaging,
   getMediaTransferRecord,
   recoverMissingMediaPublicObjects,
   reconcileMediaPublication,
 } from '../../storage/media-publication.service'
 import { isMediaPubliclyEligible } from '../../storage/content-visibility.service'
+
 import { processMediaJob } from './media.processor'
 
 import { cleanupOrphanedMedia, cleanupRejectedPosts } from './media.cleanup'
@@ -87,6 +90,8 @@ async function scanPublicMediaIntegrity(): Promise<void> {
     .select('id')
     .all()
 
+  let cleaned = 0
+
   for (const record of mediaRecords) {
     try {
       if (!(await isMediaPubliclyEligible(db, record.id))) {
@@ -146,6 +151,13 @@ async function scanPublicMediaIntegrity(): Promise<void> {
 
         console.log(`Public objects recovered for media ${record.id}`)
       }
+
+      const wasCleaned = await cleanupEligibleMediaStaging(db, record.id)
+
+      if (wasCleaned) {
+        cleaned += 1
+        console.log(`Cleaned staging copies for media ${record.id}`)
+      }
     } catch (error) {
       console.error(
         `Public media integrity check failed for ${record.id}:`,
@@ -155,7 +167,7 @@ async function scanPublicMediaIntegrity(): Promise<void> {
   }
 
   console.log(
-    `Public media integrity scan completed. Checked ${mediaRecords.length} READY media records.`,
+    `Public media integrity scan completed. Checked ${mediaRecords.length} READY media records; staging cleanup completed for ${cleaned}.`,
   )
 }
 

@@ -461,3 +461,75 @@ export async function reconcileFolderMediaPublication(
     await reconcileMediaPublication(database, mediaId, lock)
   }
 }
+
+export async function cleanupEligibleMediaStaging(
+  database: Database,
+  mediaId: string,
+  lock?: MediaPublicationLock,
+): Promise<boolean> {
+  const owner = await database.orm.public.Media.where({ id: mediaId })
+    .select('id', 'userId')
+    .first()
+
+  if (!owner) {
+    return false
+  }
+
+  const withLock = await resolveMediaPublicationLock(lock)
+
+  return withLock(owner.userId, async () => {
+    if (!(await isMediaPubliclyEligible(database, mediaId))) {
+      return false
+    }
+
+    const { media, variants } = await getMediaTransferRecord(
+      database,
+      mediaId,
+      true,
+    )
+
+    if (media.originalSize === null || !media.publicOriginalKey) {
+      return false
+    }
+
+    // Verify the public original before considering any deletion.
+    const originalExists = await verifyPublicObject(
+      media.publicOriginalKey,
+      Number(media.originalSize),
+      media.originalMimeType,
+    )
+
+    if (!originalExists) {
+      return false
+    }
+
+    // Verify every public variant before deleting any staging object.
+    for (const variant of variants) {
+      if (!variant.publicObjectKey) {
+        return false
+      }
+
+      const contentType =
+        variant.format === 'WEBP' ? 'image/webp' : 'image/avif'
+
+      const exists = await verifyPublicObject(
+        variant.publicObjectKey,
+        Number(variant.size),
+        contentType,
+      )
+
+      if (!exists) {
+        return false
+      }
+    }
+
+    // All public objects are verified. Staging copies can now be deleted.
+    await deleteOriginalObject(media.originalKey)
+
+    for (const variant of variants) {
+      await deleteOriginalObject(variant.objectKey)
+    }
+
+    return true
+  })
+}
