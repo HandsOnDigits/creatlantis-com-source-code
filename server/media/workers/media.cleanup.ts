@@ -18,17 +18,253 @@ type MediaVariantKeys = {
   publicObjectKey: string | null
 }
 
+type RejectedPostMedia = {
+  mediaId: string
+  userId: number
+}
+
 async function cleanupRejectedPosts(): Promise<void> {
-  const result = await mainQueryPool.query(`
-    DELETE FROM "Post"
-    WHERE "publicationStatus" = 'REJECTED'
+  const usersResult = await mainQueryPool.query<{ userId: number }>(`
+    SELECT DISTINCT p."authorId" AS "userId"
+    FROM "Post" p
+    WHERE p."publicationStatus" = 'REJECTED'
   `)
 
-  const deleted = result.rowCount ?? 0
+  let totalDeletedPosts = 0
+  let totalDeletedMedia = 0
 
-  if (deleted > 0) {
-    console.log(`Deleted ${deleted} rejected posts`)
+  for (const { userId } of usersResult.rows) {
+    try {
+      await withMediaPublicationLock(userId, async () => {
+        // Collect media while holding the same lock used by post edits
+        // and other operations that can add media references.
+        const mediaResult = await mainQueryPool.query<{ mediaId: string }>(
+          `
+            SELECT DISTINCT pm."mediaId"
+            FROM "Post" p
+            INNER JOIN "PostMedia" pm ON pm."postId" = p.id
+            WHERE p."authorId" = $1
+              AND p."publicationStatus" = 'REJECTED'
+          `,
+          [userId],
+        )
+
+        const deletedResult = await mainQueryPool.query(
+          `
+            DELETE FROM "Post"
+            WHERE "authorId" = $1
+              AND "publicationStatus" = 'REJECTED'
+          `,
+          [userId],
+        )
+
+        const deleted = deletedResult.rowCount ?? 0
+        totalDeletedPosts += deleted
+
+        if (deleted > 0) {
+          totalDeletedMedia += await deleteUnreferencedMedia(
+            mediaResult.rows.map((row) => row.mediaId),
+            userId,
+          )
+        }
+      })
+    } catch (error) {
+      console.error(`Rejected-post cleanup failed for user ${userId}:`, error)
+    }
   }
+
+  if (totalDeletedPosts > 0) {
+    console.log(`Deleted ${totalDeletedPosts} rejected posts`)
+  }
+
+  if (totalDeletedMedia > 0) {
+    console.log(
+      `Immediately deleted ${totalDeletedMedia} unreferenced rejected media records`,
+    )
+  }
+}
+
+async function deleteUnreferencedMedia(
+  mediaIds: string[],
+  userId: number,
+): Promise<number> {
+  let deletedCount = 0
+
+  for (const mediaId of [...new Set(mediaIds)]) {
+    const client = await mainQueryPool.connect()
+
+    let candidate: OrphanCandidate | undefined
+    let variants: MediaVariantKeys[] = []
+
+    try {
+      await client.query('BEGIN')
+
+      const candidateResult = await client.query<OrphanCandidate>(
+        `
+          SELECT
+            m.id,
+            m."originalKey",
+            m."publicOriginalKey"
+          FROM "Media" m
+          WHERE m.id = $1
+            AND m."userId" = $2
+            AND m.status = 'READY'
+            AND m."folderId" IS NULL
+          FOR UPDATE
+        `,
+        [mediaId, userId],
+      )
+
+      candidate = candidateResult.rows[0]
+
+      if (!candidate) {
+        await client.query('COMMIT')
+        continue
+      }
+
+      const referenceResult = await client.query<{ referenced: boolean }>(
+        `
+          SELECT (
+            EXISTS (
+              SELECT 1
+              FROM "PostMedia" pm
+              WHERE pm."mediaId" = m.id
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM "MediaReference" mr
+              WHERE mr."mediaId" = m.id
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM "MediaDownloadReference" mdr
+              WHERE mdr."mediaId" = m.id
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM "Folder" f
+              WHERE f."thumbnailMediaId" = m.id
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM "Folder" f
+              INNER JOIN "MediaReference" mr
+                ON mr.id = f."thumbnailReferenceId"
+              WHERE mr."mediaId" = m.id
+            )
+          ) AS referenced
+          FROM "Media" m
+          WHERE m.id = $1
+        `,
+        [candidate.id],
+      )
+
+      if (referenceResult.rows[0]?.referenced) {
+        await client.query('COMMIT')
+        continue
+      }
+
+      const variantsResult = await client.query<MediaVariantKeys>(
+        `
+          SELECT "objectKey", "publicObjectKey"
+          FROM "MediaVariant"
+          WHERE "mediaId" = $1
+        `,
+        [candidate.id],
+      )
+
+      variants = variantsResult.rows
+
+      await client.query('COMMIT')
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined)
+      throw error
+    } finally {
+      client.release()
+    }
+
+    if (!candidate) {
+      continue
+    }
+
+    // Delete storage objects outside the database transaction.
+    // If any deletion fails, the Media record remains for retry.
+    await deleteOriginalObject(candidate.originalKey)
+
+    for (const variant of variants) {
+      await deleteOriginalObject(variant.objectKey)
+    }
+
+    if (candidate.publicOriginalKey) {
+      await deletePublicObject(candidate.publicOriginalKey)
+    }
+
+    for (const variant of variants) {
+      if (variant.publicObjectKey) {
+        await deletePublicObject(variant.publicObjectKey)
+      }
+    }
+
+    // Recheck references and remove the database record.
+    // The per-user publication lock remains held throughout this function.
+    const deleteClient = await mainQueryPool.connect()
+
+    try {
+      await deleteClient.query('BEGIN')
+
+      const deleteResult = await deleteClient.query(
+        `
+          DELETE FROM "Media" m
+          WHERE m.id = $1
+            AND m."userId" = $2
+            AND m.status = 'READY'
+            AND m."folderId" IS NULL
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "PostMedia" pm
+              WHERE pm."mediaId" = m.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "MediaReference" mr
+              WHERE mr."mediaId" = m.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "MediaDownloadReference" mdr
+              WHERE mdr."mediaId" = m.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "Folder" f
+              WHERE f."thumbnailMediaId" = m.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "Folder" f
+              INNER JOIN "MediaReference" mr
+                ON mr.id = f."thumbnailReferenceId"
+              WHERE mr."mediaId" = m.id
+            )
+        `,
+        [candidate.id, userId],
+      )
+
+      await deleteClient.query('COMMIT')
+
+      if ((deleteResult.rowCount ?? 0) > 0) {
+        deletedCount += 1
+        console.log(`Deleted rejected media ${candidate.id}`)
+      }
+    } catch (error) {
+      await deleteClient.query('ROLLBACK').catch(() => undefined)
+      throw error
+    } finally {
+      deleteClient.release()
+    }
+  }
+
+  return deletedCount
 }
 
 async function markOrphanedMedia(userId: number): Promise<void> {
@@ -58,6 +294,13 @@ async function markOrphanedMedia(userId: number): Promise<void> {
             FROM "Folder" f
             WHERE f."thumbnailMediaId" = m.id
           )
+          OR EXISTS (
+            SELECT 1
+            FROM "Folder" f
+            INNER JOIN "MediaReference" mr
+              ON mr.id = f."thumbnailReferenceId"
+            WHERE mr."mediaId" = m.id
+          )
         THEN NULL
         ELSE COALESCE(m."orphanedAt", NOW())
       END
@@ -72,6 +315,10 @@ async function deleteExpiredOrphanedMedia(userId: number): Promise<number> {
   let deletedCount = 0
 
   while (true) {
+    let candidate: OrphanCandidate | undefined
+    let variants: MediaVariantKeys[] = []
+
+    // Phase 1: inspect and lock the candidate in the database.
     const client = await mainQueryPool.connect()
 
     try {
@@ -87,8 +334,7 @@ async function deleteExpiredOrphanedMedia(userId: number): Promise<number> {
           WHERE m."userId" = $1
             AND m.status = 'READY'
             AND m."folderId" IS NULL
-            AND m."orphanedAt" <=
-              NOW() - ($2::interval)
+            AND m."orphanedAt" <= NOW() - ($2::interval)
           ORDER BY m."orphanedAt" ASC
           LIMIT 1
           FOR UPDATE SKIP LOCKED
@@ -96,7 +342,7 @@ async function deleteExpiredOrphanedMedia(userId: number): Promise<number> {
         [userId, MEDIA_ORPHAN_GRACE_PERIOD],
       )
 
-      const candidate = candidateResult.rows[0]
+      candidate = candidateResult.rows[0]
 
       if (!candidate) {
         await client.query('COMMIT')
@@ -163,42 +409,94 @@ async function deleteExpiredOrphanedMedia(userId: number): Promise<number> {
         [candidate.id],
       )
 
-      // Delete staging objects first. These operations are idempotent:
-      // missing B2 objects are treated as already deleted.
-      await deleteOriginalObject(candidate.originalKey)
-
-      for (const variant of variantsResult.rows) {
-        await deleteOriginalObject(variant.objectKey)
-      }
-
-      // Delete the public copies, if the media was published.
-      if (candidate.publicOriginalKey) {
-        await deletePublicObject(candidate.publicOriginalKey)
-      }
-
-      for (const variant of variantsResult.rows) {
-        if (variant.publicObjectKey) {
-          await deletePublicObject(variant.publicObjectKey)
-        }
-      }
-
-      await client.query(
-        `
-          DELETE FROM "Media"
-          WHERE id = $1
-        `,
-        [candidate.id],
-      )
+      variants = variantsResult.rows
 
       await client.query('COMMIT')
-
-      deletedCount += 1
-      console.log(`Deleted orphaned media ${candidate.id}`)
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined)
       throw error
     } finally {
       client.release()
+    }
+
+    if (!candidate) {
+      continue
+    }
+
+    // Phase 2: delete storage objects outside the database transaction.
+    // If deletion fails, the Media record remains available for retry.
+    await deleteOriginalObject(candidate.originalKey)
+
+    for (const variant of variants) {
+      await deleteOriginalObject(variant.objectKey)
+    }
+
+    if (candidate.publicOriginalKey) {
+      await deletePublicObject(candidate.publicOriginalKey)
+    }
+
+    for (const variant of variants) {
+      if (variant.publicObjectKey) {
+        await deletePublicObject(variant.publicObjectKey)
+      }
+    }
+
+    // Phase 3: recheck references and delete the database record.
+    const deleteClient = await mainQueryPool.connect()
+
+    try {
+      await deleteClient.query('BEGIN')
+
+      const deleteResult = await deleteClient.query(
+        `
+          DELETE FROM "Media" m
+          WHERE m.id = $1
+            AND m."userId" = $2
+            AND m.status = 'READY'
+            AND m."folderId" IS NULL
+            AND m."orphanedAt" <= NOW() - ($3::interval)
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "PostMedia" pm
+              WHERE pm."mediaId" = m.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "MediaReference" mr
+              WHERE mr."mediaId" = m.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "MediaDownloadReference" mdr
+              WHERE mdr."mediaId" = m.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "Folder" f
+              WHERE f."thumbnailMediaId" = m.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM "Folder" f
+              INNER JOIN "MediaReference" mr
+                ON mr.id = f."thumbnailReferenceId"
+              WHERE mr."mediaId" = m.id
+            )
+        `,
+        [candidate.id, userId, MEDIA_ORPHAN_GRACE_PERIOD],
+      )
+
+      await deleteClient.query('COMMIT')
+
+      if ((deleteResult.rowCount ?? 0) > 0) {
+        deletedCount += 1
+        console.log(`Deleted orphaned media ${candidate.id}`)
+      }
+    } catch (error) {
+      await deleteClient.query('ROLLBACK').catch(() => undefined)
+      throw error
+    } finally {
+      deleteClient.release()
     }
   }
 

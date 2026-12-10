@@ -6,6 +6,7 @@ import { db } from '../../src/prisma/db'
 import { requireAuth } from '../auth/auth.middleware'
 import { downloadOriginalBuffer } from '../storage/b2.client'
 import { getOrCreateReferenceThumbnail } from './reference-thumbnail.service'
+import { withMediaPublicationLock } from '../storage/media-publication-lock'
 import {
   encryptDownloadToken,
   decryptDownloadToken,
@@ -183,32 +184,36 @@ router.post('/media/:mediaId', async (req, res) => {
   }
 
   try {
-    const variant = await getOrCreateReferenceThumbnail(mediaId, userId)
+    const result = await withMediaPublicationLock(userId, async () => {
+      const variant = await getOrCreateReferenceThumbnail(mediaId, userId)
 
-    const token = randomBytes(32).toString('base64url')
-    const tokenHash = createHash('sha256').update(token).digest('hex')
+      const token = randomBytes(32).toString('base64url')
+      const tokenHash = createHash('sha256').update(token).digest('hex')
 
-    const expiresAt = parsed.data.expiresIn
-      ? new Date(
-          Date.now() + expiryDurations[parsed.data.expiresIn],
-        ).toISOString()
-      : null
+      const expiresAt = parsed.data.expiresIn
+        ? new Date(
+            Date.now() + expiryDurations[parsed.data.expiresIn],
+          ).toISOString()
+        : null
 
-    const reference = await db.orm.public.MediaReference.create({
-      ownerId: userId,
-      mediaId,
-      variantId: variant.id,
-      tokenHash,
-      expiresAt,
+      const reference = await db.orm.public.MediaReference.create({
+        ownerId: userId,
+        mediaId,
+        variantId: variant.id,
+        tokenHash,
+        expiresAt,
+      })
+
+      return { reference, token, expiresAt }
     })
 
     return res.status(201).json({
       data: {
-        id: reference.id,
+        id: result.reference.id,
         mediaId,
-        url: `${apiPublicUrl}/api/references/public/${token}`,
-        expiresAt,
-        createdAt: reference.createdAt,
+        url: `${apiPublicUrl}/api/references/public/${result.token}`,
+        expiresAt: result.expiresAt,
+        createdAt: result.reference.createdAt,
       },
     })
   } catch (error) {
@@ -248,42 +253,50 @@ router.post('/downloads/media/:mediaId', async (req, res) => {
   }
 
   try {
-    const media = await db.orm.public.Media.where({
-      id: mediaId,
-      userId,
-      status: 'READY',
-    }).first()
+    const result = await withMediaPublicationLock(userId, async () => {
+      const media = await db.orm.public.Media.where({
+        id: mediaId,
+        userId,
+        status: 'READY',
+      }).first()
 
-    if (!media || !media.originalKey) {
+      if (!media || !media.originalKey) {
+        return null
+      }
+
+      const token = randomBytes(32).toString('base64url')
+      const tokenHash = createHash('sha256').update(token).digest('hex')
+
+      const expiresAt = parsed.data.expiresIn
+        ? new Date(
+            Date.now() + expiryDurations[parsed.data.expiresIn],
+          ).toISOString()
+        : null
+
+      const reference = await db.orm.public.MediaDownloadReference.create({
+        ownerId: userId,
+        mediaId,
+        tokenHash,
+        tokenCiphertext: encryptDownloadToken(token),
+        expiresAt,
+      })
+
+      return { reference, token, expiresAt }
+    })
+
+    if (!result) {
       return res.status(404).json({
         error: 'Ready media not found.',
       })
     }
 
-    const token = randomBytes(32).toString('base64url')
-    const tokenHash = createHash('sha256').update(token).digest('hex')
-
-    const expiresAt = parsed.data.expiresIn
-      ? new Date(
-          Date.now() + expiryDurations[parsed.data.expiresIn],
-        ).toISOString()
-      : null
-
-    const reference = await db.orm.public.MediaDownloadReference.create({
-      ownerId: userId,
-      mediaId,
-      tokenHash,
-      tokenCiphertext: encryptDownloadToken(token),
-      expiresAt,
-    })
-
     return res.status(201).json({
       data: {
-        id: reference.id,
+        id: result.reference.id,
         mediaId,
-        url: `${apiPublicUrl}/api/references/download/${token}`,
-        expiresAt,
-        createdAt: reference.createdAt,
+        url: `${apiPublicUrl}/api/references/download/${result.token}`,
+        expiresAt: result.expiresAt,
+        createdAt: result.reference.createdAt,
       },
     })
   } catch (error) {
@@ -438,45 +451,6 @@ router.delete('/downloads/:id', async (req, res) => {
   })
 })
 
-router.post('/downloads/:id/revoke', async (req, res) => {
-  const userId = req.auth!.userId
-  const referenceId = req.params.id
-
-  if (!z.string().uuid().safeParse(referenceId).success) {
-    return res.status(400).json({
-      error: 'Invalid download reference ID.',
-    })
-  }
-
-  const reference = await db.orm.public.MediaDownloadReference.where({
-    id: referenceId,
-    ownerId: userId,
-  }).first()
-
-  if (!reference) {
-    return res.status(404).json({
-      error: 'Download reference not found.',
-    })
-  }
-
-  if (!reference.revokedAt) {
-    await db.orm.public.MediaDownloadReference.where({
-      id: referenceId,
-      ownerId: userId,
-      revokedAt: null,
-    }).update({
-      revokedAt: new Date().toISOString(),
-    })
-  }
-
-  return res.json({
-    data: {
-      id: referenceId,
-      revoked: true,
-    },
-  })
-})
-
 router.post('/:id/revoke', async (req, res) => {
   const userId = req.auth!.userId
   const referenceId = req.params.id
@@ -514,35 +488,6 @@ router.post('/:id/revoke', async (req, res) => {
       revoked: true,
     },
   })
-})
-
-router.delete('/downloads/:id', async (req, res) => {
-  const userId = req.auth!.userId
-  const referenceId = req.params.id
-
-  if (!z.string().uuid().safeParse(referenceId).success) {
-    return res.status(400).json({
-      error: 'Invalid download reference ID.',
-    })
-  }
-
-  const reference = await db.orm.public.MediaDownloadReference.where({
-    id: referenceId,
-    ownerId: userId,
-  }).first()
-
-  if (!reference) {
-    return res.status(404).json({
-      error: 'Download reference not found.',
-    })
-  }
-
-  await db.orm.public.MediaDownloadReference.where({
-    id: referenceId,
-    ownerId: userId,
-  }).delete()
-
-  return res.status(204).end()
 })
 
 router.delete('/:id', async (req, res) => {
