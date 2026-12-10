@@ -315,8 +315,9 @@ function ProfileActions({ profile }: Props) {
               type="button"
               onClick={() => void unfriend()}
               disabled={actionLoading}
-              className="bg-background-blend w-fit"
+              className="bg-background-blend w-fit pr-2"
             >
+              <img src={friendsIcon} className="navigation-icon" />
               {actionLoading ? 'Please wait...' : 'Unfriend'}
             </button>
           ) : friendRequest?.status === 'PENDING' &&
