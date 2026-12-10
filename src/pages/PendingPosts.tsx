@@ -73,7 +73,7 @@ function PendingPosts() {
               <h2 className="big-text font-semibold">{post.title}</h2>
 
               <p className="text-sm opacity-70">
-                {post.type} Â· {new Date(post.createdAt).toLocaleDateString()}
+                {post.type} · {new Date(post.createdAt).toLocaleDateString()}
               </p>
             </div>
 
