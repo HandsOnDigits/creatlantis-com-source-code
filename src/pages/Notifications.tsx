@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useNotifications } from '../components/NotificationContext'
+import { usersApi } from '../api'
 
 import NavTabs, { type NavTab } from '../components/NavTabs'
 
@@ -9,8 +10,15 @@ import { HorizontalHR } from '../components/HRLines'
 type NotificationFilter = 'ALL' | 'UNREAD' | 'READ'
 
 function Notifications() {
-  const { notifications, unreadCount, loading, error, markRead, markAllRead } =
-    useNotifications()
+  const {
+    notifications,
+    unreadCount,
+    loading,
+    error,
+    markRead,
+    markAllRead,
+    refresh,
+  } = useNotifications()
 
   const navigate = useNavigate()
 
@@ -18,6 +26,13 @@ function Notifications() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [markingAll, setMarkingAll] = useState(false)
   const [markingId, setMarkingId] = useState<string | null>(null)
+
+  const [friendRequestActionId, setFriendRequestActionId] = useState<
+    string | null
+  >(null)
+  const [handledFriendRequests, setHandledFriendRequests] = useState<
+    Set<string>
+  >(() => new Set())
 
   const tabs: NavTab<NotificationFilter>[] = [
     { id: 'ALL', label: 'All' },
@@ -84,6 +99,53 @@ function Notifications() {
       setActionError('Unable to mark all notifications as read.')
     } finally {
       setMarkingAll(false)
+    }
+  }
+
+  async function handleFriendRequest(
+    notificationId: string,
+    senderId: number,
+    status: 'ACCEPTED' | 'DECLINED',
+  ) {
+    try {
+      setFriendRequestActionId(notificationId)
+      setActionError(null)
+
+      const response = await usersApi.getFriendRequestStatus(senderId)
+      const request = response.data.request
+
+      if (
+        response.data.unavailable ||
+        !request ||
+        request.status !== 'PENDING' ||
+        request.direction !== 'received'
+      ) {
+        setActionError('This friend request is no longer available.')
+        return
+      }
+
+      await usersApi.respondToFriendRequest(request.requestId, status)
+
+      setHandledFriendRequests((current) => {
+        const next = new Set(current)
+        next.add(notificationId)
+        return next
+      })
+
+      const notification = notifications.find(
+        (item) => item.id === notificationId,
+      )
+
+      if (notification?.readAt === null) {
+        await markRead(notificationId)
+      }
+
+      await refresh()
+    } catch (err) {
+      console.error('Failed to respond to friend request:', err)
+      setActionError('Unable to respond to this friend request.')
+    } finally {
+      setFriendRequestActionId(null)
     }
   }
 
@@ -184,6 +246,44 @@ function Notifications() {
                       View post
                     </button>
                   )}
+
+                  {notification.type === 'FRIEND_REQUEST' &&
+                    notification.actor &&
+                    !handledFriendRequests.has(notification.id) && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleFriendRequest(
+                              notification.id,
+                              notification.actor!.id,
+                              'ACCEPTED',
+                            )
+                          }
+                          disabled={friendRequestActionId === notification.id}
+                          className="submit"
+                        >
+                          {friendRequestActionId === notification.id
+                            ? 'Please wait...'
+                            : 'Accept'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleFriendRequest(
+                              notification.id,
+                              notification.actor!.id,
+                              'DECLINED',
+                            )
+                          }
+                          disabled={friendRequestActionId === notification.id}
+                          className="edit"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    )}
 
                   <time
                     className="mt-2 block text-xs opacity-50"

@@ -214,6 +214,34 @@ function ProfileActions({ profile }: Props) {
     }
   }
 
+  async function unfriend() {
+    if (
+      !friendRequest ||
+      friendRequest.status !== 'ACCEPTED' ||
+      actionLoading
+    ) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      `Are you sure you want to unfriend ${profile.username}?`,
+    )
+
+    if (!confirmed) return
+
+    try {
+      setActionLoading(true)
+      setError(null)
+
+      await usersApi.removeFriend(profile.id)
+      setFriendRequest(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to unfriend user.')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
   async function toggleBlock() {
     if (!blockStatus || actionLoading) return
 
@@ -285,10 +313,11 @@ function ProfileActions({ profile }: Props) {
           {friendRequest?.status === 'ACCEPTED' ? (
             <button
               type="button"
-              disabled
+              onClick={() => void unfriend()}
+              disabled={actionLoading}
               className="bg-background-blend w-fit"
             >
-              Friends
+              {actionLoading ? 'Please wait...' : 'Unfriend'}
             </button>
           ) : friendRequest?.status === 'PENDING' &&
             friendRequest.direction === 'sent' ? (

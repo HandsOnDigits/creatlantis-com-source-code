@@ -427,6 +427,51 @@ router.post('/:id/friend-request', requireAuth, async (req, res) => {
   })
 })
 
+// Remove an accepted friendship.
+router.delete('/:id/friend-request', requireAuth, async (req, res) => {
+  const otherUserId = parseUserId(req.params.id)
+  const userId = req.auth!.userId
+
+  if (otherUserId === null) {
+    return res.status(400).json({ error: 'Invalid user ID' })
+  }
+
+  if (otherUserId === userId) {
+    return res.status(400).json({ error: 'Invalid friendship' })
+  }
+
+  const result = await withLockedUserPair(
+    userId,
+    otherUserId,
+    async (client) => {
+      const deleted = await client.query(
+        `
+          DELETE FROM public."FriendRequest"
+          WHERE "status" = 'ACCEPTED'
+            AND (
+              ("senderId" = $1 AND "recipientId" = $2)
+              OR ("senderId" = $2 AND "recipientId" = $1)
+            )
+          RETURNING "id"
+        `,
+        [userId, otherUserId],
+      )
+
+      return (deleted.rowCount ?? 0) > 0
+    },
+  )
+
+  if (!result.found) {
+    return res.status(404).json({ error: 'User not found' })
+  }
+
+  if (!result.value) {
+    return res.status(404).json({ error: 'Friendship not found' })
+  }
+
+  return res.json({ data: { friends: false } })
+})
+
 // Respond to a friend request.
 router.patch('/friend-requests/:requestId', requireAuth, async (req, res) => {
   const requestId = req.params.requestId

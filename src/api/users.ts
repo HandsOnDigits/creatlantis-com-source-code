@@ -172,4 +172,10 @@ export const usersApi = {
       }>
     >(`/api/users/friend-requests/${requestId}`, { status })
   },
+
+  removeFriend(id: number) {
+    return api.delete<ApiResponse<{ friends: boolean }>>(
+      `/api/users/${id}/friend-request`,
+    )
+  },
 }

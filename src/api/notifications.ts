@@ -2,6 +2,7 @@
 
 export type NotificationType =
   | 'FOLLOW'
+  | 'FRIEND_REQUEST'
   | 'POST_LIKE'
   | 'POST_COMMENT'
   | 'PROFILE_COMMENT'
