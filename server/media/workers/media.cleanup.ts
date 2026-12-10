@@ -5,7 +5,7 @@ import {
 } from '../../storage/b2.client'
 import { withMediaPublicationLock } from '../../storage/media-publication-lock'
 
-const MEDIA_ORPHAN_GRACE_PERIOD = '24 hours'
+const MEDIA_ORPHAN_GRACE_PERIOD = '5 minutes'
 
 type OrphanCandidate = {
   id: string

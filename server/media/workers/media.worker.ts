@@ -282,7 +282,7 @@ async function runWorker(): Promise<void> {
 
   const INTEGRITY_SCAN_INTERVAL_MS = 24 * 60 * 60 * 1000
   const STAGING_CLEANUP_INTERVAL_MS = 15 * 60 * 1000
-  const CLEANUP_INTERVAL_MS = 15 * 60 * 1000
+  const CLEANUP_INTERVAL_MS = 2 * 60 * 1000
   const RESERVATION_CLEANUP_INTERVAL_MS = 60 * 1000
 
   let nextReservationCleanupAt = 0
