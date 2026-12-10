@@ -53,8 +53,8 @@ router.post('/:id/follow', requireAuth, async (req, res) => {
         recipientId: followedId,
         actorId: followerId,
         type: 'FOLLOW' as const,
-        title: 'New follower',
-        message: 'Someone started following you.',
+        title: 'New watcher',
+        message: 'Someone started watching you.',
         data: { userId: followerId },
       }
 

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'955313267621acf15a0c5b62fb257390858bbd240fe492cadf4a0d0c4a2d37d4'>;
+  StorageHashBase<'ad30a824a31cb49bfeb70b464e1bd1a56f2425834064af638342b7ccd4db8043'>;
 export type ExecutionHash =
   ExecutionHashBase<'7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc'>;
 export type ProfileHash =
@@ -312,6 +312,7 @@ type FieldTypeOverrides = {
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
             | 'POST_REJECTED'
+            | 'FOLLOWED_USER_POST'
             | 'AVATAR_APPROVED'
             | 'AVATAR_REJECTED'
             | 'PRIVATE_MESSAGE'
@@ -328,6 +329,7 @@ type FieldTypeOverrides = {
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
             | 'POST_REJECTED'
+            | 'FOLLOWED_USER_POST'
             | 'AVATAR_APPROVED'
             | 'AVATAR_REJECTED'
             | 'PRIVATE_MESSAGE'
@@ -348,6 +350,7 @@ type FieldTypeOverrides = {
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
             | 'POST_REJECTED'
+            | 'FOLLOWED_USER_POST'
             | 'AVATAR_APPROVED'
             | 'AVATAR_REJECTED'
             | 'PRIVATE_MESSAGE'
@@ -364,6 +367,7 @@ type FieldTypeOverrides = {
             | 'COMMENT_REPLY'
             | 'POST_APPROVED'
             | 'POST_REJECTED'
+            | 'FOLLOWED_USER_POST'
             | 'AVATAR_APPROVED'
             | 'AVATAR_REJECTED'
             | 'PRIVATE_MESSAGE'
@@ -446,6 +450,7 @@ type ColumnTypeOverrides = {
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
           | 'POST_REJECTED'
+          | 'FOLLOWED_USER_POST'
           | 'AVATAR_APPROVED'
           | 'AVATAR_REJECTED'
           | 'PRIVATE_MESSAGE'
@@ -462,6 +467,7 @@ type ColumnTypeOverrides = {
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
           | 'POST_REJECTED'
+          | 'FOLLOWED_USER_POST'
           | 'AVATAR_APPROVED'
           | 'AVATAR_REJECTED'
           | 'PRIVATE_MESSAGE'
@@ -482,6 +488,7 @@ type ColumnTypeOverrides = {
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
           | 'POST_REJECTED'
+          | 'FOLLOWED_USER_POST'
           | 'AVATAR_APPROVED'
           | 'AVATAR_REJECTED'
           | 'PRIVATE_MESSAGE'
@@ -498,6 +505,7 @@ type ColumnTypeOverrides = {
           | 'COMMENT_REPLY'
           | 'POST_APPROVED'
           | 'POST_REJECTED'
+          | 'FOLLOWED_USER_POST'
           | 'AVATAR_APPROVED'
           | 'AVATAR_REJECTED'
           | 'PRIVATE_MESSAGE'
@@ -3920,6 +3928,7 @@ type ContractBase = Omit<
                 'COMMENT_REPLY',
                 'POST_APPROVED',
                 'POST_REJECTED',
+                'FOLLOWED_USER_POST',
                 'AVATAR_APPROVED',
                 'AVATAR_REJECTED',
                 'PRIVATE_MESSAGE',
@@ -6760,6 +6769,7 @@ type ContractBase = Omit<
               { readonly name: 'COMMENT_REPLY'; readonly value: 'COMMENT_REPLY' },
               { readonly name: 'POST_APPROVED'; readonly value: 'POST_APPROVED' },
               { readonly name: 'POST_REJECTED'; readonly value: 'POST_REJECTED' },
+              { readonly name: 'FOLLOWED_USER_POST'; readonly value: 'FOLLOWED_USER_POST' },
               { readonly name: 'AVATAR_APPROVED'; readonly value: 'AVATAR_APPROVED' },
               { readonly name: 'AVATAR_REJECTED'; readonly value: 'AVATAR_REJECTED' },
               { readonly name: 'PRIVATE_MESSAGE'; readonly value: 'PRIVATE_MESSAGE' },
@@ -6825,6 +6835,7 @@ type ContractBase = Omit<
             { readonly name: 'COMMENT_REPLY'; readonly value: 'COMMENT_REPLY' },
             { readonly name: 'POST_APPROVED'; readonly value: 'POST_APPROVED' },
             { readonly name: 'POST_REJECTED'; readonly value: 'POST_REJECTED' },
+            { readonly name: 'FOLLOWED_USER_POST'; readonly value: 'FOLLOWED_USER_POST' },
             { readonly name: 'AVATAR_APPROVED'; readonly value: 'AVATAR_APPROVED' },
             { readonly name: 'AVATAR_REJECTED'; readonly value: 'AVATAR_REJECTED' },
             { readonly name: 'PRIVATE_MESSAGE'; readonly value: 'PRIVATE_MESSAGE' },

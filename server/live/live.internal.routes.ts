@@ -1,8 +1,14 @@
 import { timingSafeEqual } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
+import { db } from '../../src/prisma/db'
+import { mainQueryPool } from '../db/main-query.pool'
 
-import { createNotification } from '../notifications/notifications.service'
+import { isPostPubliclyEligible } from '../storage/content-visibility.service'
+import {
+  createNotification,
+  notifyFollowersAboutPublishedPost,
+} from '../notifications/notifications.service'
 import { publishLiveEvent } from './live.service'
 
 const router = Router()
@@ -100,6 +106,39 @@ router.post('/moderation', async (req, res) => {
     } catch (error) {
       // A notification failure must not interrupt a completed moderation action.
       console.error('Failed to create post moderation notification:', error)
+    }
+
+    try {
+      const eligible = await isPostPubliclyEligible(db, event.postId)
+
+      if (eligible) {
+        const result = await mainQueryPool.query<{
+          publicId: string
+          authorId: number
+        }>(
+          `
+            SELECT "publicId", "authorId"
+            FROM public."Post"
+            WHERE "id" = $1
+            LIMIT 1
+          `,
+          [event.postId],
+        )
+
+        const post = result.rows[0]
+
+        // Verify the event still refers to the expected author.
+        if (post && post.authorId === event.authorId) {
+          await notifyFollowersAboutPublishedPost({
+            postId: event.postId,
+            publicId: post.publicId,
+            authorId: event.authorId,
+          })
+        }
+      }
+    } catch (error) {
+      // Follower notification failures must not undo an approval.
+      console.error('Failed to notify followers about published post:', error)
     }
   } else if (
     event.type === 'avatar.approved' ||

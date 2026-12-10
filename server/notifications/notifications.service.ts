@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg'
 import { db } from '../../src/prisma/db'
 import { publishLiveEvent } from '../live/live.service'
 import { sendPushNotification } from './push.service'
+import { mainQueryPool } from '../db/main-query.pool'
 
 export type NotificationType =
   | 'FOLLOW'
@@ -15,6 +16,7 @@ export type NotificationType =
   | 'COMMENT_REPLY'
   | 'POST_APPROVED'
   | 'POST_REJECTED'
+  | 'FOLLOWED_USER_POST'
   | 'AVATAR_APPROVED'
   | 'AVATAR_REJECTED'
   | 'PRIVATE_MESSAGE'
@@ -171,4 +173,112 @@ export async function createNotification(input: CreateNotificationInput) {
   dispatchCreatedNotification(input, notification)
 
   return notification
+}
+
+export async function notifyFollowersAboutPublishedPost(input: {
+  postId: number
+  publicId: string
+  authorId: number
+}): Promise<void> {
+  const client = await mainQueryPool.connect()
+  const created: Array<{
+    recipientId: number
+    notification: CreatedNotification
+  }> = []
+
+  const notificationInput = {
+    actorId: input.authorId,
+    type: 'FOLLOWED_USER_POST' as const,
+    title: 'New post from someone you watching',
+    message: 'A user you watching published a new post.',
+    data: {
+      postId: input.postId,
+      publicId: input.publicId,
+    },
+  }
+
+  try {
+    await client.query('BEGIN')
+
+    // Serialize retries for this post.
+    await client.query(
+      'SELECT pg_advisory_xact_lock($1::integer, $2::integer)',
+      [20261210, input.postId],
+    )
+
+    const followers = await client.query<{ recipientId: number }>(
+      `
+        SELECT f."followerId" AS "recipientId"
+        FROM public."UserFollow" f
+        LEFT JOIN public."NotificationPreference" np
+          ON np."userId" = f."followerId"
+          AND np."type" = $3
+        WHERE f."followedId" = $1
+          AND f."followerId" <> $1
+          AND COALESCE(np."enabled", true) = true
+          AND NOT EXISTS (
+            SELECT 1
+            FROM public."Notification" n
+            WHERE n."recipientId" = f."followerId"
+              AND n."actorId" = $1
+              AND n."type" = $3
+              AND n."data"->>'postId' = $2::text
+          )
+      `,
+      [input.authorId, input.postId, notificationInput.type],
+    )
+
+    for (const follower of followers.rows) {
+      const result = await client.query<CreatedNotification>(
+        `
+          INSERT INTO public."Notification" (
+            "id",
+            "recipientId",
+            "actorId",
+            "type",
+            "title",
+            "message",
+            "data"
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+          RETURNING "id", "type", "createdAt"
+        `,
+        [
+          randomUUID(),
+          follower.recipientId,
+          input.authorId,
+          notificationInput.type,
+          notificationInput.title,
+          notificationInput.message,
+          JSON.stringify(notificationInput.data),
+        ],
+      )
+
+      const notification = result.rows[0]
+
+      if (notification) {
+        created.push({
+          recipientId: follower.recipientId,
+          notification,
+        })
+      }
+    }
+
+    await client.query('COMMIT')
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+
+  for (const item of created) {
+    dispatchCreatedNotification(
+      {
+        ...notificationInput,
+        recipientId: item.recipientId,
+      },
+      item.notification,
+    )
+  }
 }

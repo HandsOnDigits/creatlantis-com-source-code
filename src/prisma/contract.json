@@ -267,6 +267,10 @@
                 "value": "POST_REJECTED"
               },
               {
+                "name": "FOLLOWED_USER_POST",
+                "value": "FOLLOWED_USER_POST"
+              },
+              {
                 "name": "AVATAR_APPROVED",
                 "value": "AVATAR_APPROVED"
               },
@@ -6203,8 +6207,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "Notification_type_check_73f46bc6",
+                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'FOLLOWED_USER_POST', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "Notification_type_check_ddd193b2",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -6353,8 +6357,8 @@
             "NotificationPreference": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "NotificationPreference_type_check_73f46bc6",
+                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'FOLLOWED_USER_POST', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "NotificationPreference_type_check_ddd193b2",
                   "prefix": "NotificationPreference_type_check"
                 }
               ],
@@ -8233,6 +8237,7 @@
                 "COMMENT_REPLY",
                 "POST_APPROVED",
                 "POST_REJECTED",
+                "FOLLOWED_USER_POST",
                 "AVATAR_APPROVED",
                 "AVATAR_REJECTED",
                 "PRIVATE_MESSAGE",
@@ -8263,7 +8268,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "955313267621acf15a0c5b62fb257390858bbd240fe492cadf4a0d0c4a2d37d4"
+    "storageHash": "ad30a824a31cb49bfeb70b464e1bd1a56f2425834064af638342b7ccd4db8043"
   },
   "execution": {
     "executionHash": "7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc",
