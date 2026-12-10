@@ -348,16 +348,29 @@ router.post('/:id/friend-request', requireAuth, async (req, res) => {
 
       const inserted = await client.query(
         `
-          INSERT INTO public."FriendRequest" AS existing
-            ("id", "senderId", "recipientId")
-          VALUES ($1, $2, $3)
-          ON CONFLICT ("senderId", "recipientId")
-          DO UPDATE SET
-            "status" = 'PENDING',
-            "respondedAt" = NULL,
-            "updatedAt" = NOW()
-          WHERE existing."status" = 'DECLINED'
-          RETURNING "id"
+        INSERT INTO public."FriendRequest" AS existing (
+          "id",
+          "senderId",
+          "recipientId",
+          "status",
+          "createdAt",
+          "updatedAt"
+        )
+        VALUES (
+          $1,
+          $2,
+          $3,
+          'PENDING',
+          NOW(),
+          NOW()
+        )
+        ON CONFLICT ("senderId", "recipientId")
+        DO UPDATE SET
+          "status" = 'PENDING',
+          "respondedAt" = NULL,
+          "updatedAt" = NOW()
+        WHERE existing."status" = 'DECLINED'
+        RETURNING "id"
         `,
         [randomUUID(), senderId, recipientId],
       )
