@@ -241,6 +241,88 @@ router.get('/:id/follow-counts', async (req, res) => {
   })
 })
 
+// Get friend-request status between the authenticated user and another user.
+router.get('/:id/friend-request', requireAuth, async (req, res) => {
+  const otherUserId = parseUserId(req.params.id)
+  const userId = req.auth!.userId
+
+  if (otherUserId === null) {
+    return res.status(400).json({ error: 'Invalid user ID' })
+  }
+
+  if (otherUserId === userId) {
+    return res.json({
+      data: {
+        unavailable: false,
+        request: null,
+      },
+    })
+  }
+
+  const blocked = await mainQueryPool.query(
+    `
+      SELECT EXISTS (
+        SELECT 1
+        FROM public."UserBlock"
+        WHERE
+          ("blockerId" = $1 AND "blockedId" = $2)
+          OR ("blockerId" = $2 AND "blockedId" = $1)
+      ) AS "blocked"
+    `,
+    [userId, otherUserId],
+  )
+
+  if (blocked.rows[0].blocked) {
+    return res.json({
+      data: {
+        unavailable: true,
+        request: null,
+      },
+    })
+  }
+
+  const result = await mainQueryPool.query(
+    `
+      SELECT
+        "id",
+        "senderId",
+        "recipientId",
+        "status",
+        "createdAt"
+      FROM public."FriendRequest"
+      WHERE
+        ("senderId" = $1 AND "recipientId" = $2)
+        OR ("senderId" = $2 AND "recipientId" = $1)
+      ORDER BY
+        CASE "status"
+          WHEN 'PENDING' THEN 0
+          WHEN 'ACCEPTED' THEN 1
+          ELSE 2
+        END,
+        "createdAt" DESC
+      LIMIT 1
+    `,
+    [userId, otherUserId],
+  )
+
+  const request = result.rows[0]
+
+  return res.json({
+    data: {
+      unavailable: false,
+      request: request
+        ? {
+            requestId: request.id,
+            senderId: request.senderId,
+            recipientId: request.recipientId,
+            status: request.status,
+            direction: request.senderId === userId ? 'sent' : 'received',
+          }
+        : null,
+    },
+  })
+})
+
 // Send a friend request.
 router.post('/:id/friend-request', requireAuth, async (req, res) => {
   const recipientId = parseUserId(req.params.id)
@@ -266,12 +348,17 @@ router.post('/:id/friend-request', requireAuth, async (req, res) => {
 
       const inserted = await client.query(
         `
-        INSERT INTO public."FriendRequest"
-          ("id", "senderId", "recipientId")
-        VALUES ($1, $2, $3)
-        ON CONFLICT ("senderId", "recipientId") DO NOTHING
-        RETURNING "id"
-      `,
+          INSERT INTO public."FriendRequest" AS existing
+            ("id", "senderId", "recipientId")
+          VALUES ($1, $2, $3)
+          ON CONFLICT ("senderId", "recipientId")
+          DO UPDATE SET
+            "status" = 'PENDING',
+            "respondedAt" = NULL,
+            "updatedAt" = NOW()
+          WHERE existing."status" = 'DECLINED'
+          RETURNING "id"
+        `,
         [randomUUID(), senderId, recipientId],
       )
 

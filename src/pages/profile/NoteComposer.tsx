@@ -1,5 +1,7 @@
 ﻿import { useState } from 'react'
 import { notesApi } from '../../api/index'
+
+// Images
 import wirteNoteIcon from '../../assets/images/icons/wirteNoteIcon.webp'
 
 interface NoteComposerProps {

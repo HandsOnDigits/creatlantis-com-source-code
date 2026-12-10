@@ -139,4 +139,37 @@ export const usersApi = {
       authenticated: false,
     })
   },
+
+  getFriendRequestStatus(id: number) {
+    return api.get<
+      ApiResponse<{
+        unavailable: boolean
+        request: {
+          requestId: string
+          senderId: number
+          recipientId: number
+          status: 'PENDING' | 'ACCEPTED' | 'DECLINED'
+          direction: 'sent' | 'received'
+        } | null
+      }>
+    >(`/api/users/${id}/friend-request`)
+  },
+
+  sendFriendRequest(id: number) {
+    return api.post<
+      ApiResponse<{
+        requestId: string
+        status: 'PENDING'
+      }>
+    >(`/api/users/${id}/friend-request`)
+  },
+
+  respondToFriendRequest(requestId: string, status: 'ACCEPTED' | 'DECLINED') {
+    return api.patch<
+      ApiResponse<{
+        requestId: string
+        status: 'ACCEPTED' | 'DECLINED'
+      }>
+    >(`/api/users/friend-requests/${requestId}`, { status })
+  },
 }
