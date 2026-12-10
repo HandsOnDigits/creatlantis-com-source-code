@@ -19,6 +19,7 @@ import editIcon from '../assets/images/icons/editIcon.webp'
 
 import {
   profilesApi,
+  usersApi,
   type Post,
   type PublicProfile,
   type PublicProfileCustomization,
@@ -30,6 +31,18 @@ function Profile() {
   const { user } = useAuth()
 
   const [profile, setProfile] = useState<PublicProfile | null>(null)
+
+  const [blockStatus, setBlockStatus] = useState<{
+    blocked: boolean
+    blockedBy: boolean
+  } | null>(null)
+
+  const [blockStatusLoading, setBlockStatusLoading] = useState(false)
+  const [blockActionLoading, setBlockActionLoading] = useState(false)
+  const [blockError, setBlockError] = useState<string | null>(null)
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const [customization, setCustomization] =
     useState<PublicProfileCustomization | null>(null)
@@ -112,8 +125,45 @@ function Profile() {
     setLayout,
   })
 
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadBlockStatus() {
+      if (!user || !profile || user.id === profile.id) {
+        setBlockStatus(null)
+        setBlockStatusLoading(false)
+        setBlockError(null)
+        return
+      }
+
+      try {
+        setBlockStatusLoading(true)
+        setBlockError(null)
+
+        const response = await usersApi.getBlockStatus(profile.id)
+
+        if (!cancelled) {
+          setBlockStatus(response.data)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setBlockError(
+            err instanceof Error ? err.message : 'Failed to load block status.',
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setBlockStatusLoading(false)
+        }
+      }
+    }
+
+    void loadBlockStatus()
+
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id, profile?.id])
 
   async function updateWidgetConfig(
     widgetId: string,
@@ -250,6 +300,44 @@ function Profile() {
     user?.identityId,
   ])
 
+  async function toggleBlock() {
+    if (!user || !profile || user.id === profile.id || blockActionLoading) {
+      return
+    }
+
+    const currentlyBlocked = blockStatus?.blocked ?? false
+
+    const confirmed = window.confirm(
+      currentlyBlocked
+        ? `Unblock ${profile.username}?`
+        : `Block ${profile.username}? They will no longer be able to contact you, and you will not be able to contact them.`,
+    )
+
+    if (!confirmed) return
+
+    try {
+      setBlockActionLoading(true)
+      setBlockError(null)
+
+      if (currentlyBlocked) {
+        await usersApi.unblock(profile.id)
+      } else {
+        await usersApi.block(profile.id)
+      }
+
+      setBlockStatus((current) => ({
+        blocked: !currentlyBlocked,
+        blockedBy: current?.blockedBy ?? false,
+      }))
+    } catch (err) {
+      setBlockError(
+        err instanceof Error ? err.message : 'Failed to update block status.',
+      )
+    } finally {
+      setBlockActionLoading(false)
+    }
+  }
+
   if (loading) {
     return <div className="p-8">Loading profile...</div>
   }
@@ -268,15 +356,39 @@ function Profile() {
 
   return (
     <main className="relative min-h-screen">
-      {/* Extra content */}
-      <div className="absolute right-0 m-4 flex">
+      {/* Profile actions */}
+      <div className="absolute right-0 m-4 flex items-start gap-2">
         {user && profile.identityId !== user.identityId && (
-          <NoteComposer
-            username={profile.username}
-            identityId={profile.identityId}
-          />
+          <>
+            <NoteComposer
+              username={profile.username}
+              identityId={profile.identityId}
+              contactUnavailable={
+                blockStatusLoading ||
+                !blockStatus ||
+                blockStatus.blocked ||
+                blockStatus.blockedBy
+              }
+            />
+
+            {!blockStatusLoading && (
+              <button
+                type="button"
+                onClick={() => void toggleBlock()}
+                disabled={blockActionLoading || blockStatus === null}
+                className="bg-background-blend w-fit"
+              >
+                {blockActionLoading
+                  ? 'Please wait...'
+                  : blockStatus?.blocked
+                    ? 'Unblock'
+                    : 'Block'}
+              </button>
+            )}
+          </>
         )}
-        {user && profile.identityId == user.identityId && (
+
+        {user && profile.identityId === user.identityId && (
           <Link to="/profile/edit">
             <button
               aria-label="Edit profile"
@@ -288,6 +400,16 @@ function Profile() {
           </Link>
         )}
       </div>
+
+      {blockError && <p className="error-feedback px-4">{blockError}</p>}
+
+      {user &&
+        profile.identityId !== user.identityId &&
+        blockStatus?.blockedBy && (
+          <p className="px-4 text-sm opacity-60">
+            This user has blocked you. You cannot contact them.
+          </p>
+        )}
 
       <ProfileTabs
         activeTab={activeTab}

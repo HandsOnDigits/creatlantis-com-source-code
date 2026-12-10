@@ -5,7 +5,10 @@ import { z } from 'zod'
 import { mainQueryPool } from '../db/main-query.pool'
 import type { PoolClient } from 'pg'
 import { requireAuth } from '../auth/auth.middleware'
-import { createNotification } from '../notifications/notifications.service'
+import {
+  insertNotificationInTransaction,
+  dispatchCreatedNotification,
+} from '../notifications/notifications.service'
 
 const router = Router()
 
@@ -81,6 +84,7 @@ async function hasBlockBetween(
 }
 
 // Follow a user.
+
 router.post('/:id/follow', requireAuth, async (req, res) => {
   const followedId = parseUserId(req.params.id)
   const followerId = req.auth!.userId
@@ -98,7 +102,7 @@ router.post('/:id/follow', requireAuth, async (req, res) => {
     followedId,
     async (client) => {
       if (await hasBlockBetween(client, followerId, followedId)) {
-        return { blocked: true, created: false }
+        return { blocked: true as const, created: false as const }
       }
 
       const inserted = await client.query(
@@ -111,7 +115,30 @@ router.post('/:id/follow', requireAuth, async (req, res) => {
         [followerId, followedId],
       )
 
-      return { blocked: false, created: (inserted.rowCount ?? 0) > 0 }
+      if ((inserted.rowCount ?? 0) === 0) {
+        return { blocked: false as const, created: false as const }
+      }
+
+      const notificationInput = {
+        recipientId: followedId,
+        actorId: followerId,
+        type: 'FOLLOW' as const,
+        title: 'New follower',
+        message: 'Someone started following you.',
+        data: { userId: followerId },
+      }
+
+      const notification = await insertNotificationInTransaction(
+        client,
+        notificationInput,
+      )
+
+      return {
+        blocked: false as const,
+        created: true as const,
+        notificationInput,
+        notification,
+      }
     },
   )
 
@@ -123,15 +150,11 @@ router.post('/:id/follow', requireAuth, async (req, res) => {
     return res.status(403).json({ error: 'This relationship is unavailable' })
   }
 
-  if (result.value!.created) {
-    await createNotification({
-      recipientId: followedId,
-      actorId: followerId,
-      type: 'FOLLOW',
-      title: 'New follower',
-      message: 'Someone started following you.',
-      data: { userId: followerId },
-    })
+  if (result.value!.created && result.value!.notification) {
+    dispatchCreatedNotification(
+      result.value!.notificationInput,
+      result.value!.notification,
+    )
   }
 
   return res.json({ data: { following: true } })
@@ -256,10 +279,26 @@ router.post('/:id/friend-request', requireAuth, async (req, res) => {
         return { blocked: false as const, duplicate: true as const }
       }
 
+      const notificationInput = {
+        recipientId,
+        actorId: senderId,
+        type: 'FRIEND_REQUEST' as const,
+        title: 'New friend request',
+        message: 'Someone sent you a friend request.',
+        data: { userId: senderId },
+      }
+
+      const notification = await insertNotificationInTransaction(
+        client,
+        notificationInput,
+      )
+
       return {
         blocked: false as const,
         duplicate: false as const,
         requestId: inserted.rows[0].id as string,
+        notificationInput,
+        notification,
       }
     },
   )
@@ -276,14 +315,12 @@ router.post('/:id/friend-request', requireAuth, async (req, res) => {
     return res.status(409).json({ error: 'A friend request already exists' })
   }
 
-  await createNotification({
-    recipientId,
-    actorId: senderId,
-    type: 'FRIEND_REQUEST',
-    title: 'New friend request',
-    message: 'Someone sent you a friend request.',
-    data: { userId: senderId },
-  })
+  if (result.value!.notification) {
+    dispatchCreatedNotification(
+      result.value!.notificationInput,
+      result.value!.notification,
+    )
+  }
 
   return res.status(201).json({
     data: { requestId: result.value!.requestId, status: 'PENDING' },
@@ -347,9 +384,36 @@ router.patch('/friend-requests/:requestId', requireAuth, async (req, res) => {
         [parsed.data.status, requestId, senderId, recipientId],
       )
 
+      const request = updated.rows[0] ?? null
+
+      if (!request || parsed.data.status !== 'ACCEPTED') {
+        return {
+          blocked: false as const,
+          request,
+          notification: null,
+          notificationInput: null,
+        }
+      }
+
+      const notificationInput = {
+        recipientId: senderId,
+        actorId: recipientId,
+        type: 'FRIEND_REQUEST' as const,
+        title: 'Friend request accepted',
+        message: 'Your friend request was accepted.',
+        data: { userId: recipientId },
+      }
+
+      const notification = await insertNotificationInTransaction(
+        client,
+        notificationInput,
+      )
+
       return {
         blocked: false as const,
-        request: updated.rows[0] ?? null,
+        request,
+        notification,
+        notificationInput,
       }
     },
   )
@@ -368,15 +432,11 @@ router.patch('/friend-requests/:requestId', requireAuth, async (req, res) => {
     })
   }
 
-  if (parsed.data.status === 'ACCEPTED') {
-    await createNotification({
-      recipientId: senderId,
-      actorId: recipientId,
-      type: 'FRIEND_REQUEST',
-      title: 'Friend request accepted',
-      message: 'Your friend request was accepted.',
-      data: { userId: recipientId },
-    })
+  if (result.value!.notification && result.value!.notificationInput) {
+    dispatchCreatedNotification(
+      result.value!.notificationInput,
+      result.value!.notification,
+    )
   }
 
   return res.json({
@@ -411,6 +471,20 @@ router.post('/:id/block', requireAuth, async (req, res) => {
         ON CONFLICT ("blockerId", "blockedId") DO NOTHING
       `,
         [randomUUID(), blockerId, blockedId],
+      )
+
+      // Remove unread relationship notifications in both directions.
+      await client.query(
+        `
+        DELETE FROM public."Notification"
+        WHERE "readAt" IS NULL
+          AND "type" IN ('FOLLOW', 'FRIEND_REQUEST')
+          AND (
+            ("recipientId" = $1 AND "actorId" = $2)
+            OR ("recipientId" = $2 AND "actorId" = $1)
+          )
+      `,
+        [blockerId, blockedId],
       )
 
       // Remove follows in both directions.

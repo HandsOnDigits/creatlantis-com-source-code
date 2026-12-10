@@ -89,6 +89,28 @@ export const usersApi = {
     })
   },
 
+  // POST /api/users/:id/block
+  block(id: number) {
+    return api.post<ApiResponse<{ blocked: boolean }>>(`/api/users/${id}/block`)
+  },
+
+  // DELETE /api/users/:id/block
+  unblock(id: number) {
+    return api.delete<ApiResponse<{ blocked: boolean }>>(
+      `/api/users/${id}/block`,
+    )
+  },
+
+  // GET /api/users/:id/block
+  getBlockStatus(id: number) {
+    return api.get<
+      ApiResponse<{
+        blocked: boolean
+        blockedBy: boolean
+      }>
+    >(`/api/users/${id}/block`)
+  },
+
   directory(
     page = 1,
     limit = 24,

@@ -5,11 +5,13 @@ import wirteNoteIcon from '../../assets/images/icons/wirteNoteIcon.webp'
 interface NoteComposerProps {
   username: string
   identityId: string
+  contactUnavailable: boolean
 }
 
 export default function NoteComposer({
   username,
   identityId,
+  contactUnavailable,
 }: NoteComposerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [content, setContent] = useState('')
@@ -17,7 +19,7 @@ export default function NoteComposer({
   const [error, setError] = useState<string | null>(null)
 
   async function sendNote() {
-    if (!content.trim() || sending) return
+    if (!content.trim() || sending || contactUnavailable) return
 
     setSending(true)
     setError(null)
@@ -25,10 +27,7 @@ export default function NoteComposer({
     try {
       const conversation = await notesApi.createConversation(identityId)
 
-      await notesApi.sendMessage(
-        conversation.conversationId,
-        content.trim(),
-      )
+      await notesApi.sendMessage(conversation.conversationId, content.trim())
 
       setIsOpen(false)
       setContent('')
@@ -42,9 +41,12 @@ export default function NoteComposer({
     }
   }
 
+  if (contactUnavailable) return null
+
   return (
     <>
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
         aria-label="Write a note"
         className="bg-background-blend w-fit"
@@ -79,6 +81,7 @@ export default function NoteComposer({
 
             <div className="mt-4 flex justify-end">
               <button
+                type="button"
                 onClick={() => {
                   setIsOpen(false)
                   setError(null)
@@ -90,6 +93,7 @@ export default function NoteComposer({
               </button>
 
               <button
+                type="button"
                 onClick={sendNote}
                 disabled={!content.trim() || sending}
                 className="submit"
@@ -103,5 +107,3 @@ export default function NoteComposer({
     </>
   )
 }
-
-

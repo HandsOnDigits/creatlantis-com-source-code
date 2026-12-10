@@ -27,6 +27,7 @@ function Notes() {
     messagesLoading,
     sending,
     error,
+    contactUnavailable,
     confirmingDeleteMessageId,
     setConfirmingDeleteMessageId,
     deletingMessageId,
@@ -202,6 +203,13 @@ function Notes() {
             </p>
           )}
 
+          {contactUnavailable && (
+            <p role="status">
+              Messaging is unavailable because one of you has blocked the other.
+              You can still read your existing conversation.
+            </p>
+          )}
+
           {/* Message Feed */}
           <div className="bg-background-blend border-hr-line flex h-[50vh] flex-col overflow-y-auto border-l-4 px-4 py-2">
             {messagesLoading && (
@@ -360,7 +368,12 @@ function Notes() {
               placeholder="Write a message..."
               rows={2}
               maxLength={10000}
-              disabled={!selectedConversationId || messagesLoading || sending}
+              disabled={
+                !selectedConversationId ||
+                messagesLoading ||
+                sending ||
+                contactUnavailable
+              }
               className="min-h-12 w-full resize-y p-3 disabled:opacity-50 max-sm:max-h-6 max-sm:p-1.5"
             />
 
@@ -370,11 +383,16 @@ function Notes() {
                 !selectedConversationId ||
                 messagesLoading ||
                 sending ||
+                contactUnavailable ||
                 !content.trim()
               }
               className="submit rounded-lg px-4 py-3 font-medium disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {sending ? 'Sending...' : 'Send'}
+              {contactUnavailable
+                ? 'Unavailable'
+                : sending
+                  ? 'Sending...'
+                  : 'Send'}
             </button>
           </form>
         </section>

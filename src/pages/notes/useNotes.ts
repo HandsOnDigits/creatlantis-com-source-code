@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -10,6 +9,8 @@ import {
   type NotesMessage,
 } from '../../api/index'
 import type { NavTab } from '../../components/NavTabs'
+
+import { ApiError } from '../../api/client'
 
 export function useNotes() {
   const { user } = useAuth()
@@ -34,6 +35,7 @@ export function useNotes() {
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [contactUnavailable, setContactUnavailable] = useState(false)
 
   const [confirmingDeleteMessageId, setConfirmingDeleteMessageId] = useState<
     string | null
@@ -90,6 +92,7 @@ export function useNotes() {
   useEffect(() => {
     setConfirmingDeleteMessageId(null)
     setConfirmingEndConversation(false)
+    setContactUnavailable(false)
 
     if (!selectedConversationId) {
       setMessages([])
@@ -184,7 +187,14 @@ export function useNotes() {
 
     const trimmedContent = content.trim()
 
-    if (!selectedConversationId || !trimmedContent || sending) return
+    if (
+      !selectedConversationId ||
+      !trimmedContent ||
+      sending ||
+      contactUnavailable
+    ) {
+      return
+    }
 
     try {
       setSending(true)
@@ -215,7 +225,13 @@ export function useNotes() {
       )
     } catch (err) {
       console.error('Failed to send message:', err)
-      setError('Unable to send your message.')
+
+      if (err instanceof ApiError && err.status === 403) {
+        setContactUnavailable(true)
+        setError(null)
+      } else {
+        setError('Unable to send your message.')
+      }
     } finally {
       setSending(false)
     }
@@ -368,6 +384,7 @@ export function useNotes() {
     messagesLoading,
     sending,
     error,
+    contactUnavailable,
     confirmingDeleteMessageId,
     setConfirmingDeleteMessageId,
     deletingMessageId,

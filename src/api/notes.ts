@@ -6,6 +6,7 @@ export interface NotesConversationMembership {
   lastReadAt: string | null
   mutedAt: string | null
   recipient: {
+    userId: number
     identityId: string
     username: string
     name: string | null
@@ -114,6 +115,7 @@ export const notesApi = {
       conversationId: string
       created: boolean
       recipient: {
+        userId: number
         identityId: string
         username: string
         name: string | null
