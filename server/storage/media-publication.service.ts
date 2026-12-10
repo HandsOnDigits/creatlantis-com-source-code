@@ -7,6 +7,7 @@ import {
 } from './content-visibility.service'
 
 import {
+  deleteOriginalObject,
   deletePublicObject,
   downloadOriginalBuffer,
   downloadPublicObjectBuffer,
@@ -226,6 +227,13 @@ export async function transferMediaToPublic(
       )
     }
   }
+
+  // All public objects are verified. Staging copies are no longer needed.
+  await deleteOriginalObject(media.originalKey)
+
+  for (const variant of variants) {
+    await deleteOriginalObject(variant.objectKey)
+  }
 }
 
 export async function revokeMediaFromPublic(
@@ -405,17 +413,40 @@ export async function recoverMissingMediaPublicObjects(
       )
     }
 
-    const missingVariantKey = variants.find(
-      (variant) => !variant.publicObjectKey,
+    const originalExists = await verifyPublicObject(
+      media.publicOriginalKey,
+      Number(media.originalSize),
+      media.originalMimeType,
     )
 
-    if (missingVariantKey) {
+    if (!originalExists) {
       throw new Error(
-        `Cannot recover media ${mediaId}: public key is missing for variant ${missingVariantKey.id}.`,
+        `Public original is missing for media ${mediaId}. Staging recovery is disabled.`,
       )
     }
 
-    await transferMediaToPublic(database, mediaId)
+    for (const variant of variants) {
+      if (!variant.publicObjectKey) {
+        throw new Error(
+          `Cannot verify media ${mediaId}: public key is missing for variant ${variant.id}.`,
+        )
+      }
+
+      const contentType =
+        variant.format === 'WEBP' ? 'image/webp' : 'image/avif'
+
+      const exists = await verifyPublicObject(
+        variant.publicObjectKey,
+        Number(variant.size),
+        contentType,
+      )
+
+      if (!exists) {
+        throw new Error(
+          `Public variant ${variant.id} is missing for media ${mediaId}. Staging recovery is disabled.`,
+        )
+      }
+    }
   })
 }
 

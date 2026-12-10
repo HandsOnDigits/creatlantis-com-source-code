@@ -1,4 +1,7 @@
-import { presignS3GetObjectUrl, presignS3PutObjectUrl } from '@backblaze-labs/b2-sdk/s3'
+import {
+  presignS3GetObjectUrl,
+  presignS3PutObjectUrl,
+} from '@backblaze-labs/b2-sdk/s3'
 import { decodeFileName } from '@backblaze-labs/b2-sdk/raw'
 import { createHash } from 'node:crypto'
 
@@ -51,7 +54,9 @@ export async function getOriginalObjectMetadata(fileName: string) {
 
   if (response.status !== 200) {
     throw new Error(
-      'Staging object metadata request failed with HTTP ' + response.status + '.',
+      'Staging object metadata request failed with HTTP ' +
+        response.status +
+        '.',
     )
   }
 
@@ -89,7 +94,9 @@ export async function downloadOriginalBuffer(
   }
 
   if (response.status !== 200 || !response.body) {
-    throw new Error('Staging download failed with HTTP ' + response.status + '.')
+    throw new Error(
+      'Staging download failed with HTTP ' + response.status + '.',
+    )
   }
 
   const contentLength = Number(response.headers.get('content-length'))
@@ -142,7 +149,7 @@ export async function uploadMediaVariant(
   const bucketId = client.accountInfo.getAllowedBucketId()
 
   if (!bucketId) {
-    throw new Error('Staging key is not restricted to an allowed bucket.')
+    throw new Error('Staging key must be restricted to one bucket.')
   }
 
   const upload = await client.raw.getUploadUrl(
@@ -171,71 +178,57 @@ export async function uploadMediaVariant(
   }
 }
 
-function isB2NotFoundError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'status' in error &&
-    error.status === 404
-  )
-}
-
 export async function deleteOriginalObject(fileName: string): Promise<void> {
   const client = await getStagingClient()
+  const bucketId = client.accountInfo.getAllowedBucketId()
 
-  let response: Awaited<ReturnType<typeof client.raw.downloadFileByName>>
+  if (!bucketId) {
+    throw new Error('Staging key must be restricted to one bucket.')
+  }
 
-  try {
-    response = await client.raw.downloadFileByName(
-      client.accountInfo.getDownloadUrl(),
-      client.accountInfo.getAuthToken(),
-      stagingBucketName,
-      fileName,
-      { method: 'HEAD' },
-    )
-  } catch (error) {
-    if (isB2NotFoundError(error)) {
-      return
+  const apiUrl = client.accountInfo.getApiUrl()
+  const authToken = client.accountInfo.getAuthToken()
+
+  const targets: Array<Parameters<typeof client.raw.deleteFileVersion>[2]> = []
+
+  let startFileName: Parameters<
+    typeof client.raw.listFileVersions
+  >[2]['startFileName']
+
+  let startFileId: Parameters<
+    typeof client.raw.listFileVersions
+  >[2]['startFileId']
+
+  // Collect every version before deleting anything.
+  while (true) {
+    const response = await client.raw.listFileVersions(apiUrl, authToken, {
+      bucketId,
+      prefix: fileName,
+      maxFileCount: 1000,
+      ...(startFileName ? { startFileName } : {}),
+      ...(startFileId ? { startFileId } : {}),
+    })
+
+    for (const version of response.files) {
+      if (version.fileName === fileName) {
+        targets.push({
+          fileName: version.fileName,
+          fileId: version.fileId,
+        })
+      }
     }
 
-    throw error
-  }
-
-  if (response.status === 404) {
-    return
-  }
-
-  if (response.status !== 200) {
-    throw new Error(
-      'Staging object metadata request failed with HTTP ' + response.status + '.',
-    )
-  }
-
-  const rawFileId = response.headers.get('x-bz-file-id')
-
-  if (!rawFileId) {
-    throw new Error('Staging object metadata did not contain a file ID.')
-  }
-
-  const fileId = rawFileId as Parameters<
-    typeof client.raw.deleteFileVersion
-  >[2]['fileId']
-
-  try {
-    await client.raw.deleteFileVersion(
-      client.accountInfo.getApiUrl(),
-      client.accountInfo.getAuthToken(),
-      {
-        fileName,
-        fileId,
-      },
-    )
-  } catch (error) {
-    if (isB2NotFoundError(error)) {
-      return
+    if (!response.nextFileName || !response.nextFileId) {
+      break
     }
 
-    throw error
+    startFileName = response.nextFileName
+    startFileId = response.nextFileId
+  }
+
+  // Delete every exact version, including historical versions and hide markers.
+  for (const target of targets) {
+    await client.raw.deleteFileVersion(apiUrl, authToken, target)
   }
 }
 
