@@ -28,6 +28,10 @@
       "model": "Folder",
       "namespace": "public"
     },
+    "FriendRequest": {
+      "model": "FriendRequest",
+      "namespace": "public"
+    },
     "InviteKey": {
       "model": "InviteKey",
       "namespace": "public"
@@ -111,6 +115,10 @@
     "UserAvatar": {
       "model": "UserAvatar",
       "namespace": "public"
+    },
+    "UserFollow": {
+      "model": "UserFollow",
+      "namespace": "public"
     }
   },
   "domain": {
@@ -153,6 +161,23 @@
               {
                 "name": "PUBLIC",
                 "value": "PUBLIC"
+              }
+            ]
+          },
+          "FriendRequestStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "PENDING"
+              },
+              {
+                "name": "ACCEPTED",
+                "value": "ACCEPTED"
+              },
+              {
+                "name": "DECLINED",
+                "value": "DECLINED"
               }
             ]
           },
@@ -204,6 +229,10 @@
               {
                 "name": "FOLLOW",
                 "value": "FOLLOW"
+              },
+              {
+                "name": "FRIEND_REQUEST",
+                "value": "FRIEND_REQUEST"
               },
               {
                 "name": "POST_LIKE",
@@ -1120,6 +1149,126 @@
               },
               "namespaceId": "public",
               "table": "Folder"
+            }
+          },
+          "FriendRequest": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "recipientId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "respondedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "senderId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "FriendRequestStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "recipient": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "recipientId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "sender": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "senderId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "recipientId": {
+                  "column": "recipientId"
+                },
+                "respondedAt": {
+                  "column": "respondedAt"
+                },
+                "senderId": {
+                  "column": "senderId"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "FriendRequest"
             }
           },
           "InviteKey": {
@@ -3567,6 +3716,66 @@
                   "namespace": "public"
                 }
               },
+              "followers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "followedId"
+                  ]
+                },
+                "to": {
+                  "model": "UserFollow",
+                  "namespace": "public"
+                }
+              },
+              "following": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "followerId"
+                  ]
+                },
+                "to": {
+                  "model": "UserFollow",
+                  "namespace": "public"
+                }
+              },
+              "friendRequestsReceived": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "recipientId"
+                  ]
+                },
+                "to": {
+                  "model": "FriendRequest",
+                  "namespace": "public"
+                }
+              },
+              "friendRequestsSent": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "senderId"
+                  ]
+                },
+                "to": {
+                  "model": "FriendRequest",
+                  "namespace": "public"
+                }
+              },
               "media": {
                 "cardinality": "1:N",
                 "on": {
@@ -4074,6 +4283,80 @@
               },
               "namespaceId": "public",
               "table": "UserAvatar"
+            }
+          },
+          "UserFollow": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "followedId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "followerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "followed": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "followedId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "follower": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "followerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "followedId": {
+                  "column": "followedId"
+                },
+                "followerId": {
+                  "column": "followerId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "UserFollow"
             }
           }
         }
@@ -4933,6 +5216,159 @@
                 }
               ]
             },
+            "FriendRequest": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('PENDING', 'ACCEPTED', 'DECLINED')",
+                  "name": "FriendRequest_status_check_6b76715f",
+                  "prefix": "FriendRequest_status_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "recipientId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "respondedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "senderId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "FriendRequestStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "FriendRequest_senderId_idx_4689c490"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "senderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "FriendRequest"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "FriendRequest_recipientId_idx_c9527cf8"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "recipientId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "FriendRequest"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "recipientId"
+                  ],
+                  "name": "FriendRequest_recipientId_idx_c9527cf8",
+                  "prefix": "FriendRequest_recipientId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "recipientId",
+                    "status",
+                    "createdAt"
+                  ],
+                  "name": "FriendRequest_recipientId_status_createdAt_idx_163556a6",
+                  "prefix": "FriendRequest_recipientId_status_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "senderId"
+                  ],
+                  "name": "FriendRequest_senderId_idx_4689c490",
+                  "prefix": "FriendRequest_senderId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "senderId",
+                    "status",
+                    "createdAt"
+                  ],
+                  "name": "FriendRequest_senderId_status_createdAt_idx_1751b28b",
+                  "prefix": "FriendRequest_senderId_status_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "senderId",
+                    "recipientId"
+                  ]
+                }
+              ]
+            },
             "InviteKey": {
               "columns": {
                 "createdAt": {
@@ -5634,8 +6070,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "Notification_type_check_02d94ff8",
+                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "Notification_type_check_73f46bc6",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -5784,8 +6220,8 @@
             "NotificationPreference": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "NotificationPreference_type_check_02d94ff8",
+                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
+                  "name": "NotificationPreference_type_check_73f46bc6",
                   "prefix": "NotificationPreference_type_check"
                 }
               ],
@@ -7393,6 +7829,105 @@
                   ]
                 }
               ]
+            },
+            "UserFollow": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "followedId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "followerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "UserFollow_followerId_idx_2aa6c62d"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "followerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserFollow"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "UserFollow_followedId_idx_ea2e045a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "followedId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserFollow"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "followedId",
+                    "createdAt"
+                  ],
+                  "name": "UserFollow_followedId_createdAt_idx_d5c391f8",
+                  "prefix": "UserFollow_followedId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "followedId"
+                  ],
+                  "name": "UserFollow_followedId_idx_ea2e045a",
+                  "prefix": "UserFollow_followedId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "followerId"
+                  ],
+                  "name": "UserFollow_followerId_idx_2aa6c62d",
+                  "prefix": "UserFollow_followerId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "followerId",
+                  "followedId"
+                ]
+              },
+              "uniques": []
             }
           },
           "valueSet": {
@@ -7417,6 +7952,14 @@
                 "PUBLIC"
               ]
             },
+            "FriendRequestStatus": {
+              "kind": "valueSet",
+              "values": [
+                "PENDING",
+                "ACCEPTED",
+                "DECLINED"
+              ]
+            },
             "MediaFormat": {
               "kind": "valueSet",
               "values": [
@@ -7439,6 +7982,7 @@
               "kind": "valueSet",
               "values": [
                 "FOLLOW",
+                "FRIEND_REQUEST",
                 "POST_LIKE",
                 "POST_COMMENT",
                 "POST_MENTION",
@@ -7476,10 +8020,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c40e90427d396f6d0974325d3089c3362552e21bf55a57367098ae55243868ab"
+    "storageHash": "4777e8936a902c94ca0bdeb8a3ffd13a3187bc5da79b69aa1dad083c93346f3c"
   },
   "execution": {
-    "executionHash": "d9099bd90e9977f00251a71abd42f994e2f6c376c752c11efcff7ab9c4367cd5",
+    "executionHash": "75bf268d3320108eb154fb8b9de9d3b117ea96357a204cea652530e6d5f0a430",
     "mutations": {
       "defaults": [
         {
@@ -7545,6 +8089,32 @@
           },
           "ref": {
             "entry": "Folder",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "FriendRequest",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestamptzStringNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestamptzStringNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "FriendRequest",
             "field": "updatedAt",
             "namespace": "public"
           }

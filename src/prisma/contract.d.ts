@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'c40e90427d396f6d0974325d3089c3362552e21bf55a57367098ae55243868ab'>;
+  StorageHashBase<'4777e8936a902c94ca0bdeb8a3ffd13a3187bc5da79b69aa1dad083c93346f3c'>;
 export type ExecutionHash =
-  ExecutionHashBase<'d9099bd90e9977f00251a71abd42f994e2f6c376c752c11efcff7ab9c4367cd5'>;
+  ExecutionHashBase<'75bf268d3320108eb154fb8b9de9d3b117ea96357a204cea652530e6d5f0a430'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -283,6 +283,12 @@ type FieldTypeOverrides = {
           readonly input: 'PRIVATE' | 'PUBLIC';
         };
       };
+      readonly FriendRequest: {
+        readonly status: {
+          readonly output: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+          readonly input: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+        };
+      };
       readonly Media: {
         readonly status: {
           readonly output:
@@ -298,6 +304,7 @@ type FieldTypeOverrides = {
         readonly type: {
           readonly output:
             | 'FOLLOW'
+            | 'FRIEND_REQUEST'
             | 'POST_LIKE'
             | 'POST_COMMENT'
             | 'POST_MENTION'
@@ -313,6 +320,7 @@ type FieldTypeOverrides = {
             | 'SYSTEM';
           readonly input:
             | 'FOLLOW'
+            | 'FRIEND_REQUEST'
             | 'POST_LIKE'
             | 'POST_COMMENT'
             | 'POST_MENTION'
@@ -332,6 +340,7 @@ type FieldTypeOverrides = {
         readonly type: {
           readonly output:
             | 'FOLLOW'
+            | 'FRIEND_REQUEST'
             | 'POST_LIKE'
             | 'POST_COMMENT'
             | 'POST_MENTION'
@@ -347,6 +356,7 @@ type FieldTypeOverrides = {
             | 'SYSTEM';
           readonly input:
             | 'FOLLOW'
+            | 'FRIEND_REQUEST'
             | 'POST_LIKE'
             | 'POST_COMMENT'
             | 'POST_MENTION'
@@ -407,6 +417,12 @@ type ColumnTypeOverrides = {
         readonly input: 'PRIVATE' | 'PUBLIC';
       };
     };
+    readonly FriendRequest: {
+      readonly status: {
+        readonly output: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+        readonly input: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+      };
+    };
     readonly Media: {
       readonly status: {
         readonly output:
@@ -422,6 +438,7 @@ type ColumnTypeOverrides = {
       readonly type: {
         readonly output:
           | 'FOLLOW'
+          | 'FRIEND_REQUEST'
           | 'POST_LIKE'
           | 'POST_COMMENT'
           | 'POST_MENTION'
@@ -437,6 +454,7 @@ type ColumnTypeOverrides = {
           | 'SYSTEM';
         readonly input:
           | 'FOLLOW'
+          | 'FRIEND_REQUEST'
           | 'POST_LIKE'
           | 'POST_COMMENT'
           | 'POST_MENTION'
@@ -456,6 +474,7 @@ type ColumnTypeOverrides = {
       readonly type: {
         readonly output:
           | 'FOLLOW'
+          | 'FRIEND_REQUEST'
           | 'POST_LIKE'
           | 'POST_COMMENT'
           | 'POST_MENTION'
@@ -471,6 +490,7 @@ type ColumnTypeOverrides = {
           | 'SYSTEM';
         readonly input:
           | 'FOLLOW'
+          | 'FRIEND_REQUEST'
           | 'POST_LIKE'
           | 'POST_COMMENT'
           | 'POST_MENTION'
@@ -608,6 +628,18 @@ export namespace Models {
       | 'thumbnailMedia'
       | 'thumbnailReference'
       | 'uploadReservations';
+  };
+  export type public_FriendRequest = {
+    createdAt: FieldOutputTypes['public']['FriendRequest']['createdAt'];
+    id: FieldOutputTypes['public']['FriendRequest']['id'];
+    recipientId: FieldOutputTypes['public']['FriendRequest']['recipientId'];
+    respondedAt: FieldOutputTypes['public']['FriendRequest']['respondedAt'];
+    senderId: FieldOutputTypes['public']['FriendRequest']['senderId'];
+    status: FieldOutputTypes['public']['FriendRequest']['status'];
+    updatedAt: FieldOutputTypes['public']['FriendRequest']['updatedAt'];
+    recipient: public_User;
+    sender: public_User;
+    readonly [RelationKeys]?: 'recipient' | 'sender';
   };
   export type public_InviteKey = {
     createdAt: FieldOutputTypes['public']['InviteKey']['createdAt'];
@@ -872,6 +904,10 @@ export namespace Models {
     commentLikes: public_CommentLike[];
     commentsAuthored: public_Comment[];
     folders: public_Folder[];
+    followers: public_UserFollow[];
+    following: public_UserFollow[];
+    friendRequestsReceived: public_FriendRequest[];
+    friendRequestsSent: public_FriendRequest[];
     media: public_Media[];
     mediaDownloadReferences: public_MediaDownloadReference[];
     mediaReferences: public_MediaReference[];
@@ -894,6 +930,10 @@ export namespace Models {
       | 'commentLikes'
       | 'commentsAuthored'
       | 'folders'
+      | 'followers'
+      | 'following'
+      | 'friendRequestsReceived'
+      | 'friendRequestsSent'
       | 'media'
       | 'mediaDownloadReferences'
       | 'mediaReferences'
@@ -933,6 +973,14 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_UserFollow = {
+    createdAt: FieldOutputTypes['public']['UserFollow']['createdAt'];
+    followedId: FieldOutputTypes['public']['UserFollow']['followedId'];
+    followerId: FieldOutputTypes['public']['UserFollow']['followerId'];
+    followed: public_User;
+    follower: public_User;
+    readonly [RelationKeys]?: 'followed' | 'follower';
+  };
 }
 
 export declare const models: {
@@ -943,6 +991,7 @@ export declare const models: {
     Comment: Models.public_Comment;
     CommentLike: Models.public_CommentLike;
     Folder: Models.public_Folder;
+    FriendRequest: Models.public_FriendRequest;
     InviteKey: Models.public_InviteKey;
     Media: Models.public_Media;
     MediaDownloadReference: Models.public_MediaDownloadReference;
@@ -964,6 +1013,7 @@ export declare const models: {
     UploadReservation: Models.public_UploadReservation;
     User: Models.public_User;
     UserAvatar: Models.public_UserAvatar;
+    UserFollow: Models.public_UserFollow;
   };
 };
 
@@ -1623,6 +1673,111 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'MediaReference';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly FriendRequest: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly recipientId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly respondedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly senderId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['senderId', 'recipientId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'FriendRequest_recipientId_idx_c9527cf8';
+                  readonly prefix: 'FriendRequest_recipientId_idx';
+                  readonly columns: readonly ['recipientId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'FriendRequest_recipientId_status_createdAt_idx_163556a6';
+                  readonly prefix: 'FriendRequest_recipientId_status_createdAt_idx';
+                  readonly columns: readonly ['recipientId', 'status', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'FriendRequest_senderId_idx_4689c490';
+                  readonly prefix: 'FriendRequest_senderId_idx';
+                  readonly columns: readonly ['senderId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'FriendRequest_senderId_status_createdAt_idx_1751b28b';
+                  readonly prefix: 'FriendRequest_senderId_status_createdAt_idx';
+                  readonly columns: readonly ['senderId', 'status', 'createdAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'FriendRequest';
+                    readonly columns: readonly ['senderId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'FriendRequest';
+                    readonly columns: readonly ['recipientId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -3551,6 +3706,77 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly UserFollow: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly followedId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly followerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['followerId', 'followedId'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'UserFollow_followedId_createdAt_idx_d5c391f8';
+                  readonly prefix: 'UserFollow_followedId_createdAt_idx';
+                  readonly columns: readonly ['followedId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserFollow_followedId_idx_ea2e045a';
+                  readonly prefix: 'UserFollow_followedId_idx';
+                  readonly columns: readonly ['followedId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserFollow_followerId_idx_2aa6c62d';
+                  readonly prefix: 'UserFollow_followerId_idx';
+                  readonly columns: readonly ['followerId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserFollow';
+                    readonly columns: readonly ['followerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserFollow';
+                    readonly columns: readonly ['followedId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly AvatarStatus: {
@@ -3564,6 +3790,10 @@ type ContractBase = Omit<
             readonly FolderVisibility: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PRIVATE', 'PUBLIC'];
+            };
+            readonly FriendRequestStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PENDING', 'ACCEPTED', 'DECLINED'];
             };
             readonly MediaFormat: {
               readonly kind: 'valueSet';
@@ -3584,6 +3814,7 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly [
                 'FOLLOW',
+                'FRIEND_REQUEST',
                 'POST_LIKE',
                 'POST_COMMENT',
                 'POST_MENTION',
@@ -3633,6 +3864,10 @@ type ContractBase = Omit<
       readonly model: 'CommentLike';
     };
     readonly Folder: { readonly namespace: 'public' & NamespaceId; readonly model: 'Folder' };
+    readonly FriendRequest: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'FriendRequest';
+    };
     readonly InviteKey: { readonly namespace: 'public' & NamespaceId; readonly model: 'InviteKey' };
     readonly Media: { readonly namespace: 'public' & NamespaceId; readonly model: 'Media' };
     readonly MediaDownloadReference: {
@@ -3689,6 +3924,10 @@ type ContractBase = Omit<
     readonly UserAvatar: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'UserAvatar';
+    };
+    readonly UserFollow: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'UserFollow';
     };
   };
   readonly domain: {
@@ -4224,6 +4463,80 @@ type ContractBase = Omit<
                 readonly thumbnailReferenceId: { readonly column: 'thumbnailReferenceId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly visibility: { readonly column: 'visibility' };
+              };
+            };
+          };
+          readonly FriendRequest: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly recipientId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly respondedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly senderId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly recipient: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['recipientId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly sender: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['senderId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'FriendRequest';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly recipientId: { readonly column: 'recipientId' };
+                readonly respondedAt: { readonly column: 'respondedAt' };
+                readonly senderId: { readonly column: 'senderId' };
+                readonly status: { readonly column: 'status' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -5794,6 +6107,50 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['ownerId'];
                 };
               };
+              readonly followers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserFollow';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['followedId'];
+                };
+              };
+              readonly following: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserFollow';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['followerId'];
+                };
+              };
+              readonly friendRequestsReceived: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'FriendRequest';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['recipientId'];
+                };
+              };
+              readonly friendRequestsSent: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'FriendRequest';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['senderId'];
+                };
+              };
               readonly media: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -6112,6 +6469,54 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly UserFollow: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly followedId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly followerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly followed: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['followedId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly follower: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['followerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'UserFollow';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly followedId: { readonly column: 'followedId' };
+                readonly followerId: { readonly column: 'followerId' };
+              };
+            };
+          };
         };
         readonly enum: {
           readonly AvatarStatus: {
@@ -6133,6 +6538,14 @@ type ContractBase = Omit<
             readonly members: readonly [
               { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },
               { readonly name: 'PUBLIC'; readonly value: 'PUBLIC' },
+            ];
+          };
+          readonly FriendRequestStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'ACCEPTED'; readonly value: 'ACCEPTED' },
+              { readonly name: 'DECLINED'; readonly value: 'DECLINED' },
             ];
           };
           readonly MediaFormat: {
@@ -6157,6 +6570,7 @@ type ContractBase = Omit<
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
               { readonly name: 'FOLLOW'; readonly value: 'FOLLOW' },
+              { readonly name: 'FRIEND_REQUEST'; readonly value: 'FRIEND_REQUEST' },
               { readonly name: 'POST_LIKE'; readonly value: 'POST_LIKE' },
               { readonly name: 'POST_COMMENT'; readonly value: 'POST_COMMENT' },
               { readonly name: 'POST_MENTION'; readonly value: 'POST_MENTION' },
@@ -6202,6 +6616,11 @@ type ContractBase = Omit<
             { readonly name: 'PRIVATE'; readonly value: 'PRIVATE' },
             { readonly name: 'PUBLIC'; readonly value: 'PUBLIC' },
           ];
+          readonly FriendRequestStatus: readonly [
+            { readonly name: 'PENDING'; readonly value: 'PENDING' },
+            { readonly name: 'ACCEPTED'; readonly value: 'ACCEPTED' },
+            { readonly name: 'DECLINED'; readonly value: 'DECLINED' },
+          ];
           readonly MediaFormat: readonly [
             { readonly name: 'WEBP'; readonly value: 'WEBP' },
             { readonly name: 'AVIF'; readonly value: 'AVIF' },
@@ -6216,6 +6635,7 @@ type ContractBase = Omit<
           ];
           readonly NotificationType: readonly [
             { readonly name: 'FOLLOW'; readonly value: 'FOLLOW' },
+            { readonly name: 'FRIEND_REQUEST'; readonly value: 'FRIEND_REQUEST' },
             { readonly name: 'POST_LIKE'; readonly value: 'POST_LIKE' },
             { readonly name: 'POST_COMMENT'; readonly value: 'POST_COMMENT' },
             { readonly name: 'POST_MENTION'; readonly value: 'POST_MENTION' },
@@ -6315,6 +6735,23 @@ type ContractBase = Omit<
           readonly onUpdate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'Folder';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'FriendRequest';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'FriendRequest';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

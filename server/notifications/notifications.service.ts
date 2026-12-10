@@ -4,6 +4,7 @@ import { sendPushNotification } from './push.service'
 
 export type NotificationType =
   | 'FOLLOW'
+  | 'FRIEND_REQUEST'
   | 'POST_LIKE'
   | 'POST_COMMENT'
   | 'POST_MENTION'

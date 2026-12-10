@@ -43,6 +43,7 @@ enum AvatarStatus {
 
 enum NotificationType {
   FOLLOW
+  FRIEND_REQUEST
   POST_LIKE
   POST_COMMENT
   POST_MENTION
@@ -56,6 +57,12 @@ enum NotificationType {
   CHAT_ROOM_INVITATION
   CHAT_ROOM_MENTION
   SYSTEM
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
 }
 
 model User {
@@ -92,6 +99,12 @@ model User {
   posts    Post[]
   sessions Session[]
   folders  Folder[]
+
+  // Social relationships
+  following              UserFollow[]    @relation("UserFollowing")
+  followers              UserFollow[]    @relation("UserFollowers")
+  friendRequestsSent     FriendRequest[] @relation("FriendRequestSender")
+  friendRequestsReceived FriendRequest[] @relation("FriendRequestRecipient")
 
   // Post feedback
   favoritesArePublic Boolean @default(false)
@@ -643,4 +656,37 @@ model Folder {
   @@index([visibility])
   @@index([thumbnailMediaId])
   @@index([thumbnailReferenceId])
+}
+
+model UserFollow {
+  follower   User @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  followerId Int
+
+  followed   User @relation("UserFollowers", fields: [followedId], references: [id], onDelete: Cascade)
+  followedId Int
+
+  createdAt TimestamptzString @default(now())
+
+  @@id([followerId, followedId])
+  @@index([followedId, createdAt])
+}
+
+model FriendRequest {
+  id String @id @onCreate(uuid())
+
+  sender   User @relation("FriendRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  senderId Int
+
+  recipient   User @relation("FriendRequestRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  recipientId Int
+
+  status FriendRequestStatus @default(PENDING)
+
+  createdAt   TimestamptzString  @default(now())
+  updatedAt  temporal.UpdatedAtString
+  respondedAt TimestamptzString?
+
+  @@unique([senderId, recipientId])
+  @@index([recipientId, status, createdAt])
+  @@index([senderId, status, createdAt])
 }

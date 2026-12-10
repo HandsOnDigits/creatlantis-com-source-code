@@ -56,6 +56,39 @@ export const usersApi = {
     return api.delete<void>(`/api/users/${id}`)
   },
 
+  // POST /api/users/:id/follow
+  follow(id: number) {
+    return api.post<ApiResponse<{ following: boolean }>>(
+      `/api/users/${id}/follow`,
+    )
+  },
+
+  // DELETE /api/users/:id/follow
+  unfollow(id: number) {
+    return api.delete<ApiResponse<{ following: boolean }>>(
+      `/api/users/${id}/follow`,
+    )
+  },
+
+  // GET /api/users/:id/follow
+  getFollowStatus(id: number) {
+    return api.get<ApiResponse<{ following: boolean }>>(
+      `/api/users/${id}/follow`,
+    )
+  },
+
+  // GET /api/users/:id/follow-counts
+  getFollowCounts(id: number) {
+    return api.get<
+      ApiResponse<{
+        followersCount: number
+        followingCount: number
+      }>
+    >(`/api/users/${id}/follow-counts`, {
+      authenticated: false,
+    })
+  },
+
   directory(
     page = 1,
     limit = 24,
