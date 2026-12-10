@@ -105,6 +105,8 @@ model User {
   followers              UserFollow[]    @relation("UserFollowers")
   friendRequestsSent     FriendRequest[] @relation("FriendRequestSender")
   friendRequestsReceived FriendRequest[] @relation("FriendRequestRecipient")
+  blocksMade             UserBlock[]     @relation("UserBlocksMade")
+  blocksReceived         UserBlock[]     @relation("UserBlocksReceived")
 
   // Post feedback
   favoritesArePublic Boolean @default(false)
@@ -689,4 +691,19 @@ model FriendRequest {
   @@unique([senderId, recipientId])
   @@index([recipientId, status, createdAt])
   @@index([senderId, status, createdAt])
+}
+
+model UserBlock {
+  id String @id @onCreate(uuid())
+
+  blocker   User @relation("UserBlocksMade", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockerId Int
+
+  blocked   User @relation("UserBlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+  blockedId Int
+
+  createdAt TimestamptzString @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId, createdAt])
 }

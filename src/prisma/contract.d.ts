@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'4777e8936a902c94ca0bdeb8a3ffd13a3187bc5da79b69aa1dad083c93346f3c'>;
+  StorageHashBase<'95bb9b5b80fac0a01efd814789c2b09523968e3988511b26f23b783a21dcc272'>;
 export type ExecutionHash =
-  ExecutionHashBase<'75bf268d3320108eb154fb8b9de9d3b117ea96357a204cea652530e6d5f0a430'>;
+  ExecutionHashBase<'7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -901,6 +901,8 @@ export namespace Models {
     username: FieldOutputTypes['public']['User']['username'];
     avatar: public_UserAvatar | null;
     avatarUploadReservations: public_AvatarUploadReservation[];
+    blocksMade: public_UserBlock[];
+    blocksReceived: public_UserBlock[];
     commentLikes: public_CommentLike[];
     commentsAuthored: public_Comment[];
     folders: public_Folder[];
@@ -927,6 +929,8 @@ export namespace Models {
     readonly [RelationKeys]?:
       | 'avatar'
       | 'avatarUploadReservations'
+      | 'blocksMade'
+      | 'blocksReceived'
       | 'commentLikes'
       | 'commentsAuthored'
       | 'folders'
@@ -973,6 +977,15 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_UserBlock = {
+    blockedId: FieldOutputTypes['public']['UserBlock']['blockedId'];
+    blockerId: FieldOutputTypes['public']['UserBlock']['blockerId'];
+    createdAt: FieldOutputTypes['public']['UserBlock']['createdAt'];
+    id: FieldOutputTypes['public']['UserBlock']['id'];
+    blocked: public_User;
+    blocker: public_User;
+    readonly [RelationKeys]?: 'blocked' | 'blocker';
+  };
   export type public_UserFollow = {
     createdAt: FieldOutputTypes['public']['UserFollow']['createdAt'];
     followedId: FieldOutputTypes['public']['UserFollow']['followedId'];
@@ -1013,6 +1026,7 @@ export declare const models: {
     UploadReservation: Models.public_UploadReservation;
     User: Models.public_User;
     UserAvatar: Models.public_UserAvatar;
+    UserBlock: Models.public_UserBlock;
     UserFollow: Models.public_UserFollow;
   };
 };
@@ -3706,6 +3720,83 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly UserBlock: {
+              columns: {
+                readonly blockedId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly blockerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['blockerId', 'blockedId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'UserBlock_blockedId_createdAt_idx_ad81f7f0';
+                  readonly prefix: 'UserBlock_blockedId_createdAt_idx';
+                  readonly columns: readonly ['blockedId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserBlock_blockedId_idx_e3047657';
+                  readonly prefix: 'UserBlock_blockedId_idx';
+                  readonly columns: readonly ['blockedId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserBlock_blockerId_idx_a25bd35c';
+                  readonly prefix: 'UserBlock_blockerId_idx';
+                  readonly columns: readonly ['blockerId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserBlock';
+                    readonly columns: readonly ['blockerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserBlock';
+                    readonly columns: readonly ['blockedId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly UserFollow: {
               columns: {
                 readonly createdAt: {
@@ -3925,6 +4016,7 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'UserAvatar';
     };
+    readonly UserBlock: { readonly namespace: 'public' & NamespaceId; readonly model: 'UserBlock' };
     readonly UserFollow: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'UserFollow';
@@ -6074,6 +6166,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly blocksMade: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserBlock';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['blockerId'];
+                };
+              };
+              readonly blocksReceived: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserBlock';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['blockedId'];
+                };
+              };
               readonly commentLikes: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -6466,6 +6580,59 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
                 readonly width: { readonly column: 'width' };
+              };
+            };
+          };
+          readonly UserBlock: {
+            readonly fields: {
+              readonly blockedId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly blockerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly blocked: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['blockedId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly blocker: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['blockerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'UserBlock';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly blockedId: { readonly column: 'blockedId' };
+                readonly blockerId: { readonly column: 'blockerId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
               };
             };
           };
@@ -6954,6 +7121,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'UserAvatar';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'UserBlock';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

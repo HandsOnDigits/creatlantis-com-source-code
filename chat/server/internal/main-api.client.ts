@@ -3,6 +3,7 @@ import { z } from 'zod'
 const recipientResponseSchema = z.object({
   recipient: z.object({
     identityId: z.string().uuid(),
+    userId: z.number().int().positive(),
     username: z.string(),
     name: z.string().nullable(),
     avatarUrl: z.string().url().nullable(),
@@ -13,6 +14,7 @@ const recipientsResponseSchema = z.object({
   recipients: z.array(
     z.object({
       identityId: z.string().uuid(),
+      userId: z.number().int().positive(),
       username: z.string(),
       name: z.string().nullable(),
       avatarUrl: z.string().url().nullable(),
@@ -20,7 +22,51 @@ const recipientsResponseSchema = z.object({
   ),
 })
 
+const contactCheckResponseSchema = z.object({
+  allowed: z.boolean(),
+})
+
 export type ChatRecipient = z.infer<typeof recipientResponseSchema>['recipient']
+
+export async function canChatUsersContact(
+  userId: number,
+  recipientUserId: number,
+): Promise<boolean> {
+  const secret = process.env.CHAT_INTERNAL_SECRET
+
+  if (!secret) {
+    throw new Error('CHAT_INTERNAL_SECRET is not configured')
+  }
+
+  const baseUrl = (process.env.MAIN_API_URL ?? 'http://localhost:3000').replace(
+    /\/$/,
+    '',
+  )
+
+  const response = await fetch(`${baseUrl}/api/chat/internal/can-contact`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ userId, recipientUserId }),
+  })
+
+  if (!response.ok) {
+    throw new Error(
+      `Main API contact check failed with status ${response.status}`,
+    )
+  }
+
+  const body: unknown = await response.json()
+  const parsed = contactCheckResponseSchema.safeParse(body)
+
+  if (!parsed.success) {
+    throw new Error('Main API returned an invalid contact check response')
+  }
+
+  return parsed.data.allowed
+}
 
 export async function resolveChatRecipient(
   identityId: string,

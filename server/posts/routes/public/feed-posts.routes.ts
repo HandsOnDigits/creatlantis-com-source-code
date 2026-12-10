@@ -2,6 +2,8 @@
 
 import { db } from '../../../../src/prisma/db'
 import { mainQueryPool } from '../../../db/main-query.pool'
+import { optionalAuth } from '../../../auth/auth.middleware'
+
 import {
   getMediaVariantUrl,
   getPublicObjectUrl,
@@ -12,7 +14,7 @@ import { postListQuerySchema } from '../../posts.schemas'
 
 const router = Router()
 
-router.get('/', async (req, res) => {
+router.get('/', optionalAuth, async (req, res) => {
   const parsed = postListQuerySchema.safeParse(req.query)
 
   if (!parsed.success) {

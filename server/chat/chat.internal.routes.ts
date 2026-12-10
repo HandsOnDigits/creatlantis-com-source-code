@@ -4,12 +4,18 @@ import { z } from 'zod'
 
 import { getPublicObjectUrl } from '../storage/b2.client'
 import { db } from '../../src/prisma/db'
+import { mainQueryPool } from '../db/main-query.pool'
 
 import { publishLiveEvent } from '../live/live.service'
 
 import { createNotification } from '../notifications/notifications.service'
 
 const router = Router()
+
+const contactCheckSchema = z.object({
+  userId: z.number().int().positive(),
+  recipientUserId: z.number().int().positive(),
+})
 
 const recipientSchema = z.object({
   identityId: z.string().uuid(),
@@ -41,6 +47,54 @@ function isAuthorized(req: import('express').Request): boolean {
   )
 }
 
+async function hasBlockBetween(
+  userId: number,
+  recipientUserId: number,
+): Promise<boolean> {
+  const result = await mainQueryPool.query(
+    `
+      SELECT EXISTS (
+        SELECT 1
+        FROM public."UserBlock"
+        WHERE
+          ("blockerId" = $1 AND "blockedId" = $2)
+          OR
+          ("blockerId" = $2 AND "blockedId" = $1)
+      ) AS blocked
+    `,
+    [userId, recipientUserId],
+  )
+
+  return result.rows[0]?.blocked === true
+}
+
+router.post('/can-contact', async (req, res) => {
+  if (!isAuthorized(req)) {
+    return res.status(401).json({ error: 'Unauthorized' })
+  }
+
+  const parsed = contactCheckSchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid contact check' })
+  }
+
+  try {
+    const blocked = await hasBlockBetween(
+      parsed.data.userId,
+      parsed.data.recipientUserId,
+    )
+
+    return res.json({ allowed: !blocked })
+  } catch (error) {
+    console.error('Failed to check contact permission:', error)
+
+    return res.status(500).json({
+      error: 'Failed to check contact permission',
+    })
+  }
+})
+
 router.post('/notify-message', async (req, res) => {
   if (!isAuthorized(req)) {
     return res.status(401).json({ error: 'Unauthorized' })
@@ -69,6 +123,13 @@ router.post('/notify-message', async (req, res) => {
 
     if (!sender || !recipient) {
       return res.status(404).json({ error: 'User not found' })
+    }
+
+    if (await hasBlockBetween(sender.id, recipient.id)) {
+      return res.status(202).json({
+        success: true,
+        notificationCreated: false,
+      })
     }
 
     publishLiveEvent(
@@ -130,6 +191,7 @@ router.post('/resolve-recipient', async (req, res) => {
 
     return res.json({
       recipient: {
+        userId: user.id,
         identityId: user.identityId,
         username: user.username,
         name: user.nameIsPublic ? user.name : null,
@@ -171,6 +233,7 @@ router.post('/resolve-recipients', async (req, res) => {
           .first()
 
         return {
+          userId: user.id,
           identityId: user.identityId,
           username: user.username,
           name: user.nameIsPublic ? user.name : null,

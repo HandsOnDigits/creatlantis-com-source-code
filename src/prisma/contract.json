@@ -116,6 +116,10 @@
       "model": "UserAvatar",
       "namespace": "public"
     },
+    "UserBlock": {
+      "model": "UserBlock",
+      "namespace": "public"
+    },
     "UserFollow": {
       "model": "UserFollow",
       "namespace": "public"
@@ -3671,6 +3675,36 @@
                   "namespace": "public"
                 }
               },
+              "blocksMade": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "blockerId"
+                  ]
+                },
+                "to": {
+                  "model": "UserBlock",
+                  "namespace": "public"
+                }
+              },
+              "blocksReceived": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "blockedId"
+                  ]
+                },
+                "to": {
+                  "model": "UserBlock",
+                  "namespace": "public"
+                }
+              },
               "commentLikes": {
                 "cardinality": "1:N",
                 "on": {
@@ -4283,6 +4317,90 @@
               },
               "namespaceId": "public",
               "table": "UserAvatar"
+            }
+          },
+          "UserBlock": {
+            "fields": {
+              "blockedId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "blockerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "blocked": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "blockedId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "blocker": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "blockerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "blockedId": {
+                  "column": "blockedId"
+                },
+                "blockerId": {
+                  "column": "blockerId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "UserBlock"
             }
           },
           "UserFollow": {
@@ -7830,6 +7948,116 @@
                 }
               ]
             },
+            "UserBlock": {
+              "columns": {
+                "blockedId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "blockerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "UserBlock_blockerId_idx_a25bd35c"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "blockerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserBlock"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "UserBlock_blockedId_idx_e3047657"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "blockedId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserBlock"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "blockedId",
+                    "createdAt"
+                  ],
+                  "name": "UserBlock_blockedId_createdAt_idx_ad81f7f0",
+                  "prefix": "UserBlock_blockedId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "blockedId"
+                  ],
+                  "name": "UserBlock_blockedId_idx_e3047657",
+                  "prefix": "UserBlock_blockedId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "blockerId"
+                  ],
+                  "name": "UserBlock_blockerId_idx_a25bd35c",
+                  "prefix": "UserBlock_blockerId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "blockerId",
+                    "blockedId"
+                  ]
+                }
+              ]
+            },
             "UserFollow": {
               "columns": {
                 "createdAt": {
@@ -8020,10 +8248,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4777e8936a902c94ca0bdeb8a3ffd13a3187bc5da79b69aa1dad083c93346f3c"
+    "storageHash": "95bb9b5b80fac0a01efd814789c2b09523968e3988511b26f23b783a21dcc272"
   },
   "execution": {
-    "executionHash": "75bf268d3320108eb154fb8b9de9d3b117ea96357a204cea652530e6d5f0a430",
+    "executionHash": "7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc",
     "mutations": {
       "defaults": [
         {
@@ -8416,6 +8644,17 @@
           "ref": {
             "entry": "UserAvatar",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "UserBlock",
+            "field": "id",
             "namespace": "public"
           }
         }

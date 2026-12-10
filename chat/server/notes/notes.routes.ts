@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { db } from '../../prisma/db.js'
 import { requireChatAuth } from '../auth/auth.middleware.js'
 import {
+  canChatUsersContact,
   resolveChatRecipient,
   resolveChatRecipients,
   notifyMainApiOfPrivateMessage,
@@ -169,6 +170,17 @@ notesRouter.post('/conversations', async (req, res) => {
       })
     }
 
+    const allowed = await canChatUsersContact(
+      req.auth!.userId,
+      recipient.userId,
+    )
+
+    if (!allowed) {
+      return res.status(403).json({
+        error: 'This relationship is unavailable',
+      })
+    }
+
     const directKey = randomUUID()
 
     const result = await db.transaction(async (tx) => {
@@ -230,41 +242,94 @@ notesRouter.post(
     }
 
     const senderIdentityId = req.auth!.identityId
+    const senderUserId = req.auth!.userId
 
     try {
-      const result = await db.transaction(async (tx) => {
-        // Verify that the sender belongs to this conversation.
-        const membership = await tx.orm.public.ConversationParticipant.where({
-          conversationId: conversationId.data,
-          identityId: senderIdentityId,
-        })
-          .select('conversationId')
-          .first()
+      // Verify membership and identify the other participant.
+      const membership = await db.orm.public.ConversationParticipant.where({
+        conversationId: conversationId.data,
+        identityId: senderIdentityId,
+      })
+        .select('conversationId')
+        .first()
 
-        if (!membership) {
+      if (!membership) {
+        return res.status(404).json({
+          error: 'Conversation not found',
+        })
+      }
+
+      const participants = await db.orm.public.ConversationParticipant.where({
+        conversationId: conversationId.data,
+      })
+        .select('identityId')
+        .all()
+
+      const recipientIdentityId =
+        participants.find(
+          (participant) => participant.identityId !== senderIdentityId,
+        )?.identityId ?? null
+
+      if (!recipientIdentityId) {
+        return res.status(404).json({
+          error: 'Conversation not found',
+        })
+      }
+
+      // Resolve the recipient to their Main API user ID.
+      const recipient = await resolveChatRecipient(recipientIdentityId)
+
+      if (!recipient) {
+        return res.status(404).json({
+          error: 'Conversation not found',
+        })
+      }
+
+      // Check blocks in both directions before inserting the message.
+      const allowed = await canChatUsersContact(senderUserId, recipient.userId)
+
+      if (!allowed) {
+        return res.status(403).json({
+          error: 'This relationship is unavailable',
+        })
+      }
+
+      // Recheck membership and participant identity before insertion.
+      const result = await db.transaction(async (tx) => {
+        const currentMembership =
+          await tx.orm.public.ConversationParticipant.where({
+            conversationId: conversationId.data,
+            identityId: senderIdentityId,
+          })
+            .select('conversationId')
+            .first()
+
+        if (!currentMembership) {
           return null
         }
 
-        // Find the other participant.
-        const participants = await tx.orm.public.ConversationParticipant.where({
-          conversationId: conversationId.data,
-        })
-          .select('identityId')
-          .all()
+        const currentParticipants =
+          await tx.orm.public.ConversationParticipant.where({
+            conversationId: conversationId.data,
+          })
+            .select('identityId')
+            .all()
 
-        const recipientIdentityId =
-          participants.find(
+        const currentRecipientIdentityId =
+          currentParticipants.find(
             (participant) => participant.identityId !== senderIdentityId,
           )?.identityId ?? null
 
-        // Create the message.
+        if (currentRecipientIdentityId !== recipientIdentityId) {
+          return null
+        }
+
         const createdMessage = await tx.orm.public.PrivateMessage.create({
           conversationId: conversationId.data,
           senderIdentityId,
           content: parsed.data.content,
         })
 
-        // Update the conversation's latest message timestamp.
         await tx.orm.public.Conversation.where({
           id: conversationId.data,
         }).update({
@@ -284,19 +349,14 @@ notesRouter.post(
       }
 
       // Notify the recipient after the message has been committed.
-      if (result.recipientIdentityId) {
-        try {
-          await notifyMainApiOfPrivateMessage({
-            senderIdentityId,
-            recipientIdentityId: result.recipientIdentityId,
-            conversationId: conversationId.data,
-          })
-        } catch (error) {
-          console.error(
-            'Failed to notify recipient about Notes message:',
-            error,
-          )
-        }
+      try {
+        await notifyMainApiOfPrivateMessage({
+          senderIdentityId,
+          recipientIdentityId: result.recipientIdentityId,
+          conversationId: conversationId.data,
+        })
+      } catch (error) {
+        console.error('Failed to notify recipient about Notes message:', error)
       }
 
       return res.status(201).json({

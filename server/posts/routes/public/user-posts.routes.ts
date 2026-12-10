@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { db } from '../../../../src/prisma/db'
 import { mainQueryPool } from '../../../db/main-query.pool'
+import { optionalAuth } from '../../../auth/auth.middleware'
 
 import {
   getMediaVariantUrl,
@@ -12,7 +13,7 @@ import { renderContent } from '../../../utils/rendering'
 
 const router = Router()
 
-router.get('/user/:username', async (req, res) => {
+router.get('/user/:username', optionalAuth, async (req, res) => {
   const username = req.params.username
 
   if (typeof username !== 'string' || !/^[a-zA-Z0-9_]+$/.test(username)) {
