@@ -235,9 +235,10 @@ model Media {
   processingAttempts Int         @default(0)
   processingError    String?
 
-  nextAttemptAt TimestamptzString?
-  processedAt   TimestamptzString?
-  orphanedAt    TimestamptzString?
+  nextAttemptAt    TimestamptzString?
+  processedAt      TimestamptzString?
+  orphanedAt       TimestamptzString?
+  stagingCleanedAt TimestamptzString?
 
   createdAt TimestamptzString @default(now())
   updatedAt temporal.UpdatedAtString

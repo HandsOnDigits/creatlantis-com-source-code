@@ -234,6 +234,11 @@ export async function transferMediaToPublic(
   for (const variant of variants) {
     await deleteOriginalObject(variant.objectKey)
   }
+
+  // Mark staging as cleaned only after every deletion succeeds.
+  await database.orm.public.Media.where({
+    id: media.id,
+  }).update({ stagingCleanedAt: new Date().toISOString() })
 }
 
 export async function revokeMediaFromPublic(
@@ -245,6 +250,12 @@ export async function revokeMediaFromPublic(
     mediaId,
     false,
   )
+
+  // Revocation requires staging copies to be present.
+  // Clear the marker before attempting to restore or verify them.
+  await database.orm.public.Media.where({
+    id: media.id,
+  }).update({ stagingCleanedAt: null })
 
   // Restore the original to staging if it is missing.
   if (media.originalSize === null) {
@@ -529,6 +540,11 @@ export async function cleanupEligibleMediaStaging(
     for (const variant of variants) {
       await deleteOriginalObject(variant.objectKey)
     }
+
+    // Mark cleanup complete only after every staging deletion succeeds.
+    await database.orm.public.Media.where({
+      id: media.id,
+    }).update({ stagingCleanedAt: new Date().toISOString() })
 
     return true
   })

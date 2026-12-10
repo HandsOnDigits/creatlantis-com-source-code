@@ -1433,6 +1433,13 @@
                   "kind": "scalar"
                 }
               },
+              "stagingCleanedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
               "status": {
                 "nullable": false,
                 "type": {
@@ -1608,6 +1615,9 @@
                 },
                 "publicOriginalKey": {
                   "column": "publicOriginalKey"
+                },
+                "stagingCleanedAt": {
+                  "column": "stagingCleanedAt"
                 },
                 "status": {
                   "column": "status"
@@ -5630,6 +5640,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "stagingCleanedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
                 "status": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -8248,7 +8263,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "95bb9b5b80fac0a01efd814789c2b09523968e3988511b26f23b783a21dcc272"
+    "storageHash": "955313267621acf15a0c5b62fb257390858bbd240fe492cadf4a0d0c4a2d37d4"
   },
   "execution": {
     "executionHash": "7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc",

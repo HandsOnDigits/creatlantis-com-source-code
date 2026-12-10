@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'95bb9b5b80fac0a01efd814789c2b09523968e3988511b26f23b783a21dcc272'>;
+  StorageHashBase<'955313267621acf15a0c5b62fb257390858bbd240fe492cadf4a0d0c4a2d37d4'>;
 export type ExecutionHash =
   ExecutionHashBase<'7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc'>;
 export type ProfileHash =
@@ -664,6 +664,7 @@ export namespace Models {
     processingAttempts: FieldOutputTypes['public']['Media']['processingAttempts'];
     processingError: FieldOutputTypes['public']['Media']['processingError'];
     publicOriginalKey: FieldOutputTypes['public']['Media']['publicOriginalKey'];
+    stagingCleanedAt: FieldOutputTypes['public']['Media']['stagingCleanedAt'];
     status: FieldOutputTypes['public']['Media']['status'];
     updatedAt: FieldOutputTypes['public']['Media']['updatedAt'];
     userId: FieldOutputTypes['public']['Media']['userId'];
@@ -1931,6 +1932,12 @@ type ContractBase = Omit<
                 readonly publicOriginalKey: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly stagingCleanedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -4743,6 +4750,13 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly stagingCleanedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly status: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4849,6 +4863,7 @@ type ContractBase = Omit<
                 readonly processingAttempts: { readonly column: 'processingAttempts' };
                 readonly processingError: { readonly column: 'processingError' };
                 readonly publicOriginalKey: { readonly column: 'publicOriginalKey' };
+                readonly stagingCleanedAt: { readonly column: 'stagingCleanedAt' };
                 readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };

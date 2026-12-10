@@ -83,14 +83,40 @@ async function claimPublicationJob() {
   })
 }
 
+async function cleanupPendingMediaStaging(): Promise<void> {
+  const mediaRecords = await db.orm.public.Media.where({
+    status: 'READY',
+    stagingCleanedAt: null,
+  })
+    .select('id')
+    .all()
+
+  let cleaned = 0
+
+  for (const record of mediaRecords) {
+    try {
+      const wasCleaned = await cleanupEligibleMediaStaging(db, record.id)
+
+      if (wasCleaned) {
+        cleaned += 1
+        console.log(`Cleaned staging copies for media ${record.id}`)
+      }
+    } catch (error) {
+      console.error(`Staging cleanup failed for media ${record.id}:`, error)
+    }
+  }
+
+  console.log(
+    `Pending staging cleanup completed. Checked ${mediaRecords.length} media records; cleaned ${cleaned}.`,
+  )
+}
+
 async function scanPublicMediaIntegrity(): Promise<void> {
   const mediaRecords = await db.orm.public.Media.where({
     status: 'READY',
   })
     .select('id')
     .all()
-
-  let cleaned = 0
 
   for (const record of mediaRecords) {
     try {
@@ -151,13 +177,6 @@ async function scanPublicMediaIntegrity(): Promise<void> {
 
         console.log(`Public objects recovered for media ${record.id}`)
       }
-
-      const wasCleaned = await cleanupEligibleMediaStaging(db, record.id)
-
-      if (wasCleaned) {
-        cleaned += 1
-        console.log(`Cleaned staging copies for media ${record.id}`)
-      }
     } catch (error) {
       console.error(
         `Public media integrity check failed for ${record.id}:`,
@@ -167,7 +186,7 @@ async function scanPublicMediaIntegrity(): Promise<void> {
   }
 
   console.log(
-    `Public media integrity scan completed. Checked ${mediaRecords.length} READY media records; staging cleanup completed for ${cleaned}.`,
+    `Public media integrity scan completed. Checked ${mediaRecords.length} READY media records.`,
   )
 }
 
@@ -261,16 +280,28 @@ async function reconcilePublication(job: {
 async function runWorker(): Promise<void> {
   console.log('Media worker started')
 
-  const INTEGRITY_SCAN_INTERVAL_MS = 15 * 60 * 1000
+  const INTEGRITY_SCAN_INTERVAL_MS = 24 * 60 * 60 * 1000
+  const STAGING_CLEANUP_INTERVAL_MS = 15 * 60 * 1000
   const CLEANUP_INTERVAL_MS = 15 * 60 * 1000
   const RESERVATION_CLEANUP_INTERVAL_MS = 60 * 1000
 
   let nextReservationCleanupAt = 0
   let nextIntegrityScanAt = 0
+  let nextStagingCleanupAt = 0
   let nextCleanupAt = 0
 
   while (true) {
     try {
+      if (Date.now() >= nextStagingCleanupAt) {
+        nextStagingCleanupAt = Date.now() + STAGING_CLEANUP_INTERVAL_MS
+
+        try {
+          await cleanupPendingMediaStaging()
+        } catch (error) {
+          console.error('Pending staging cleanup failed:', error)
+        }
+      }
+
       // Run cleanup immediately at startup, then every 15 minutes.
       if (Date.now() >= nextCleanupAt) {
         nextCleanupAt = Date.now() + CLEANUP_INTERVAL_MS
