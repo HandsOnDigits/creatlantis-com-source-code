@@ -119,7 +119,7 @@ function PostSelectorOverlay({
           </button>
         </header>
 
-        <div className="flex gap-4 p-4">
+        <div className="flex items-center gap-4 p-4">
           <input
             type="search"
             value={search}
@@ -128,7 +128,7 @@ function PostSelectorOverlay({
             maxLength={100}
             className="bg-background-blend w-full p-4"
           />
-          <img src={searchIcon} className="navigation-icon" />
+          <img src={searchIcon} className="navigation-icon h-fit" />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
@@ -206,7 +206,7 @@ function PostSelectorOverlay({
           )}
         </div>
 
-        <section className="bg-drop-down flex items-center justify-center p-4">
+        <section className="bg-drop-down flex items-center justify-center gap-3 p-4">
           <p>
             <var>
               {selection.length}/{maxSelections}

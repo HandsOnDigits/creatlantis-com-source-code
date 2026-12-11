@@ -344,7 +344,7 @@ export default function ProfileWidget({
       return (
         <section className="mb-6">
           {canEditWidgets && (
-            <div className="mb-3 flex justify-end">
+            <div className="bg-bg mb-3 flex justify-end">
               <button
                 type="button"
                 onClick={() => setIsEditing((current) => !current)}
@@ -358,29 +358,31 @@ export default function ProfileWidget({
           )}
 
           {canEditWidgets && isEditing ? (
-            <div className="flex flex-col gap-3">
-              <textarea
-                defaultValue={widget.config?.content ?? ''}
-                placeholder="Write your custom text..."
-                maxLength={20000}
-                rows={5}
-                className="w-full resize-y rounded border border-current/20 bg-transparent p-3"
-                onBlur={(event) =>
-                  void onUpdateWidgetConfig(
-                    widget.id,
-                    'content',
-                    event.target.value,
-                  )
-                }
-              />
+            <div className="bg-bg flex flex-col gap-3">
+              <div className="border-style p-4">
+                <textarea
+                  defaultValue={widget.config?.content ?? ''}
+                  placeholder="Write your custom text..."
+                  maxLength={20000}
+                  rows={5}
+                  className="min-h-100 w-full resize-y p-3"
+                  onBlur={(event) =>
+                    void onUpdateWidgetConfig(
+                      widget.id,
+                      'content',
+                      event.target.value,
+                    )
+                  }
+                />
 
-              {savingWidgetConfig && (
-                <p className="text-xs opacity-50">Saving...</p>
-              )}
+                {savingWidgetConfig && (
+                  <p className="text-xs opacity-50">Saving...</p>
+                )}
 
-              {widgetConfigError && (
-                <p className="error-feedback">{widgetConfigError}</p>
-              )}
+                {widgetConfigError && (
+                  <p className="error-feedback">{widgetConfigError}</p>
+                )}
+              </div>
             </div>
           ) : (
             <RichContent html={widget.config?.content ?? ''} />
