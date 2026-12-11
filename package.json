@@ -8,7 +8,7 @@
     "dev:api": "tsx server/index.ts",
     "dev:media": "tsx server/media/workers/media.worker.ts",
     "dev:all": "concurrently -k -n WEB,API,MEDIA \"npm:dev\" \"npm:dev:api\" \"npm:dev:media\"",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && tsc --project tsconfig.server.json --pretty false && vite build",
     "contract:emit": "prisma contract emit",
     "db:init:preview": "prisma db init --db \"%DATABASE_URL%\" --dry-run",
     "db:migrate:plan": "prisma migration plan",

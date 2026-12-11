@@ -1,7 +1,12 @@
 ﻿import { Router } from 'express'
 
 import { optionalAuth, requireAuth } from '../auth/auth.middleware'
-import { loadComments, getProfileTarget, createComment, parseId, parsePage } from './comments.helpers'
+import {
+  loadComments,
+  getProfileTarget,
+  createComment,
+  parsePage,
+} from './comments.helpers'
 
 const router = Router()
 
@@ -50,6 +55,5 @@ router.post('/profiles/:username', requireAuth, async (req, res) => {
 
   return createComment(req, res, target)
 })
-
 
 export default router

@@ -70,7 +70,7 @@ export function protectCode(input: string): CodeProtectionResult {
   // Protect inline code spans.
   protectedInput = protectedInput.replace(
     /(^|[^`])(`+)(?!`)([\s\S]*?)\2(?!`)/g,
-    (match, preceding: string, _delimiter: string, content: string) => {
+    (_match, preceding: string, _delimiter: string, content: string) => {
       return `${preceding}${protect(`<code>${escapeHTML(content)}</code>`)}`
     },
   )

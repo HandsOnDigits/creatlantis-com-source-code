@@ -18,11 +18,6 @@ type MediaVariantKeys = {
   publicObjectKey: string | null
 }
 
-type RejectedPostMedia = {
-  mediaId: string
-  userId: number
-}
-
 async function cleanupRejectedPosts(): Promise<void> {
   const usersResult = await mainQueryPool.query<{ userId: number }>(`
     SELECT DISTINCT p."authorId" AS "userId"
