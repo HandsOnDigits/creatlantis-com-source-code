@@ -8,7 +8,6 @@ export const postListQuerySchema = z.object({
   tags: z.string().optional(),
 })
 
-
 export const createPostSchema = z
   .object({
     type: z.enum(['IMAGE', 'JOURNAL', 'MODEL']).default('IMAGE'),
@@ -105,4 +104,9 @@ export class InvalidPostFolderError extends Error {
   }
 }
 
-
+export class PostAlreadyInFolderError extends Error {
+  constructor() {
+    super('This post is already in that folder.')
+    this.name = 'PostAlreadyInFolderError'
+  }
+}

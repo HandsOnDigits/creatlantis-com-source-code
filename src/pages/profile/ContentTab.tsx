@@ -15,6 +15,7 @@ import {
 
 import { Image, Journal } from '../../components/PostElements'
 import { foldersApi, postsApi, type Folder, type Post } from '../../api/index'
+import { ApiError } from '../../api/client'
 
 import { HorizontalHR } from '../../components/HRLines'
 import NavTabs from '../../components/NavTabs'
@@ -176,7 +177,11 @@ function ContentTab({
       onPostMoved(postId)
     } catch (error) {
       console.error('Failed to move post into folder:', error)
-      setMoveError('Could not move the post. Please try again.')
+      setMoveError(
+        error instanceof ApiError
+          ? error.message
+          : 'Could not move the post. Please try again.',
+      )
     } finally {
       setMovingPost(false)
     }
@@ -197,7 +202,11 @@ function ContentTab({
       setPostToAddToFolderId(null)
     } catch (error) {
       console.error('Failed to move post into folder:', error)
-      setMoveError('Could not move the post. Please try again.')
+      setMoveError(
+        error instanceof ApiError
+          ? error.message
+          : 'Could not move the post. Please try again.',
+      )
     } finally {
       setMovingPost(false)
     }

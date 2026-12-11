@@ -6,6 +6,7 @@ import { normalizeTags } from './posts.helpers'
 import {
   InvalidPostCategoryError,
   InvalidPostFolderError,
+  PostAlreadyInFolderError,
   type UpdatePostInput,
 } from './posts.schemas'
 
@@ -54,6 +55,14 @@ export async function updatePost(
 
       previousTitle = existingPost.title
       previousContent = existingPost.content
+
+      if (
+        data.folderId !== undefined &&
+        data.folderId === existingPost.folderId &&
+        Object.keys(data).every((key) => key === 'folderId')
+      ) {
+        throw new PostAlreadyInFolderError()
+      }
 
       // Validate the destination folder before changing the post.
       if (data.folderId !== undefined && data.folderId !== null) {

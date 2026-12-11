@@ -8,6 +8,7 @@ import {
   updatePostSchema,
   InvalidPostCategoryError,
   InvalidPostFolderError,
+  PostAlreadyInFolderError,
 } from '../../posts.schemas'
 
 const router = Router()
@@ -121,6 +122,12 @@ router.patch('/:id', requireAuth, async (req, res) => {
       data: updatedPost,
     })
   } catch (error) {
+    if (error instanceof PostAlreadyInFolderError) {
+      return res.status(409).json({
+        error: error.message,
+      })
+    }
+
     if (error instanceof InvalidPostCategoryError) {
       return res.status(400).json({
         error: 'Invalid category ID.',
