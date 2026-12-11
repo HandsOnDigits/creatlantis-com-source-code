@@ -46,6 +46,24 @@ function getPreviewStyle(
   }
 
   if (background.type === 'image') {
+    const transparency = background.transparencyBackground
+
+    const transparencyImage =
+      transparency?.type === 'gradient'
+        ? (() => {
+            const stops = transparency.stops
+              .map(
+                (stop, index) =>
+                  `${stop.color} ${stop.position ?? index * 100}%`,
+              )
+              .join(', ')
+
+            return transparency.kind === 'linear'
+              ? `linear-gradient(${transparency.angle}deg, ${stops})`
+              : `radial-gradient(${stops})`
+          })()
+        : null
+
     const overlay =
       background.overlayOpacity && background.overlayOpacity > 0
         ? `linear-gradient(${hexToRgba(
@@ -54,15 +72,34 @@ function getPreviewStyle(
           )}, ${hexToRgba(
             background.overlayColor ?? '#000000',
             background.overlayOpacity,
-          )}), `
-        : ''
+          )})`
+        : null
+
+    const layers = [
+      ...(overlay ? [overlay] : []),
+      ...(imageUrl ? [`url("${imageUrl}")`] : []),
+      ...(transparencyImage ? [transparencyImage] : []),
+    ]
 
     return {
-      backgroundColor: background.backgroundColor ?? '#FFFFFF',
-      backgroundImage: imageUrl ? `${overlay}url("${imageUrl}")` : undefined,
-      backgroundSize: background.size,
-      backgroundPosition: getBackgroundPosition(background.position),
-      backgroundRepeat: background.repeat,
+      backgroundColor:
+        transparency?.type === 'color' ? transparency.color : '#FFFFFF',
+      backgroundImage: layers.length ? layers.join(', ') : undefined,
+      backgroundPosition: [
+        ...(overlay ? ['center'] : []),
+        ...(imageUrl ? [getBackgroundPosition(background.position)] : []),
+        ...(transparencyImage ? ['center'] : []),
+      ].join(', '),
+      backgroundSize: [
+        ...(overlay ? ['100% 100%'] : []),
+        ...(imageUrl ? [background.size] : []),
+        ...(transparencyImage ? ['100% 100%'] : []),
+      ].join(', '),
+      backgroundRepeat: [
+        ...(overlay ? ['no-repeat'] : []),
+        ...(imageUrl ? [background.repeat] : []),
+        ...(transparencyImage ? ['no-repeat'] : []),
+      ].join(', '),
       backgroundAttachment: background.attachment,
     }
   }

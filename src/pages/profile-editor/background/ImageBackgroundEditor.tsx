@@ -1,4 +1,7 @@
 import type { Folder, ProfileBackgroundConfig } from '../../../api/index'
+
+import type { ImageTransparencyBackground } from '../../../api/profiles'
+import GradientEditor from './GradientEditor'
 import ProfileBackgroundImagePicker from '../ProfileBackgroundImagePicker'
 
 type ImageBackground = Extract<ProfileBackgroundConfig, { type: 'image' }>
@@ -184,21 +187,84 @@ function ImageBackgroundEditor({
         </select>
       </label>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm">
-          Transparent areas background
-          <input
-            type="color"
-            value={background.backgroundColor ?? '#FFFFFF'}
-            onChange={(event) =>
-              onChange({
-                ...background,
-                backgroundColor: event.target.value.toUpperCase(),
-              })
-            }
-          />
+      <div className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">
+            Transparent areas background
+          </span>
+          <select
+            value={background.transparencyBackground?.type ?? 'color'}
+            onChange={(event) => {
+              const transparencyBackground: ImageTransparencyBackground =
+                event.target.value === 'gradient'
+                  ? {
+                      type: 'gradient',
+                      kind: 'linear',
+                      angle: 90,
+                      stops: [
+                        { color: '#FFFFFF', position: 0 },
+                        { color: '#8080FF', position: 100 },
+                      ],
+                    }
+                  : {
+                      type: 'color',
+                      color: '#FFFFFF',
+                    }
+
+              onChange({ ...background, transparencyBackground })
+            }}
+            className="bg-background-blend rounded border border-current/30 p-2"
+          >
+            <option value="color">Solid color</option>
+            <option value="gradient">Gradient</option>
+          </select>
         </label>
 
+        {(() => {
+          const transparencyBackground = background.transparencyBackground ?? {
+            type: 'color' as const,
+            color: '#FFFFFF',
+          }
+
+          if (transparencyBackground.type === 'color') {
+            return (
+              <label className="flex items-center gap-2 text-sm">
+                Background color
+                <input
+                  type="color"
+                  value={transparencyBackground.color}
+                  onChange={(event) =>
+                    onChange({
+                      ...background,
+                      transparencyBackground: {
+                        type: 'color',
+                        color: event.target.value.toUpperCase(),
+                      },
+                    })
+                  }
+                />
+              </label>
+            )
+          }
+
+          return (
+            <GradientEditor
+              background={transparencyBackground}
+              onChange={(gradient) =>
+                onChange({
+                  ...background,
+                  transparencyBackground: {
+                    type: 'gradient',
+                    ...gradient,
+                  },
+                })
+              }
+            />
+          )
+        })()}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm">
           Overlay color
           <input

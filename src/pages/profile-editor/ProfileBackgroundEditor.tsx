@@ -249,7 +249,15 @@ function ProfileBackgroundEditor() {
       )}
 
       {background.type === 'gradient' && (
-        <GradientEditor background={background} onChange={updateBackground} />
+        <GradientEditor
+          background={background}
+          onChange={(gradient) =>
+            updateBackground({
+              type: 'gradient',
+              ...gradient,
+            })
+          }
+        />
       )}
 
       {background.type === 'image' && (

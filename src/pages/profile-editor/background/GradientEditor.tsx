@@ -1,10 +1,10 @@
-import type { ProfileBackgroundConfig } from '../../../api/index'
-
 interface GradientEditorProps {
-  background: Extract<ProfileBackgroundConfig, { type: 'gradient' }>
-  onChange: (
-    background: Extract<ProfileBackgroundConfig, { type: 'gradient' }>,
-  ) => void
+  background: {
+    kind: 'linear' | 'radial'
+    angle: number
+    stops: { color: string; position?: number }[]
+  }
+  onChange: (background: GradientEditorProps['background']) => void
 }
 
 function GradientEditor({ background, onChange }: GradientEditorProps) {

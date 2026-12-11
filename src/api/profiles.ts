@@ -81,7 +81,19 @@ export type ProfileBackgroundConfig =
       attachment: 'scroll' | 'fixed'
       overlayColor?: string
       overlayOpacity?: number
-      backgroundColor?: string
+      transparencyBackground?: ImageTransparencyBackground
+    }
+
+export type ImageTransparencyBackground =
+  | {
+      type: 'color'
+      color: string
+    }
+  | {
+      type: 'gradient'
+      kind: 'linear' | 'radial'
+      angle: number
+      stops: { color: string; position?: number }[]
     }
 
 export interface ProfileCustomization {

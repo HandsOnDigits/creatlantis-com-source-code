@@ -16,6 +16,20 @@ const backgroundStopSchema = z.object({
   position: z.number().min(0).max(100).optional(),
 })
 
+const transparencyBackgroundSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('color'),
+    color: hexColorSchema,
+  }),
+
+  z.object({
+    type: z.literal('gradient'),
+    kind: z.enum(['linear', 'radial']),
+    angle: z.number().min(0).max(360),
+    stops: z.array(backgroundStopSchema).min(2).max(8),
+  }),
+])
+
 export const profileBackgroundSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('none'),
@@ -45,7 +59,7 @@ export const profileBackgroundSchema = z.discriminatedUnion('type', [
     ]),
     repeat: z.enum(['no-repeat', 'repeat', 'repeat-x', 'repeat-y']),
     attachment: z.enum(['scroll', 'fixed']),
-    backgroundColor: hexColorSchema.optional(),
+    transparencyBackground: transparencyBackgroundSchema.optional(),
     overlayColor: hexColorSchema.optional(),
     overlayOpacity: z.number().min(0).max(1).optional(),
   }),
