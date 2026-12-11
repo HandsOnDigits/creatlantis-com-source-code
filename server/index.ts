@@ -26,6 +26,7 @@ import { startNotificationCleanup } from './notifications/notifications.cleanup'
 import commentsRoutes from './comments/comments.routes'
 import foldersRoutes from './folders/folders.routes'
 import referencesRoutes from './references/references.routes'
+import inviteRoutes from './invites/invites.routes'
 import { startReferenceCleanup } from './references/references.cleanup'
 
 import { closeReportSubmissionPool } from './reports/report-submission.service'
@@ -80,6 +81,7 @@ app.use('/api/posts', postFeedbackRoutes)
 app.use('/api/posts', postsRoutes)
 app.use('/api/categories', categoriesRoutes)
 app.use('/api/reports', reportsRoutes)
+app.use('/api/invites', inviteRoutes)
 
 // Health
 app.get('/api/health', async (_req, res) => {

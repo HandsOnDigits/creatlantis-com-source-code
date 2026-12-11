@@ -181,6 +181,7 @@ router.get('/me', requireAuth, async (req, res) => {
         'name',
         'nameIsPublic',
         'createdAt',
+        'canInviteUsers',
       )
       .first(),
 

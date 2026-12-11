@@ -11,18 +11,10 @@
 
 export type { MediaContentType } from './shared'
 
-export {
-  usersApi,
-} from './users'
-export type {
-  User,
-  UserDirectoryEntry,
-  UpdateUserInput,
-} from './users'
+export { usersApi } from './users'
+export type { User, UserDirectoryEntry, UpdateUserInput } from './users'
 
-export {
-  profilesApi,
-} from './profiles'
+export { profilesApi } from './profiles'
 export type {
   ProfileWidget,
   ProfileColumn,
@@ -34,14 +26,10 @@ export type {
   PublicProfile,
 } from './profiles'
 
-export {
-  categoriesApi,
-} from './categories'
+export { categoriesApi } from './categories'
 export type { Category } from './categories'
 
-export {
-  postsApi,
-} from './posts'
+export { postsApi } from './posts'
 export type {
   PostType,
   PostImageVariant,
@@ -55,9 +43,7 @@ export type {
   EditablePost,
 } from './posts'
 
-export {
-  mediaApi,
-} from './media'
+export { mediaApi } from './media'
 export type {
   MediaStatus,
   MediaUploadStage,
@@ -69,17 +55,10 @@ export type {
   OriginalDownloadResponse,
 } from './media'
 
-export {
-  avatarsApi,
-} from './avatars'
-export type {
-  CreateAvatarUploadInput,
-  AvatarUploadResponse,
-} from './avatars'
+export { avatarsApi } from './avatars'
+export type { CreateAvatarUploadInput, AvatarUploadResponse } from './avatars'
 
-export {
-  commentsApi,
-} from './comments'
+export { commentsApi } from './comments'
 export type {
   CommentAuthor,
   Comment,
@@ -87,23 +66,13 @@ export type {
   CommentListResponse,
 } from './comments'
 
-export {
-  reportsApi,
-} from './reports'
+export { reportsApi } from './reports'
 export type { ReportReason } from './reports'
 
-export {
-  authApi,
-} from './auth'
-export type {
-  AuthUser,
-  LoginInput,
-  RegisterInput,
-} from './auth'
+export { authApi } from './auth'
+export type { AuthUser, LoginInput, RegisterInput } from './auth'
 
-export {
-  notesApi,
-} from './notes'
+export { notesApi } from './notes'
 export type {
   NotesConversationMembership,
   NotesConversationsResponse,
@@ -111,9 +80,7 @@ export type {
   NotesMessagesResponse,
 } from './notes'
 
-export {
-  notificationsApi,
-} from './notifications'
+export { notificationsApi } from './notifications'
 export type {
   NotificationType,
   NotificationActor,
@@ -123,14 +90,10 @@ export type {
   NotificationPreferenceInput,
 } from './notifications'
 
-export {
-  referencesApi,
-} from './references'
+export { referencesApi } from './references'
 export type { CreateMediaReferenceResponse } from './references'
 
-export {
-  foldersApi,
-} from './folders'
+export { foldersApi } from './folders'
 export type {
   FolderVisibility,
   Folder,
@@ -141,3 +104,6 @@ export type {
   FolderContents,
   FolderContentsPagination,
 } from './folders'
+
+export { invitesApi } from './invites'
+export type { CreateInviteKeyResponse } from './invites'

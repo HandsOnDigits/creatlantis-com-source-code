@@ -101,6 +101,8 @@ model User {
   sessions Session[]
   folders  Folder[]
 
+  canInviteUsers Boolean @default(false)
+
   // Social relationships
   following              UserFollow[]    @relation("UserFollowing")
   followers              UserFollow[]    @relation("UserFollowers")
@@ -620,9 +622,9 @@ model InviteKey {
 
   keyHash String @unique
 
-  expiresAt TimestamptzString?
-
-  createdAt TimestamptzString @default(now())
+  createdByUserId Int?
+  expiresAt       TimestamptzString?
+  createdAt       TimestamptzString  @default(now())
 
   @@index([expiresAt])
 }

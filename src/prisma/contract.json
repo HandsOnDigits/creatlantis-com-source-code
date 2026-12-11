@@ -1288,6 +1288,13 @@
                   "kind": "scalar"
                 }
               },
+              "createdByUserId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "expiresAt": {
                 "nullable": true,
                 "type": {
@@ -1315,6 +1322,9 @@
               "fields": {
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "createdByUserId": {
+                  "column": "createdByUserId"
                 },
                 "expiresAt": {
                   "column": "expiresAt"
@@ -3562,6 +3572,13 @@
                   "kind": "scalar"
                 }
               },
+              "canInviteUsers": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -4074,6 +4091,9 @@
                 },
                 "birthDateIsPublic": {
                   "column": "birthDateIsPublic"
+                },
+                "canInviteUsers": {
+                  "column": "canInviteUsers"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -5511,6 +5531,11 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "createdByUserId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
                 },
                 "expiresAt": {
                   "codecId": "pg/timestamptz-string@1",
@@ -7674,6 +7699,15 @@
                   },
                   "nullable": false
                 },
+                "canInviteUsers": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
@@ -8268,7 +8302,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ad30a824a31cb49bfeb70b464e1bd1a56f2425834064af638342b7ccd4db8043"
+    "storageHash": "90d9266123fbb10ce181e0a2ff6cb9cd3a961cf17cc7e4f87c7049f5c60b0a2d"
   },
   "execution": {
     "executionHash": "7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc",

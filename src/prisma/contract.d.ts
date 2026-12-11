@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'ad30a824a31cb49bfeb70b464e1bd1a56f2425834064af638342b7ccd4db8043'>;
+  StorageHashBase<'90d9266123fbb10ce181e0a2ff6cb9cd3a961cf17cc7e4f87c7049f5c60b0a2d'>;
 export type ExecutionHash =
   ExecutionHashBase<'7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc'>;
 export type ProfileHash =
@@ -651,6 +651,7 @@ export namespace Models {
   };
   export type public_InviteKey = {
     createdAt: FieldOutputTypes['public']['InviteKey']['createdAt'];
+    createdByUserId: FieldOutputTypes['public']['InviteKey']['createdByUserId'];
     expiresAt: FieldOutputTypes['public']['InviteKey']['expiresAt'];
     id: FieldOutputTypes['public']['InviteKey']['id'];
     keyHash: FieldOutputTypes['public']['InviteKey']['keyHash'];
@@ -895,6 +896,7 @@ export namespace Models {
   export type public_User = {
     birthDate: FieldOutputTypes['public']['User']['birthDate'];
     birthDateIsPublic: FieldOutputTypes['public']['User']['birthDateIsPublic'];
+    canInviteUsers: FieldOutputTypes['public']['User']['canInviteUsers'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
     favoritesArePublic: FieldOutputTypes['public']['User']['favoritesArePublic'];
@@ -1813,6 +1815,12 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly createdByUserId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly expiresAt: {
@@ -3477,6 +3485,16 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly canInviteUsers: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
@@ -4657,6 +4675,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                 };
               };
+              readonly createdByUserId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly expiresAt: {
                 readonly nullable: true;
                 readonly type: {
@@ -4679,6 +4701,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly createdByUserId: { readonly column: 'createdByUserId' };
                 readonly expiresAt: { readonly column: 'expiresAt' };
                 readonly id: { readonly column: 'id' };
                 readonly keyHash: { readonly column: 'keyHash' };
@@ -6103,6 +6126,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly canInviteUsers: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -6471,6 +6498,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly birthDate: { readonly column: 'birthDate' };
                 readonly birthDateIsPublic: { readonly column: 'birthDateIsPublic' };
+                readonly canInviteUsers: { readonly column: 'canInviteUsers' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
                 readonly favoritesArePublic: { readonly column: 'favoritesArePublic' };

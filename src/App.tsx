@@ -24,6 +24,7 @@ import Settings from './pages/settings'
 import Notes from './pages/Notes'
 import Notifications from './pages/Notifications'
 import ExternalLinkWarning from './pages/ExternalLinkWarning'
+import InviteKeys from './pages/InviteKeys'
 
 function App() {
   const { connected, subscribe } = useLive()
@@ -80,6 +81,7 @@ function App() {
           <Route path="/notes" element={<Notes />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/posts/pending" element={<PendingPosts />} />
+          <Route path="/invites" element={<InviteKeys />} />
         </Route>
       </Routes>
     </BrowserRouter>

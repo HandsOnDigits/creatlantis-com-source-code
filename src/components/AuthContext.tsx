@@ -21,6 +21,7 @@ export interface AuthUser {
   nameIsPublic: boolean
   avatarUrl: string | null
   createdAt: string
+  canInviteUsers: boolean
 }
 
 export interface RegisterInput {

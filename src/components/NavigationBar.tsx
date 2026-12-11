@@ -195,6 +195,12 @@ function NavigationBar({
                 >
                   Pending Posts
                 </button>
+
+                {user.canInviteUsers && (
+                  <button onClick={() => navigate('/invites')} className="edit">
+                    Invite Keys
+                  </button>
+                )}
               </>
             )}
 
