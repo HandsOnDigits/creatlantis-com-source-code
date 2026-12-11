@@ -539,31 +539,36 @@ function ProfileBackgroundEditor() {
             </select>
           </label>
 
-          {typeof background.position !== 'string' && (
-            <div className="grid grid-cols-2 gap-3">
-              {(['x', 'y'] as const).map((axis) => (
-                <label key={axis} className="flex flex-col gap-1 text-sm">
-                  {axis === 'x' ? 'Horizontal' : 'Vertical'}:{' '}
-                  {background.position[axis]}%
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={background.position[axis]}
-                    onChange={(event) =>
-                      updateBackground({
-                        ...background,
-                        position: {
-                          ...(background.position as { x: number; y: number }),
-                          [axis]: Number(event.target.value),
-                        },
-                      })
-                    }
-                  />
-                </label>
-              ))}
-            </div>
-          )}
+          {typeof background.position !== 'string' &&
+            (() => {
+              const position = background.position
+
+              return (
+                <div className="grid grid-cols-2 gap-3">
+                  {(['x', 'y'] as const).map((axis) => (
+                    <label key={axis} className="flex flex-col gap-1 text-sm">
+                      {axis === 'x' ? 'Horizontal' : 'Vertical'}:{' '}
+                      {position[axis]}%
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={position[axis]}
+                        onChange={(event) =>
+                          updateBackground({
+                            ...background,
+                            position: {
+                              ...position,
+                              [axis]: Number(event.target.value),
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
+              )
+            })()}
 
           <label className="flex flex-col gap-1">
             <span className="text-sm">Repeat</span>
