@@ -316,16 +316,83 @@ router.post('/downloads/media/:mediaId', async (req, res) => {
 })
 
 router.get('/', async (req, res) => {
+  const userId = req.auth!.userId
+  const apiPublicUrl = process.env['API_PUBLIC_URL']?.replace(/\/+$/, '')
+
+  if (!apiPublicUrl) {
+    return res.status(500).json({
+      error: 'API_PUBLIC_URL is not configured.',
+    })
+  }
+
   const references = await db.orm.public.MediaReference.where({
-    ownerId: req.auth!.userId,
+    ownerId: userId,
   })
-    .select('id', 'mediaId', 'variantId', 'expiresAt', 'revokedAt', 'createdAt')
+    .select(
+      'id',
+      'mediaId',
+      'variantId',
+      'tokenCiphertext',
+      'expiresAt',
+      'revokedAt',
+      'createdAt',
+    )
     .orderBy((reference) => reference.createdAt.desc())
     .all()
 
-  return res.json({
-    data: references,
-  })
+  const data = await Promise.all(
+    references.map(async (reference) => {
+      const media = await db.orm.public.Media.where({
+        id: reference.mediaId,
+        userId,
+      })
+        .select('originalFilename')
+        .first()
+
+      let url: string | null = null
+
+      if (reference.tokenCiphertext) {
+        try {
+          const token = decryptDownloadToken(reference.tokenCiphertext)
+
+          if (/^[A-Za-z0-9_-]{43}$/.test(token)) {
+            const tokenHash = createHash('sha256').update(token).digest('hex')
+
+            if (
+              tokenHash ===
+              (
+                await db.orm.public.MediaReference.where({
+                  id: reference.id,
+                  ownerId: userId,
+                })
+                  .select('tokenHash')
+                  .first()
+              )?.tokenHash
+            ) {
+              url = `${apiPublicUrl}/api/references/public/${token}`
+            }
+          }
+        } catch (error) {
+          console.error('Failed to recover media reference URL:', error)
+        }
+      }
+
+      return {
+        id: reference.id,
+        mediaId: reference.mediaId,
+        variantId: reference.variantId,
+        filename: media?.originalFilename ?? 'Image',
+        url,
+        expiresAt: reference.expiresAt,
+        revokedAt: reference.revokedAt,
+        createdAt: reference.createdAt,
+      }
+    }),
+  )
+
+  res.setHeader('Cache-Control', 'no-store')
+
+  return res.json({ data })
 })
 
 router.get('/downloads/:id/url', async (req, res) => {

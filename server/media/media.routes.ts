@@ -1,8 +1,9 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
-
 import { db } from '../../src/prisma/db'
+import { mainQueryPool } from '../db/main-query.pool'
+
 import { requireAuth } from '../auth/auth.middleware'
 import {
   createOriginalDownloadUrl,
@@ -27,8 +28,120 @@ const createUploadSchema = z.object({
   folderId: z.string().uuid().nullable().optional(),
 })
 
-// Retrieve media processing status and available variants.
+const mediaLibraryQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(30),
+})
 
+// List all of the current user's READY images, including images without folders.
+router.get('/', requireAuth, async (req, res) => {
+  const userId = req.auth!.userId
+  const parsed = mediaLibraryQuerySchema.safeParse(req.query)
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Invalid pagination parameters.',
+      details: parsed.error.flatten(),
+    })
+  }
+
+  const { page, limit } = parsed.data
+
+  const result = await mainQueryPool.query<{ id: string }>(
+    `
+      SELECT m."id"
+      FROM public."Media" m
+      WHERE m."userId" = $1
+        AND m."status" = 'READY'
+        AND NOT EXISTS (
+          SELECT 1
+          FROM public."PostMedia" pm
+          JOIN public."Post" p ON p."id" = pm."postId"
+          WHERE pm."mediaId" = m."id"
+            AND p."publicationStatus" = 'REJECTED'
+        )
+      ORDER BY m."createdAt" DESC, m."id" DESC
+      LIMIT $2
+      OFFSET $3
+    `,
+    [userId, limit + 1, (page - 1) * limit],
+  )
+
+  const media = await Promise.all(
+    result.rows.slice(0, limit).map(async ({ id }) => {
+      const item = await db.orm.public.Media.where({
+        id,
+        userId,
+        status: 'READY',
+      })
+        .select('id', 'originalFilename', 'width', 'height', 'createdAt')
+        .first()
+
+      if (!item) return null
+
+      const isPublic = await isMediaPubliclyEligible(db, id)
+
+      const variants = await db.orm.public.MediaVariant.where({
+        mediaId: id,
+      })
+        .orderBy((variant) => variant.width.asc())
+        .select(
+          'width',
+          'height',
+          'format',
+          'size',
+          'objectKey',
+          'publicObjectKey',
+        )
+        .all()
+
+      const variantData = await Promise.all(
+        variants.map(async (variant) => {
+          if (isPublic) {
+            if (!variant.publicObjectKey) return null
+
+            return {
+              format: variant.format,
+              width: variant.width,
+              height: variant.height,
+              size: Number(variant.size),
+              url: getPublicObjectUrl(variant.publicObjectKey),
+              expiresIn: null,
+            }
+          }
+
+          return {
+            format: variant.format,
+            width: variant.width,
+            height: variant.height,
+            size: Number(variant.size),
+            url: await createOriginalDownloadUrl(variant.objectKey),
+            expiresIn: 120,
+          }
+        }),
+      )
+
+      return {
+        ...item,
+        isPubliclyEligible: isPublic,
+        variants: variantData.filter((variant) => variant !== null),
+      }
+    }),
+  )
+
+  res.setHeader('Cache-Control', 'no-store')
+
+  return res.json({
+    data: media.filter((item) => item !== null),
+    pagination: {
+      page,
+      limit,
+      hasMore: result.rows.length > limit,
+    },
+  })
+})
+
+// Retrieve media processing status and available variants.
 router.get('/:id/status', requireAuth, async (req, res) => {
   const mediaId = req.params.id
   const userId = req.auth?.userId

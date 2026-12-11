@@ -66,6 +66,25 @@ interface MediaApiResponse<T> {
   data: T
 }
 
+export interface MediaLibraryItem {
+  id: string
+  originalFilename: string
+  width: number | null
+  height: number | null
+  createdAt: string
+  isPubliclyEligible: boolean
+  variants: MediaVariant[]
+}
+
+export interface MediaLibraryResponse {
+  data: MediaLibraryItem[]
+  pagination: {
+    page: number
+    limit: number
+    hasMore: boolean
+  }
+}
+
 export const mediaApi = {
   // POST /api/media/uploads
   async createUpload(input: CreateMediaUploadInput) {
@@ -231,5 +250,18 @@ export const mediaApi = {
 
       throw error
     }
+  },
+
+  async list(params: { page?: number; limit?: number } = {}) {
+    const query = new URLSearchParams()
+
+    if (params.page !== undefined) query.set('page', String(params.page))
+    if (params.limit !== undefined) query.set('limit', String(params.limit))
+
+    const search = query.toString()
+
+    return api.get<MediaLibraryResponse>(
+      `/api/media${search ? `?${search}` : ''}`,
+    )
   },
 }

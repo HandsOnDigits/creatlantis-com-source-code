@@ -13,6 +13,8 @@ export interface MediaReference {
   id: string
   mediaId: string
   variantId: string
+  filename: string
+  url: string | null
   expiresAt: string | null
   revokedAt: string | null
   createdAt: string
