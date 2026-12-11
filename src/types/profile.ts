@@ -5,6 +5,7 @@ export const PROFILE_WIDGET_TYPES = [
   'customText',
   'links',
   'friends',
+  'watchers',
   'favorites',
   'comments',
 ] as const

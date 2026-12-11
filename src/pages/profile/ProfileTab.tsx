@@ -1,5 +1,6 @@
 ﻿import type {
   Post,
+  UserDirectoryEntry,
   PublicProfile,
   PublicProfileCustomization,
   ProfileLayout,
@@ -28,6 +29,20 @@ interface ProfileTabProps {
   favoritePosts: Post[]
   favoritesLoading: boolean
 
+  friends: UserDirectoryEntry[]
+  friendsLoading: boolean
+
+  watchers: UserDirectoryEntry[]
+  watchersLoading: boolean
+
+  friendsHasMore: boolean
+  friendsMoreLoading: boolean
+  onLoadMoreFriends: () => void
+
+  watchersHasMore: boolean
+  watchersMoreLoading: boolean
+  onLoadMoreWatchers: () => void
+
   canEditWidgets: boolean
   onUpdateWidgetConfig: (
     widgetId: string,
@@ -52,6 +67,16 @@ function ProfileTab({
   onLoadMoreJournal,
   favoritePosts,
   favoritesLoading,
+  friends,
+  friendsLoading,
+  watchers,
+  watchersLoading,
+  friendsHasMore,
+  friendsMoreLoading,
+  onLoadMoreFriends,
+  watchersHasMore,
+  watchersMoreLoading,
+  onLoadMoreWatchers,
   spotlightPosts,
   onEditSpotlight,
   canEditWidgets,
@@ -83,6 +108,16 @@ function ProfileTab({
         onLoadMoreJournal={onLoadMoreJournal}
         favoritePosts={favoritePosts}
         favoritesLoading={favoritesLoading}
+        friends={friends}
+        friendsLoading={friendsLoading}
+        watchers={watchers}
+        watchersLoading={watchersLoading}
+        friendsHasMore={friendsHasMore}
+        friendsMoreLoading={friendsMoreLoading}
+        onLoadMoreFriends={onLoadMoreFriends}
+        watchersHasMore={watchersHasMore}
+        watchersMoreLoading={watchersMoreLoading}
+        onLoadMoreWatchers={onLoadMoreWatchers}
         canEditWidgets={canEditWidgets}
         onUpdateWidgetConfig={onUpdateWidgetConfig}
         savingWidgetConfig={savingWidgetConfig}

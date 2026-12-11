@@ -174,6 +174,14 @@ export function WidgetPicker({ layout, onAdd }: WidgetPickerProps) {
     widgets.some(({ type }) => type === 'comments'),
   )
 
+  const hasFriends = layout.columns.some(({ widgets }) =>
+    widgets.some(({ type }) => type === 'friends'),
+  )
+
+  const hasWatchers = layout.columns.some(({ widgets }) =>
+    widgets.some(({ type }) => type === 'watchers'),
+  )
+
   return (
     <div className="bg-background-blend rounded border border-current/20 p-4">
       <h3 className="mb-3 font-bold">Add widgets</h3>
@@ -186,7 +194,9 @@ export function WidgetPicker({ layout, onAdd }: WidgetPickerProps) {
             onClick={() => onAdd(item.type)}
             disabled={
               (item.type === 'bio' && hasBio) ||
-              (item.type === 'comments' && hasComments)
+              (item.type === 'comments' && hasComments) ||
+              (item.type === 'friends' && hasFriends) ||
+              (item.type === 'watchers' && hasWatchers)
             }
             className="bg-background-blend rounded border border-current/30 px-3 py-2 text-sm transition-opacity hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-30"
           >

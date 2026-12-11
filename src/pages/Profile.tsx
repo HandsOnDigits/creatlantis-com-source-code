@@ -20,7 +20,9 @@ import editIcon from '../assets/images/icons/editIcon.webp'
 
 import {
   profilesApi,
+  usersApi,
   type Post,
+  type UserDirectoryEntry,
   type PublicProfile,
   type PublicProfileCustomization,
   type ProfileLayout,
@@ -48,6 +50,16 @@ function Profile() {
 
   const [favoritePosts, setFavoritePosts] = useState<Post[]>([])
   const [favoritesLoading, setFavoritesLoading] = useState(false)
+
+  const [friends, setFriends] = useState<UserDirectoryEntry[]>([])
+  const [friendsLoading, setFriendsLoading] = useState(false)
+  const [friendsHasMore, setFriendsHasMore] = useState(false)
+  const [friendsMoreLoading, setFriendsMoreLoading] = useState(false)
+
+  const [watchers, setWatchers] = useState<UserDirectoryEntry[]>([])
+  const [watchersLoading, setWatchersLoading] = useState(false)
+  const [watchersHasMore, setWatchersHasMore] = useState(false)
+  const [watchersMoreLoading, setWatchersMoreLoading] = useState(false)
 
   const isOwnProfile = user?.identityId === profile?.identityId
 
@@ -251,6 +263,109 @@ function Profile() {
     user?.identityId,
   ])
 
+  useEffect(() => {
+    let cancelled = false
+
+    const hasFriendsWidget =
+      layout?.columns.some((column) =>
+        column.widgets.some((widget) => widget.type === 'friends'),
+      ) ?? false
+
+    const hasWatchersWidget =
+      layout?.columns.some((column) =>
+        column.widgets.some((widget) => widget.type === 'watchers'),
+      ) ?? false
+
+    setFriends([])
+    setFriendsHasMore(false)
+    setWatchers([])
+    setWatchersHasMore(false)
+    setFriendsLoading(hasFriendsWidget)
+    setWatchersLoading(hasWatchersWidget)
+
+    if (!profile || (!hasFriendsWidget && !hasWatchersWidget)) {
+      return () => {
+        cancelled = true
+      }
+    }
+
+    async function loadRelationshipLists() {
+      const [friendsResult, watchersResult] = await Promise.allSettled([
+        hasFriendsWidget ? usersApi.getFriends(profile!.id) : null,
+        hasWatchersWidget ? usersApi.getWatchers(profile!.id) : null,
+      ])
+
+      if (cancelled) return
+
+      if (friendsResult.status === 'fulfilled' && friendsResult.value) {
+        setFriends(friendsResult.value.data)
+        setFriendsHasMore(friendsResult.value.pagination.hasMore)
+      }
+
+      if (watchersResult.status === 'fulfilled' && watchersResult.value) {
+        setWatchers(watchersResult.value.data)
+        setWatchersHasMore(watchersResult.value.pagination.hasMore)
+      }
+
+      if (friendsResult.status === 'rejected') {
+        console.error('Failed to load profile friends:', friendsResult.reason)
+      }
+
+      if (watchersResult.status === 'rejected') {
+        console.error('Failed to load profile watchers:', watchersResult.reason)
+      }
+
+      setFriendsLoading(false)
+      setWatchersLoading(false)
+    }
+
+    void loadRelationshipLists()
+
+    return () => {
+      cancelled = true
+    }
+  }, [profile?.id, layout])
+
+  async function loadMoreFriends() {
+    if (!profile || friendsMoreLoading || !friendsHasMore) return
+
+    try {
+      setFriendsMoreLoading(true)
+
+      const response = await usersApi.getFriends(
+        profile.id,
+        Math.floor(friends.length / 24) + 1,
+      )
+
+      setFriends((current) => [...current, ...response.data])
+      setFriendsHasMore(response.pagination.hasMore)
+    } catch (err) {
+      console.error('Failed to load more friends:', err)
+    } finally {
+      setFriendsMoreLoading(false)
+    }
+  }
+
+  async function loadMoreWatchers() {
+    if (!profile || watchersMoreLoading || !watchersHasMore) return
+
+    try {
+      setWatchersMoreLoading(true)
+
+      const response = await usersApi.getWatchers(
+        profile.id,
+        Math.floor(watchers.length / 24) + 1,
+      )
+
+      setWatchers((current) => [...current, ...response.data])
+      setWatchersHasMore(response.pagination.hasMore)
+    } catch (err) {
+      console.error('Failed to load more watchers:', err)
+    } finally {
+      setWatchersMoreLoading(false)
+    }
+  }
+
   if (loading) {
     return <div className="p-8">Loading profile...</div>
   }
@@ -333,6 +448,16 @@ function Profile() {
           onEditSpotlight={openSpotlightEditor}
           favoritePosts={favoritePosts}
           favoritesLoading={favoritesLoading}
+          friends={friends}
+          friendsLoading={friendsLoading}
+          watchers={watchers}
+          watchersLoading={watchersLoading}
+          friendsHasMore={friendsHasMore}
+          friendsMoreLoading={friendsMoreLoading}
+          onLoadMoreFriends={loadMoreFriends}
+          watchersHasMore={watchersHasMore}
+          watchersMoreLoading={watchersMoreLoading}
+          onLoadMoreWatchers={loadMoreWatchers}
         />
       )}
 

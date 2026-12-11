@@ -12,6 +12,7 @@ import editIcon from '../../assets/images/icons/editIcon.webp'
 
 import type {
   Post,
+  UserDirectoryEntry,
   PublicProfile,
   PublicProfileCustomization,
   ProfileWidget as ProfileWidgetType,
@@ -37,6 +38,20 @@ interface ProfileWidgetProps {
 
   favoritePosts: Post[]
   favoritesLoading: boolean
+
+  friends: UserDirectoryEntry[]
+  friendsLoading: boolean
+
+  watchers: UserDirectoryEntry[]
+  watchersLoading: boolean
+
+  friendsHasMore: boolean
+  friendsMoreLoading: boolean
+  onLoadMoreFriends: () => void
+
+  watchersHasMore: boolean
+  watchersMoreLoading: boolean
+  onLoadMoreWatchers: () => void
 
   canEditWidgets: boolean
   onUpdateWidgetConfig: (
@@ -143,6 +158,16 @@ export default function ProfileWidget({
   onEditSpotlight,
   favoritePosts,
   favoritesLoading,
+  friends,
+  friendsLoading,
+  watchers,
+  watchersLoading,
+  friendsHasMore,
+  friendsMoreLoading,
+  onLoadMoreFriends,
+  watchersHasMore,
+  watchersMoreLoading,
+  onLoadMoreWatchers,
   canEditWidgets,
   onUpdateWidgetConfig,
   savingWidgetConfig,
@@ -267,6 +292,72 @@ export default function ProfileWidget({
           )}
         </section>
       )
+
+    case 'friends':
+    case 'watchers': {
+      const isFriends = widget.type === 'friends'
+      const users = isFriends ? friends : watchers
+      const isLoading = isFriends ? friendsLoading : watchersLoading
+      const hasMore = isFriends ? friendsHasMore : watchersHasMore
+      const isMoreLoading = isFriends ? friendsMoreLoading : watchersMoreLoading
+      const onLoadMore = isFriends ? onLoadMoreFriends : onLoadMoreWatchers
+      const title = isFriends ? 'Friends' : 'Watchers'
+
+      return (
+        <section className="bg-background-blend mb-6">
+          <h2 className="mb-4 p-4 pb-0 text-xl font-bold">{title}</h2>
+
+          <HorizontalHR />
+
+          {isLoading && users.length === 0 ? (
+            <p className="p-4 text-sm opacity-60">
+              Loading {title.toLowerCase()}...
+            </p>
+          ) : users.length === 0 ? (
+            <p className="p-4 text-sm opacity-60">
+              {isFriends ? 'No friends yet.' : 'No watchers yet.'}
+            </p>
+          ) : (
+            <div className="flex flex-col">
+              {users.map((listedUser) => (
+                <Link
+                  key={listedUser.id}
+                  to={`/profile/${listedUser.username}`}
+                  className="flex items-center gap-3 p-3 transition-colors hover:bg-current/5"
+                >
+                  <img
+                    src={listedUser.avatarUrl ?? undefined}
+                    className="size-12 object-cover"
+                  />
+
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">
+                      {listedUser.name ?? listedUser.username}
+                    </p>
+                    <p className="truncate text-sm opacity-60">
+                      {listedUser.username}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+
+              {hasMore && (
+                <div className="p-3 text-center">
+                  <button
+                    type="button"
+                    onClick={onLoadMore}
+                    disabled={isMoreLoading}
+                    className="rounded px-4 py-2 text-sm hover:bg-current/5 disabled:opacity-50"
+                  >
+                    {isMoreLoading ? 'Loading...' : 'Show more'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )
+    }
 
     case 'featured': {
       const title = widget.config?.title ?? ''

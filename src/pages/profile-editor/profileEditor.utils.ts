@@ -17,6 +17,7 @@ export const availableWidgets: {
   { type: 'customText', label: 'Custom text' },
   { type: 'links', label: 'Links' },
   { type: 'friends', label: 'Friends' },
+  { type: 'watchers', label: 'Watchers' },
   { type: 'favorites', label: 'Favorites' },
   { type: 'comments', label: 'Comments' },
 ]

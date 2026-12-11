@@ -89,6 +89,34 @@ export const usersApi = {
     })
   },
 
+  getFriends(id: number, page = 1, limit = 24) {
+    return api.get<
+      ApiResponse<UserDirectoryEntry[]> & {
+        pagination: {
+          page: number
+          limit: number
+          hasMore: boolean
+        }
+      }
+    >(`/api/users/${id}/friends?page=${page}&limit=${limit}`, {
+      authenticated: false,
+    })
+  },
+
+  getWatchers(id: number, page = 1, limit = 24) {
+    return api.get<
+      ApiResponse<UserDirectoryEntry[]> & {
+        pagination: {
+          page: number
+          limit: number
+          hasMore: boolean
+        }
+      }
+    >(`/api/users/${id}/watchers?page=${page}&limit=${limit}`, {
+      authenticated: false,
+    })
+  },
+
   // POST /api/users/:id/block
   block(id: number) {
     return api.post<ApiResponse<{ blocked: boolean }>>(`/api/users/${id}/block`)
