@@ -9,6 +9,7 @@ import { HorizontalHR } from '../../components/HRLines'
 
 /* Icons */
 import editIcon from '../../assets/images/icons/editIcon.webp'
+import default_pp from '../../assets/images/default_pp.webp'
 
 import type {
   Post,
@@ -186,7 +187,7 @@ export default function ProfileWidget({
           <div className="flex size-50 items-center justify-center">
             <div>
               <img
-                src={profile.avatarUrl ?? undefined}
+                src={profile.avatarUrl ?? default_pp}
                 alt="User avatar"
                 className="size-full min-h-25 min-w-25"
               />
