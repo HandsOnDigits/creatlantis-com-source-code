@@ -12,6 +12,7 @@ import RichContent from './RichContent'
 
 // Images
 import commentIcon from '../assets/images/icons/commentIcon.webp'
+import default_pp from '../assets/images/default_pp.webp'
 
 type CommentsTarget =
   | {
@@ -256,13 +257,10 @@ export default function CommentsSection({ target }: CommentsSectionProps) {
             to={`/profile/${encodeURIComponent(comment.author.username)}`}
             className="shrink-0"
           >
-            {comment.author.avatarUrl ? (
-              <img src={comment.author.avatarUrl} className="size-10" />
-            ) : (
-              <div className="flex size-10 items-center justify-center rounded-full bg-current/10 text-sm">
-                {comment.author.username.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <img
+              src={comment.author.avatarUrl ?? default_pp}
+              className="size-10"
+            />
           </Link>
 
           <div className="min-w-0 flex-1">

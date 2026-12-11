@@ -20,6 +20,9 @@ interface CollectionProps {
   sort: CollectionSort
 }
 
+// images
+import default_pp from '../assets/images/default_pp.webp'
+
 function Collection({ collectionType, search, sort }: CollectionProps) {
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -276,13 +279,11 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
                   to={`/profile/${encodeURIComponent(user.username)}`}
                   className="flex items-center gap-4"
                 >
-                  {user.avatarUrl ? (
-                    <img src={user.avatarUrl} alt="" className="h-16 w-16" />
-                  ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full">
-                      {user.username.charAt(0).toUpperCase()}
-                    </div>
-                  )}
+                  <img
+                    src={user.avatarUrl ?? default_pp}
+                    alt=""
+                    className="h-16 w-16"
+                  />
 
                   <div className="min-w-0">
                     <h3 className="font-semibold">{user.username}</h3>
