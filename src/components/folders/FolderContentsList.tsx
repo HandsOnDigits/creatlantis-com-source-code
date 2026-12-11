@@ -110,7 +110,7 @@ function FolderContentsList({
               return (
                 <article
                   key={`post-${post.id}`}
-                  className="bg-background border-hr-line hover:border-primary/40 flex min-w-0 flex-col gap-3 rounded-lg border p-4 transition-colors"
+                  className="bg-background border-style hover:border-primary/40 flex min-w-0 flex-col gap-3 p-4 transition-colors"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="min-w-0 font-semibold">
@@ -125,7 +125,7 @@ function FolderContentsList({
 
                   {post.type === 'IMAGE' && post.images[0] && (
                     <>
-                      <div className="overflow-hidden rounded border border-current/10">
+                      <div>
                         <Image
                           variants={post.images[0].variants}
                           originalUrl={post.images[0].originalUrl}
@@ -245,7 +245,7 @@ function FolderContentsList({
             return (
               <article
                 key={`media-${item.id}`}
-                className="bg-background border-hr-line hover:border-primary/40 flex min-w-0 flex-col gap-2 rounded-lg border p-3 transition-colors"
+                className="bg-background-blend border-hr-line hover:border-primary/40 flex min-w-0 flex-col gap-2 rounded-lg border p-3 transition-colors"
               >
                 {preview ? (
                   <img
@@ -286,50 +286,46 @@ function FolderContentsList({
 
       {pagination && (
         <div className="mt-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-medium opacity-70">Posts</span>
+          <div className="flex flex-col items-center gap-3">
+            <span className="font-medium">Posts</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => onPostsPageChange(Math.max(1, postsPage - 1))}
                 disabled={postsPage === 1 || contentsLoading}
-                className="cancel"
+                className="edit"
               >
                 Previous
               </button>
-              <span className="text-xs opacity-60">
-                Page {pagination.posts.page}
-              </span>
+              <span className="opacity-60">Page {pagination.posts.page}</span>
               <button
                 type="button"
                 onClick={() => onPostsPageChange(postsPage + 1)}
                 disabled={!pagination.posts.hasMore || contentsLoading}
-                className="cancel"
+                className="edit"
               >
                 Next
               </button>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-medium opacity-70">Media</span>
+          <div className="flex flex-col items-center gap-3">
+            <span className="font-medium">Media</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => onMediaPageChange(Math.max(1, mediaPage - 1))}
                 disabled={mediaPage === 1 || contentsLoading}
-                className="cancel"
+                className="edit"
               >
                 Previous
               </button>
-              <span className="text-xs opacity-60">
-                Page {pagination.media.page}
-              </span>
+              <span className="opacity-60">Page {pagination.media.page}</span>
               <button
                 type="button"
                 onClick={() => onMediaPageChange(mediaPage + 1)}
                 disabled={!pagination.media.hasMore || contentsLoading}
-                className="cancel"
+                className="edit"
               >
                 Next
               </button>

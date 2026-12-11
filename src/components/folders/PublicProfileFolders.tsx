@@ -258,7 +258,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
                       </Link>
 
                       <p className="mt-1 text-xs opacity-50">
-                        {post.type} Â·{' '}
+                        {post.type} ·{' '}
                         {new Date(post.createdAt).toLocaleDateString()}
                       </p>
                     </div>
@@ -372,45 +372,47 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
   if (folders.length === 0 && !error) return null
 
   return (
-    <section className="flex min-w-0 flex-col gap-4">
-      <div>
-        <h2 className="mb-4 text-2xl font-bold">Public folders</h2>
-        <HorizontalHR />
-      </div>
-
-      {selectedFolder && (
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setSelectedFolderId(parentFolder?.id ?? null)}
-            className="cancel"
-          >
-            &#8592; Back
-          </button>
-
-          <span className="text-sm opacity-60">{selectedFolder.name}</span>
-        </div>
-      )}
-
-      {error && (
-        <p role="alert" className="error-feedback text-sm">
-          {error}
-        </p>
-      )}
-
-      {renderFolderCards()}
-
-      {selectedFolderId && (
-        <>
+    <section className="bg-bg flex min-w-0 flex-col gap-4">
+      <div className="bg-background-blend">
+        <div>
+          <h2 className="mb-4 text-2xl font-bold">Public folders</h2>
           <HorizontalHR />
+        </div>
 
-          {loadingContents && (
-            <p className="text-sm opacity-60">Loading contents...</p>
-          )}
+        {selectedFolder && (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSelectedFolderId(parentFolder?.id ?? null)}
+              className="cancel"
+            >
+              &#8592; Back
+            </button>
 
-          {!loadingContents && renderContents()}
-        </>
-      )}
+            <span className="text-sm opacity-60">{selectedFolder.name}</span>
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="error-feedback text-sm">
+            {error}
+          </p>
+        )}
+
+        {renderFolderCards()}
+
+        {selectedFolderId && (
+          <>
+            <HorizontalHR />
+
+            {loadingContents && (
+              <p className="text-sm opacity-60">Loading contents...</p>
+            )}
+
+            {!loadingContents && renderContents()}
+          </>
+        )}
+      </div>
     </section>
   )
 }

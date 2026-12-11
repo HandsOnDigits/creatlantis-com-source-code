@@ -130,7 +130,7 @@ function FolderThumbnailPicker({
     }
 
     const confirmed = window.confirm(
-      'This image is private. Creating a public reference will allow visitors to see it as this folderâ€™s thumbnail. The reference remains active until you revoke it. Do you want to continue?',
+      'This image is private. Creating a public reference will allow visitors to see it as this folder&apos;s thumbnail. The reference remains active until you revoke it. Do you want to continue?',
     )
 
     if (!confirmed) return

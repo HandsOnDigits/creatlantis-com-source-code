@@ -413,16 +413,14 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
         />
       )}
 
-      <HorizontalHR />
-
       {error && (
         <p role="alert" className="error-feedback">
           {error}
         </p>
       )}
 
-      <div className="flex min-h-[50vh] flex-col gap-4 md:flex-row">
-        <aside className="bg-background-blend flex w-full flex-col rounded-xl border border-white/10 p-3 md:w-64 md:shrink-0">
+      <div className="bg-bg border-style flex min-h-[50vh] flex-col gap-4 md:flex-row">
+        <aside className="bg-background-blend flex w-full flex-col border border-white/10 p-3 md:w-64 md:shrink-0">
           {loading ? (
             <p className="p-3 text-sm opacity-60">Loading folders...</p>
           ) : folders.length === 0 ? (
@@ -444,7 +442,7 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
           )}
         </aside>
 
-        <section className="bg-background-blend flex min-w-0 flex-1 flex-col gap-4 rounded-xl border border-white/10 p-4 md:p-5">
+        <section className="bg-background-blend flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="big-text truncate font-bold">
               {selectedFolder?.name ?? 'Select a folder'}

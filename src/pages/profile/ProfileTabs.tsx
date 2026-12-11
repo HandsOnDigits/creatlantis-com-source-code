@@ -40,7 +40,7 @@ function ProfileTabs({
   }
 
   return (
-    <>
+    <div className="bg-bg">
       <NavTabs<ProfileTabType>
         ariaLabel="Profile navigation"
         activeTab={activeTab}
@@ -64,7 +64,7 @@ function ProfileTabs({
         )}
         {profileInfo.gender && <> / Gender: {profileInfo.gender} </>}
       </p>
-    </>
+    </div>
   )
 }
 

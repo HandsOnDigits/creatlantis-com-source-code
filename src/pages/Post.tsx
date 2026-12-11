@@ -352,7 +352,7 @@ function Post() {
                 aria-label="Zoom out"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl transition-colors hover:bg-white/20 disabled:opacity-30"
               >
-                âˆ’
+                ˆ’
               </button>
 
               <button
@@ -420,8 +420,8 @@ function Post() {
 
           {/* Instructions */}
           <div className="pointer-events-none absolute right-0 bottom-5 left-0 text-center text-xs text-white/50">
-            Scroll or pinch to zoom Â· Drag to move Â· Double-click to toggle
-            zoom Â· ESC to close
+            Scroll or pinch to zoom · Drag to move · Double-click to toggle zoom
+            · ESC to close
           </div>
         </div>
       )}

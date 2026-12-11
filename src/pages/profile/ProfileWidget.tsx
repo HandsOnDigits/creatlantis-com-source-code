@@ -174,62 +174,65 @@ export default function ProfileWidget({
   switch (widget.type) {
     case 'bio':
       return (
-        <section
-          aria-labelledby="about-heading"
-          className="bg-background-blend mb-6 flex flex-col items-center"
-        >
-          <h1 id="about-heading" className="extra-big-text mt-4">
-            About <b>{profile.username}</b>
-          </h1>
+        <section aria-labelledby="about-heading" className="bg-bg">
+          <div className="bg-background-blend mb-6 flex flex-col items-center">
+            <h1 id="about-heading" className="extra-big-text mt-4">
+              About <b>{profile.username}</b>
+            </h1>
 
-          <HorizontalHR />
+            <HorizontalHR />
 
-          <div className="flex size-50 items-center justify-center">
-            <div>
-              <img
-                src={profile.avatarUrl ?? default_pp}
-                alt="User avatar"
-                className="size-full min-h-25 min-w-25"
-              />
+            <div className="flex size-50 items-center justify-center">
+              <div>
+                <img
+                  src={profile.avatarUrl ?? default_pp}
+                  alt="User avatar"
+                  className="size-full min-h-25 min-w-25"
+                />
+              </div>
             </div>
+
+            <HorizontalHR />
+
+            <dl className="big-text">
+              <div>
+                <dt>Name:</dt>
+                <dd>{profile.name ?? profile.username}</dd>
+              </div>
+
+              {profile.birthDate && (
+                <div>
+                  <dt>Date of birth:</dt>
+                  <dd>
+                    <time dateTime={profile.birthDate}>
+                      {new Date(
+                        `${profile.birthDate}T00:00:00`,
+                      ).toLocaleDateString()}
+                    </time>
+                  </dd>
+                </div>
+              )}
+
+              {profile.gender && (
+                <div>
+                  <dt>Gender:</dt>
+                  <dd>{profile.gender}</dd>
+                </div>
+              )}
+            </dl>
+
+            <HorizontalHR />
+            <RichContent html={customization?.descriptionHtml ?? ''} />
           </div>
-
-          <HorizontalHR />
-
-          <dl className="big-text">
-            <div>
-              <dt>Name:</dt>
-              <dd>{profile.name ?? profile.username}</dd>
-            </div>
-
-            {profile.birthDate && (
-              <div>
-                <dt>Date of birth:</dt>
-                <dd>
-                  <time dateTime={profile.birthDate}>
-                    {new Date(
-                      `${profile.birthDate}T00:00:00`,
-                    ).toLocaleDateString()}
-                  </time>
-                </dd>
-              </div>
-            )}
-
-            {profile.gender && (
-              <div>
-                <dt>Gender:</dt>
-                <dd>{profile.gender}</dd>
-              </div>
-            )}
-          </dl>
-
-          <HorizontalHR />
-          <RichContent html={customization?.descriptionHtml ?? ''} />
         </section>
       )
 
     case 'comments':
-      return <ProfileComments profile={profile} />
+      return (
+        <div className="bg-bg">
+          <ProfileComments profile={profile} />
+        </div>
+      )
 
     case 'friends':
     case 'watchers': {
@@ -242,57 +245,59 @@ export default function ProfileWidget({
       const title = isFriends ? 'Friends' : 'Watchers'
 
       return (
-        <section className="bg-background-blend mb-6">
-          <h2 className="mb-4 p-4 pb-0 text-xl font-bold">{title}</h2>
+        <section className="bg-bg mb-6">
+          <div className="bg-background-blend">
+            <h2 className="mb-4 p-4 pb-0 text-xl font-bold">{title}</h2>
 
-          <HorizontalHR />
+            <HorizontalHR />
 
-          {isLoading && users.length === 0 ? (
-            <p className="p-4 text-sm opacity-60">
-              Loading {title.toLowerCase()}...
-            </p>
-          ) : users.length === 0 ? (
-            <p className="p-4 text-sm opacity-60">
-              {isFriends ? 'No friends yet.' : 'No watchers yet.'}
-            </p>
-          ) : (
-            <div className="flex flex-col">
-              {users.map((listedUser) => (
-                <Link
-                  key={listedUser.id}
-                  to={`/profile/${listedUser.username}`}
-                  className="flex items-center gap-3 p-3 transition-colors hover:bg-current/5"
-                >
-                  <img
-                    src={listedUser.avatarUrl ?? undefined}
-                    className="size-12 object-cover"
-                  />
-
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">
-                      {listedUser.name ?? listedUser.username}
-                    </p>
-                    <p className="truncate text-sm opacity-60">
-                      {listedUser.username}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-
-              {hasMore && (
-                <div className="p-3 text-center">
-                  <button
-                    type="button"
-                    onClick={onLoadMore}
-                    disabled={isMoreLoading}
-                    className="rounded px-4 py-2 text-sm hover:bg-current/5 disabled:opacity-50"
+            {isLoading && users.length === 0 ? (
+              <p className="p-4 text-sm opacity-60">
+                Loading {title.toLowerCase()}...
+              </p>
+            ) : users.length === 0 ? (
+              <p className="p-4 text-sm opacity-60">
+                {isFriends ? 'No friends yet.' : 'No watchers yet.'}
+              </p>
+            ) : (
+              <div className="flex flex-col">
+                {users.map((listedUser) => (
+                  <Link
+                    key={listedUser.id}
+                    to={`/profile/${listedUser.username}`}
+                    className="flex items-center gap-3 p-3 transition-colors hover:bg-current/5"
                   >
-                    {isMoreLoading ? 'Loading...' : 'Show more'}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+                    <img
+                      src={listedUser.avatarUrl ?? undefined}
+                      className="size-12 object-cover"
+                    />
+
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">
+                        {listedUser.name ?? listedUser.username}
+                      </p>
+                      <p className="truncate text-sm opacity-60">
+                        {listedUser.username}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+
+                {hasMore && (
+                  <div className="p-3 text-center">
+                    <button
+                      type="button"
+                      onClick={onLoadMore}
+                      disabled={isMoreLoading}
+                      className="rounded px-4 py-2 text-sm hover:bg-current/5 disabled:opacity-50"
+                    >
+                      {isMoreLoading ? 'Loading...' : 'Show more'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
       )
     }
@@ -301,41 +306,43 @@ export default function ProfileWidget({
       const title = widget.config?.title ?? ''
 
       return (
-        <section className="bg-background-blend mb-6">
-          {canEditWidgets && (
-            <div className="mb-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => onEditSpotlight(widget.id)}
-                className="bg-background-blend"
-                title="Edit Spotlight"
-                aria-label="Edit Spotlight"
-              >
-                <img src={editIcon} />
-              </button>
-            </div>
-          )}
-
-          <div className="flex flex-col items-center">
-            {title.trim() && (
-              <h2 className="big-text font-semibold">{title}</h2>
+        <section className="bg-bg mb-6">
+          <div className="bg-background-blend">
+            {canEditWidgets && (
+              <div className="mb-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onEditSpotlight(widget.id)}
+                  className="bg-background-blend"
+                  title="Edit Spotlight"
+                  aria-label="Edit Spotlight"
+                >
+                  <img src={editIcon} />
+                </button>
+              </div>
             )}
 
-            <HorizontalHR />
-          </div>
+            <div className="flex flex-col items-center">
+              {title.trim() && (
+                <h2 className="big-text font-semibold">{title}</h2>
+              )}
 
-          <SpotlightCarousel
-            posts={(widget.config?.postIds ?? [])
-              .map((id) => spotlightPosts.find((post) => post.id === id))
-              .filter((post): post is Post => post !== undefined)}
-          />
+              <HorizontalHR />
+            </div>
+
+            <SpotlightCarousel
+              posts={(widget.config?.postIds ?? [])
+                .map((id) => spotlightPosts.find((post) => post.id === id))
+                .filter((post): post is Post => post !== undefined)}
+            />
+          </div>
         </section>
       )
     }
 
     case 'customText':
       return (
-        <section className="bg-background-blend mb-6">
+        <section className="mb-6">
           {canEditWidgets && (
             <div className="mb-3 flex justify-end">
               <button

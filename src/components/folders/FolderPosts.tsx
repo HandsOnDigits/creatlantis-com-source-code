@@ -55,7 +55,7 @@ function FolderPosts({
               </div>
 
               <p className="text-xs opacity-50">
-                {post.type} Â· {new Date(post.createdAt).toLocaleDateString()}
+                {post.type} · {new Date(post.createdAt).toLocaleDateString()}
               </p>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
