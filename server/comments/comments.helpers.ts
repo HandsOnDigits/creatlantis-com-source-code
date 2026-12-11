@@ -6,6 +6,7 @@ import { createNotification } from '../notifications/notifications.service'
 import { renderContent } from '../utils/rendering'
 import { getPublicObjectUrl } from '../storage/b2.client'
 
+import { hasBlockBetween } from '../users/users.relationships.shared'
 
 export type CommentTarget = {
   column: 'postId' | 'profileId'
@@ -49,7 +50,11 @@ export function parseId(value: string | string[] | undefined): number | null {
   return Number.isSafeInteger(id) ? id : null
 }
 
-export function parsePage(value: unknown, fallback: number, maximum: number): number {
+export function parsePage(
+  value: unknown,
+  fallback: number,
+  maximum: number,
+): number {
   const parsed = Number(value)
 
   if (!Number.isInteger(parsed) || parsed < 1) {
@@ -203,7 +208,9 @@ export async function loadComments(
   }
 }
 
-export async function getPostTarget(postId: number): Promise<CommentTarget | null> {
+export async function getPostTarget(
+  postId: number,
+): Promise<CommentTarget | null> {
   const result = await mainQueryPool.query<{ id: number; authorId: number }>(
     `
     SELECT "id", "authorId"
@@ -271,6 +278,21 @@ export async function createComment(
 
   const authorId = req.auth!.userId
   const { content, parentId } = parsed.data
+
+  const client = await mainQueryPool.connect()
+
+  try {
+    if (
+      target.column === 'postId' &&
+      (await hasBlockBetween(client, authorId, target.ownerId))
+    ) {
+      return res.status(403).json({
+        error: 'You cannot comment on this post',
+      })
+    }
+  } finally {
+    client.release()
+  }
 
   let recipientId = target.ownerId
   let notificationType = target.notificationType
