@@ -56,9 +56,10 @@ function ImageBackgroundEditor({
           {resolvingReference ? 'Validating URL...' : 'Use this reference'}
         </button>
 
-        <p className="text-xs opacity-60">
+        <p>
           Only permanent, active CreAtlantis media references belonging to your
-          account can be used.
+          account can be used. Or choose a publicly available image for your
+          profile background.
         </p>
       </div>
 

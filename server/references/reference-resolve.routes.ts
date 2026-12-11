@@ -1,9 +1,14 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { hashReferenceToken } from './reference-token'
+import { createReferenceToken, hashReferenceToken } from './reference-token'
 
 import { db } from '../../src/prisma/db'
-import { decryptDownloadToken } from './download-token-crypto'
+import {
+  decryptDownloadToken,
+  encryptDownloadToken,
+} from './download-token-crypto'
+import { getOrCreateReferenceThumbnail } from './reference-thumbnail.service'
+import { withMediaPublicationLock } from '../storage/media-publication-lock'
 
 const router = Router()
 
@@ -47,7 +52,7 @@ router.post('/resolve', async (req, res) => {
     }
 
     const match = suppliedUrl.pathname.match(
-      /^\/api\/references\/public\/([A-Za-z0-9_-]{43})$/,
+      /^\/api\/references\/(public|download)\/([A-Za-z0-9_-]{43})$/,
     )
 
     if (!match) {
@@ -56,45 +61,119 @@ router.post('/resolve', async (req, res) => {
       })
     }
 
-    const token = match[1]
+    const referenceType = match[1]
+    const token = match[2]
     const tokenHash = hashReferenceToken(token)
 
-    const reference = await db.orm.public.MediaReference.where({
+    if (referenceType === 'public') {
+      const reference = await db.orm.public.MediaReference.where({
+        tokenHash,
+        ownerId: userId,
+        revokedAt: null,
+        expiresAt: null,
+      }).first()
+
+      if (!reference?.tokenCiphertext) {
+        return res.status(404).json({
+          error: 'Permanent active media reference not found.',
+        })
+      }
+
+      const storedToken = decryptDownloadToken(reference.tokenCiphertext)
+
+      if (storedToken !== token) {
+        return res.status(404).json({
+          error: 'Media reference not found.',
+        })
+      }
+
+      const [media, variant] = await Promise.all([
+        db.orm.public.Media.where({
+          id: reference.mediaId,
+          userId,
+          status: 'READY',
+        }).first(),
+
+        db.orm.public.MediaVariant.where({
+          id: reference.variantId,
+          mediaId: reference.mediaId,
+          format: 'WEBP',
+        }).first(),
+      ])
+
+      if (!media || !variant) {
+        return res.status(404).json({
+          error: 'Referenced media is not available.',
+        })
+      }
+
+      return res.json({
+        data: {
+          id: reference.id,
+          mediaId: reference.mediaId,
+          url: `${apiPublicUrl}/api/references/public/${token}`,
+        },
+      })
+    }
+
+    // Download references are separate records. Convert a permanent
+    // download reference into a permanent image-preview reference.
+    const downloadReference = await db.orm.public.MediaDownloadReference.where({
       tokenHash,
       ownerId: userId,
       revokedAt: null,
       expiresAt: null,
     }).first()
 
-    if (!reference?.tokenCiphertext) {
+    if (!downloadReference?.tokenCiphertext) {
       return res.status(404).json({
-        error: 'Permanent active media reference not found.',
+        error: 'Permanent active download reference not found.',
       })
     }
 
-    const storedToken = decryptDownloadToken(reference.tokenCiphertext)
+    const storedToken = decryptDownloadToken(downloadReference.tokenCiphertext)
 
     if (storedToken !== token) {
       return res.status(404).json({
-        error: 'Media reference not found.',
+        error: 'Download reference not found.',
       })
     }
 
-    const [media, variant] = await Promise.all([
-      db.orm.public.Media.where({
-        id: reference.mediaId,
+    const result = await withMediaPublicationLock(userId, async () => {
+      const media = await db.orm.public.Media.where({
+        id: downloadReference.mediaId,
         userId,
         status: 'READY',
-      }).first(),
+      }).first()
 
-      db.orm.public.MediaVariant.where({
-        id: reference.variantId,
-        mediaId: reference.mediaId,
-        format: 'WEBP',
-      }).first(),
-    ])
+      if (!media) {
+        return null
+      }
 
-    if (!media || !variant) {
+      const variant = await getOrCreateReferenceThumbnail(
+        downloadReference.mediaId,
+        userId,
+      )
+
+      const { token: previewToken, tokenHash: previewTokenHash } =
+        createReferenceToken()
+
+      const reference = await db.orm.public.MediaReference.create({
+        ownerId: userId,
+        mediaId: downloadReference.mediaId,
+        variantId: variant.id,
+        tokenHash: previewTokenHash,
+        tokenCiphertext: encryptDownloadToken(previewToken),
+        expiresAt: null,
+      })
+
+      return {
+        reference,
+        token: previewToken,
+      }
+    })
+
+    if (!result) {
       return res.status(404).json({
         error: 'Referenced media is not available.',
       })
@@ -102,9 +181,9 @@ router.post('/resolve', async (req, res) => {
 
     return res.json({
       data: {
-        id: reference.id,
-        mediaId: reference.mediaId,
-        url: `${apiPublicUrl}/api/references/public/${token}`,
+        id: result.reference.id,
+        mediaId: downloadReference.mediaId,
+        url: `${apiPublicUrl}/api/references/public/${result.token}`,
       },
     })
   } catch (error) {

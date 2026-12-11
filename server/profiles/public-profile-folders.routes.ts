@@ -4,8 +4,13 @@ import { db } from '../../src/prisma/db'
 
 import { renderContent } from '../utils/rendering'
 import { mainQueryPool } from '../db/main-query.pool'
-import { downloadOriginalBuffer } from '../storage/b2.client'
-import { getMediaVariantUrl, getPublicObjectUrl } from '../storage/b2.public'
+
+import {
+  downloadPublicObjectBuffer,
+  getMediaVariantUrl,
+  getPublicObjectUrl,
+} from '../storage/b2.public'
+
 import {
   isFolderPublicOrRoot,
   isMediaPubliclyEligible,
@@ -81,16 +86,18 @@ router.get('/folders/:folderId/thumbnail', async (req, res) => {
         mediaId: folder.thumbnailMediaId,
         format: 'WEBP',
       })
-        .select('objectKey')
+        .select('publicObjectKey', 'size')
         .first(),
     ])
 
-    if (!media || !variant) {
+    if (!media || !variant?.publicObjectKey) {
       return res.status(404).end()
     }
 
-    const buffer = await downloadOriginalBuffer(
-      variant.objectKey,
+    const buffer = await downloadPublicObjectBuffer(
+      variant.publicObjectKey,
+      Number(variant.size),
+      'image/webp',
       MAX_THUMBNAIL_SIZE,
     )
 

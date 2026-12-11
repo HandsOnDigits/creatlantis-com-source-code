@@ -217,11 +217,6 @@ function ProfileBackgroundImagePicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm opacity-70">
-        Choose a publicly available image for your profile background. Private
-        media references are listed separately as links.
-      </p>
-
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
