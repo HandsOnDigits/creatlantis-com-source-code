@@ -198,9 +198,10 @@ export function WidgetPicker({ layout, onAdd }: WidgetPickerProps) {
               (item.type === 'friends' && hasFriends) ||
               (item.type === 'watchers' && hasWatchers)
             }
-            className="bg-background-blend rounded border border-current/30 px-3 py-2 text-sm transition-opacity hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-30"
+            className="bg-background-blend flex gap-1 rounded border border-current/30 px-3 py-2 text-sm transition-opacity hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-30"
           >
-            + {item.label}
+            <span>+</span>
+            <span>{item.label}</span>
           </button>
         ))}
       </div>
