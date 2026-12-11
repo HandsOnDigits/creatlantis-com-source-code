@@ -7,15 +7,95 @@ export const MAX_DESCRIPTION_LENGTH = 20_000
 export const MAX_CSS_LENGTH = 50_000
 
 // Validation
+const hexColorSchema = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a 6-digit HEX value')
+
+const backgroundStopSchema = z.object({
+  color: hexColorSchema,
+  position: z.number().min(0).max(100).optional(),
+})
+
+export const profileBackgroundSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('none'),
+  }),
+
+  z.object({
+    type: z.literal('color'),
+    color: hexColorSchema,
+  }),
+
+  z.object({
+    type: z.literal('gradient'),
+    kind: z.enum(['linear', 'radial']),
+    angle: z.number().min(0).max(360),
+    stops: z.array(backgroundStopSchema).min(2).max(8),
+  }),
+
+  z.object({
+    type: z.literal('image'),
+    size: z.enum(['cover', 'contain', 'auto']),
+    position: z.union([
+      z.enum(['center', 'top', 'bottom', 'left', 'right']),
+      z.object({
+        x: z.number().min(0).max(100),
+        y: z.number().min(0).max(100),
+      }),
+    ]),
+    repeat: z.enum(['no-repeat', 'repeat', 'repeat-x', 'repeat-y']),
+    attachment: z.enum(['scroll', 'fixed']),
+    overlayColor: hexColorSchema.optional(),
+    overlayOpacity: z.number().min(0).max(1).optional(),
+  }),
+])
+
+export type ProfileBackgroundConfig = z.infer<typeof profileBackgroundSchema>
+
 export const updateCustomizationSchema = z
   .object({
     description: z.string().max(MAX_DESCRIPTION_LENGTH).optional(),
     customCss: z.string().max(MAX_CSS_LENGTH).optional(),
+    background: profileBackgroundSchema.optional(),
+    backgroundMediaId: z.string().min(1).nullable().optional(),
+    backgroundReferenceId: z.string().min(1).nullable().optional(),
   })
   .refine(
-    (data) => data.description !== undefined || data.customCss !== undefined,
+    (data) =>
+      data.description !== undefined ||
+      data.customCss !== undefined ||
+      data.background !== undefined,
     {
       message: 'At least one field must be provided',
+    },
+  )
+  .refine(
+    (data) =>
+      data.background === undefined ||
+      (data.background.type === 'image'
+        ? typeof data.backgroundMediaId === 'string' &&
+          typeof data.backgroundReferenceId === 'string'
+        : data.backgroundMediaId == null && data.backgroundReferenceId == null),
+    {
+      message:
+        'Image backgrounds require media and reference IDs; other backgrounds must not have them',
+      path: ['backgroundReferenceId'],
+    },
+  )
+  .refine(
+    (data) =>
+      data.backgroundMediaId == null || data.background?.type === 'image',
+    {
+      message: 'A media ID can only be provided for an image background',
+      path: ['backgroundMediaId'],
+    },
+  )
+  .refine(
+    (data) =>
+      data.backgroundReferenceId == null || data.background?.type === 'image',
+    {
+      message: 'A reference ID can only be provided for an image background',
+      path: ['backgroundReferenceId'],
     },
   )
 
@@ -198,7 +278,9 @@ export function renderPublicProfileLayout(value: unknown) {
   }
 }
 
-export function parseUserId(value: string | string[] | undefined): number | null {
+export function parseUserId(
+  value: string | string[] | undefined,
+): number | null {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
     return null
   }
@@ -207,4 +289,3 @@ export function parseUserId(value: string | string[] | undefined): number | null
 
   return Number.isSafeInteger(id) ? id : null
 }
-

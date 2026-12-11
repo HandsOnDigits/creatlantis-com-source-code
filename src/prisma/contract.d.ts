@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'90d9266123fbb10ce181e0a2ff6cb9cd3a961cf17cc7e4f87c7049f5c60b0a2d'>;
+  StorageHashBase<'a5126f755796db421fffcf5f08783426ffe01fd5491bc0aa0d4f48c2bc428684'>;
 export type ExecutionHash =
   ExecutionHashBase<'7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc'>;
 export type ProfileHash =
@@ -680,12 +680,19 @@ export namespace Models {
     width: FieldOutputTypes['public']['Media']['width'];
     folder: public_Folder | null;
     postMedia: public_PostMedia[];
+    profileBackgrounds: public_ProfileCustomization[];
     references: public_MediaReference[];
     thumbnailForFolders: public_Folder[];
     user: public_User;
     variants: public_MediaVariant[];
     readonly [RelationKeys]?:
-      'folder' | 'postMedia' | 'references' | 'thumbnailForFolders' | 'user' | 'variants';
+      | 'folder'
+      | 'postMedia'
+      | 'profileBackgrounds'
+      | 'references'
+      | 'thumbnailForFolders'
+      | 'user'
+      | 'variants';
   };
   export type public_MediaDownloadReference = {
     createdAt: FieldOutputTypes['public']['MediaDownloadReference']['createdAt'];
@@ -707,13 +714,16 @@ export namespace Models {
     mediaId: FieldOutputTypes['public']['MediaReference']['mediaId'];
     ownerId: FieldOutputTypes['public']['MediaReference']['ownerId'];
     revokedAt: FieldOutputTypes['public']['MediaReference']['revokedAt'];
+    tokenCiphertext: FieldOutputTypes['public']['MediaReference']['tokenCiphertext'];
     tokenHash: FieldOutputTypes['public']['MediaReference']['tokenHash'];
     variantId: FieldOutputTypes['public']['MediaReference']['variantId'];
     media: public_Media;
     owner: public_User;
+    profileBackgrounds: public_ProfileCustomization[];
     thumbnailForFolders: public_Folder[];
     variant: public_MediaVariant;
-    readonly [RelationKeys]?: 'media' | 'owner' | 'thumbnailForFolders' | 'variant';
+    readonly [RelationKeys]?:
+      'media' | 'owner' | 'profileBackgrounds' | 'thumbnailForFolders' | 'variant';
   };
   export type public_MediaVariant = {
     createdAt: FieldOutputTypes['public']['MediaVariant']['createdAt'];
@@ -832,14 +842,19 @@ export namespace Models {
     readonly [RelationKeys]?: 'post' | 'user';
   };
   export type public_ProfileCustomization = {
+    background: FieldOutputTypes['public']['ProfileCustomization']['background'];
+    backgroundMediaId: FieldOutputTypes['public']['ProfileCustomization']['backgroundMediaId'];
+    backgroundReferenceId: FieldOutputTypes['public']['ProfileCustomization']['backgroundReferenceId'];
     createdAt: FieldOutputTypes['public']['ProfileCustomization']['createdAt'];
     customCss: FieldOutputTypes['public']['ProfileCustomization']['customCss'];
     description: FieldOutputTypes['public']['ProfileCustomization']['description'];
     id: FieldOutputTypes['public']['ProfileCustomization']['id'];
     updatedAt: FieldOutputTypes['public']['ProfileCustomization']['updatedAt'];
     userId: FieldOutputTypes['public']['ProfileCustomization']['userId'];
+    backgroundMedia: public_Media | null;
+    backgroundReference: public_MediaReference | null;
     user: public_User;
-    readonly [RelationKeys]?: 'user';
+    readonly [RelationKeys]?: 'backgroundMedia' | 'backgroundReference' | 'user';
   };
   export type public_ProfileLayout = {
     createdAt: FieldOutputTypes['public']['ProfileLayout']['createdAt'];
@@ -2190,6 +2205,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly tokenCiphertext: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly tokenHash: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -3054,6 +3075,28 @@ type ContractBase = Omit<
             };
             readonly ProfileCustomization: {
               columns: {
+                readonly background: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/json@1', { readonly type: 'none' }>;
+                  };
+                  readonly many: false;
+                };
+                readonly backgroundMediaId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly backgroundReferenceId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
@@ -3102,7 +3145,20 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['userId'] }];
-              indexes: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ProfileCustomization_backgroundMediaId_idx_e6819034';
+                  readonly prefix: 'ProfileCustomization_backgroundMediaId_idx';
+                  readonly columns: readonly ['backgroundMediaId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ProfileCustomization_backgroundReferenceId_idx_848ec0e4';
+                  readonly prefix: 'ProfileCustomization_backgroundReferenceId_idx';
+                  readonly columns: readonly ['backgroundReferenceId'];
+                  readonly unique: false;
+                },
+              ];
               foreignKeys: readonly [
                 {
                   readonly source: {
@@ -3113,6 +3169,30 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProfileCustomization';
+                    readonly columns: readonly ['backgroundMediaId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Media';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProfileCustomization';
+                    readonly columns: readonly ['backgroundReferenceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MediaReference';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -4833,6 +4913,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['mediaId'];
                 };
               };
+              readonly profileBackgrounds: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ProfileCustomization';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['backgroundMediaId'];
+                };
+              };
               readonly references: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5020,6 +5111,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                 };
               };
+              readonly tokenCiphertext: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly tokenHash: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -5049,6 +5144,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['ownerId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly profileBackgrounds: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ProfileCustomization';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['backgroundReferenceId'];
                 };
               };
               readonly thumbnailForFolders: {
@@ -5085,6 +5191,7 @@ type ContractBase = Omit<
                 readonly mediaId: { readonly column: 'mediaId' };
                 readonly ownerId: { readonly column: 'ownerId' };
                 readonly revokedAt: { readonly column: 'revokedAt' };
+                readonly tokenCiphertext: { readonly column: 'tokenCiphertext' };
                 readonly tokenHash: { readonly column: 'tokenHash' };
                 readonly variantId: { readonly column: 'variantId' };
               };
@@ -5760,6 +5867,18 @@ type ContractBase = Omit<
           };
           readonly ProfileCustomization: {
             readonly fields: {
+              readonly background: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly backgroundMediaId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly backgroundReferenceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -5792,6 +5911,30 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly backgroundMedia: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Media';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['backgroundMediaId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly backgroundReference: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MediaReference';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['backgroundReferenceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -5806,6 +5949,9 @@ type ContractBase = Omit<
               readonly table: 'ProfileCustomization';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly background: { readonly column: 'background' };
+                readonly backgroundMediaId: { readonly column: 'backgroundMediaId' };
+                readonly backgroundReferenceId: { readonly column: 'backgroundReferenceId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly customCss: { readonly column: 'customCss' };
                 readonly description: { readonly column: 'description' };

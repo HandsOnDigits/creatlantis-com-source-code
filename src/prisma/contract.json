@@ -1521,6 +1521,21 @@
                   "namespace": "public"
                 }
               },
+              "profileBackgrounds": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "backgroundMediaId"
+                  ]
+                },
+                "to": {
+                  "model": "ProfileCustomization",
+                  "namespace": "public"
+                }
+              },
               "references": {
                 "cardinality": "1:N",
                 "on": {
@@ -1818,6 +1833,13 @@
                   "kind": "scalar"
                 }
               },
+              "tokenCiphertext": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "tokenHash": {
                 "nullable": false,
                 "type": {
@@ -1863,6 +1885,21 @@
                 },
                 "to": {
                   "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "profileBackgrounds": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "backgroundReferenceId"
+                  ]
+                },
+                "to": {
+                  "model": "ProfileCustomization",
                   "namespace": "public"
                 }
               },
@@ -1917,6 +1954,9 @@
                 },
                 "revokedAt": {
                   "column": "revokedAt"
+                },
+                "tokenCiphertext": {
+                  "column": "tokenCiphertext"
                 },
                 "tokenHash": {
                   "column": "tokenHash"
@@ -3005,6 +3045,27 @@
           },
           "ProfileCustomization": {
             "fields": {
+              "background": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "backgroundMediaId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "backgroundReferenceId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -3049,6 +3110,38 @@
               }
             },
             "relations": {
+              "backgroundMedia": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "backgroundMediaId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Media",
+                  "namespace": "public"
+                }
+              },
+              "backgroundReference": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "backgroundReferenceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "MediaReference",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -3068,6 +3161,15 @@
             },
             "storage": {
               "fields": {
+                "background": {
+                  "column": "background"
+                },
+                "backgroundMediaId": {
+                  "column": "backgroundMediaId"
+                },
+                "backgroundReferenceId": {
+                  "column": "backgroundReferenceId"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -5973,6 +6075,11 @@
                   "dataType": "pg/timestamptz",
                   "nullable": true
                 },
+                "tokenCiphertext": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "tokenHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -7162,6 +7269,27 @@
             },
             "ProfileCustomization": {
               "columns": {
+                "background": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "default": {
+                    "kind": "literal",
+                    "value": {
+                      "type": "none"
+                    }
+                  },
+                  "nullable": false
+                },
+                "backgroundMediaId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "backgroundReferenceId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
@@ -7227,9 +7355,66 @@
                     "namespaceId": "public",
                     "tableName": "User"
                   }
+                },
+                {
+                  "index": {
+                    "name": "ProfileCustomization_backgroundMediaId_idx_e6819034"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "backgroundMediaId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProfileCustomization"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Media"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ProfileCustomization_backgroundReferenceId_idx_848ec0e4"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "backgroundReferenceId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProfileCustomization"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaReference"
+                  }
                 }
               ],
-              "indexes": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "backgroundMediaId"
+                  ],
+                  "name": "ProfileCustomization_backgroundMediaId_idx_e6819034",
+                  "prefix": "ProfileCustomization_backgroundMediaId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "backgroundReferenceId"
+                  ],
+                  "name": "ProfileCustomization_backgroundReferenceId_idx_848ec0e4",
+                  "prefix": "ProfileCustomization_backgroundReferenceId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -8302,7 +8487,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "90d9266123fbb10ce181e0a2ff6cb9cd3a961cf17cc7e4f87c7049f5c60b0a2d"
+    "storageHash": "a5126f755796db421fffcf5f08783426ffe01fd5491bc0aa0d4f48c2bc428684"
   },
   "execution": {
     "executionHash": "7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc",

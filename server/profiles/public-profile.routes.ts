@@ -12,7 +12,9 @@ import {
   parseUserId,
   renderPublicProfileLayout,
 } from './profiles.helpers'
+
 import publicProfileFolderRoutes from './public-profile-folders.routes'
+import { getProfileBackgroundImageUrl } from './profile-background-reference'
 
 const router = Router()
 
@@ -52,7 +54,7 @@ router.get('/username/:username', async (req, res) => {
     db.orm.public.ProfileCustomization.where({
       userId: user.id,
     })
-      .select('description')
+      .select('description', 'background', 'backgroundReferenceId')
       .first(),
 
     db.orm.public.ProfileLayout.where({
@@ -65,6 +67,17 @@ router.get('/username/:username', async (req, res) => {
       .select('publicObjectKey', 'status')
       .first(),
   ])
+
+  const backgroundImageUrl =
+    customization?.background &&
+    typeof customization.background === 'object' &&
+    'type' in customization.background &&
+    customization.background.type === 'image'
+      ? await getProfileBackgroundImageUrl(
+          customization.backgroundReferenceId,
+          user.id,
+        )
+      : null
 
   res.json({
     data: {
@@ -89,6 +102,8 @@ router.get('/username/:username', async (req, res) => {
         descriptionHtml: renderContent(customization?.description ?? '', {
           context: 'profile',
         }),
+        background: customization?.background ?? { type: 'none' },
+        backgroundImageUrl,
       },
 
       layout: {
@@ -290,14 +305,30 @@ router.get('/username/:username/customization', async (req, res) => {
   const customization = await db.orm.public.ProfileCustomization.where({
     userId: user.id,
   })
-    .select('description')
+    .select('description', 'background', 'backgroundReferenceId')
     .first()
+
+  const background = customization?.background
+
+  const backgroundImageUrl =
+    background &&
+    typeof background === 'object' &&
+    !Array.isArray(background) &&
+    'type' in background &&
+    background.type === 'image'
+      ? await getProfileBackgroundImageUrl(
+          customization?.backgroundReferenceId,
+          user.id,
+        )
+      : null
 
   res.json({
     data: {
       descriptionHtml: renderContent(customization?.description ?? '', {
         context: 'profile',
       }),
+      background: customization?.background ?? { type: 'none' },
+      backgroundImageUrl,
     },
   })
 })
@@ -354,7 +385,7 @@ router.get('/username/:username/layout', async (req, res) => {
   })
 })
 
-// Get public profile customization
+// Get public profile customization by user ID
 router.get('/:id/customization', async (req, res) => {
   const id = parseUserId(req.params.id)
 
@@ -373,16 +404,30 @@ router.get('/:id/customization', async (req, res) => {
   const customization = await db.orm.public.ProfileCustomization.where({
     userId: id,
   })
-    .select('description')
+    .select('description', 'background', 'backgroundReferenceId')
     .first()
 
-  const description = customization?.description ?? ''
+  const background = customization?.background
+
+  const backgroundImageUrl =
+    background &&
+    typeof background === 'object' &&
+    !Array.isArray(background) &&
+    'type' in background &&
+    background.type === 'image'
+      ? await getProfileBackgroundImageUrl(
+          customization?.backgroundReferenceId,
+          id,
+        )
+      : null
 
   res.json({
     data: {
-      descriptionHtml: renderContent(description, {
+      descriptionHtml: renderContent(customization?.description ?? '', {
         context: 'profile',
       }),
+      background: customization?.background ?? { type: 'none' },
+      backgroundImageUrl,
     },
   })
 })

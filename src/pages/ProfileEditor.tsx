@@ -26,6 +26,7 @@ import {
   WidgetColumn,
   WidgetPicker,
 } from './profile-editor/ProfileEditorComponents'
+import ProfileBackgroundEditor from './profile-editor/ProfileBackgroundEditor'
 
 import {
   getErrorMessage,
@@ -45,7 +46,6 @@ function ProfileEditor() {
   const [activeDragId, setActiveDragId] = useState<string | null>(null)
 
   const [customCss, setCustomCss] = useState('')
-
   const [loadingCss, setLoadingCss] = useState(true)
   const [savingCss, setSavingCss] = useState(false)
   const [cssError, setCssError] = useState<string | null>(null)
@@ -443,7 +443,9 @@ function ProfileEditor() {
         )}
       </section>
 
-      <hr className="border-current/20" />
+      <ProfileBackgroundEditor />
+
+      <HorizontalHR />
 
       {error && (
         <p role="alert" className="error-feedback">

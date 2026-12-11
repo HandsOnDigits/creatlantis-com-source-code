@@ -5,6 +5,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { db } from '../../src/prisma/db'
 import { requireAuth } from '../auth/auth.middleware'
 import { downloadOriginalBuffer } from '../storage/b2.client'
+import { downloadPublicObjectBuffer } from '../storage/b2.public'
+
 import { getOrCreateReferenceThumbnail } from './reference-thumbnail.service'
 import { withMediaPublicationLock } from '../storage/media-publication-lock'
 import {
@@ -79,10 +81,14 @@ router.get('/public/:token', async (req, res) => {
       return res.status(404).end()
     }
 
-    const buffer = await downloadOriginalBuffer(
-      variant.objectKey,
-      MAX_THUMBNAIL_SIZE,
-    )
+    const buffer = variant.publicObjectKey
+      ? await downloadPublicObjectBuffer(
+          variant.publicObjectKey,
+          Number(variant.size),
+          'image/webp',
+          MAX_THUMBNAIL_SIZE,
+        )
+      : await downloadOriginalBuffer(variant.objectKey, MAX_THUMBNAIL_SIZE)
 
     res.setHeader('Content-Type', 'image/webp')
     res.setHeader('Content-Length', buffer.byteLength)
@@ -201,6 +207,7 @@ router.post('/media/:mediaId', async (req, res) => {
         mediaId,
         variantId: variant.id,
         tokenHash,
+        tokenCiphertext: encryptDownloadToken(token),
         expiresAt,
       })
 

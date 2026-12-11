@@ -28,6 +28,74 @@ import {
   type ProfileLayout,
 } from '../api/index'
 
+function getProfileBackgroundStyle(
+  customization: PublicProfileCustomization | null,
+): React.CSSProperties {
+  const background = customization?.background
+
+  if (!background || background.type === 'none') {
+    return {}
+  }
+
+  if (background.type === 'color') {
+    return {
+      backgroundColor: background.color,
+    }
+  }
+
+  if (background.type === 'gradient') {
+    const stops = background.stops
+      .map((stop) =>
+        stop.position === undefined
+          ? stop.color
+          : `${stop.color} ${stop.position}%`,
+      )
+      .join(', ')
+
+    return {
+      backgroundImage:
+        background.kind === 'linear'
+          ? `linear-gradient(${background.angle}deg, ${stops})`
+          : `radial-gradient(${stops})`,
+    }
+  }
+
+  if (background.type === 'image') {
+    const imageUrl = customization?.backgroundImageUrl
+
+    if (!imageUrl) return {}
+
+    const position =
+      typeof background.position === 'string'
+        ? background.position
+        : `${background.position.x}% ${background.position.y}%`
+
+    const overlay =
+      background.overlayColor && (background.overlayOpacity ?? 0) > 0
+        ? `linear-gradient(${background.overlayColor}${Math.round(
+            (background.overlayOpacity ?? 0) * 255,
+          )
+            .toString(16)
+            .padStart(2, '0')}, ${background.overlayColor}${Math.round(
+            (background.overlayOpacity ?? 0) * 255,
+          )
+            .toString(16)
+            .padStart(2, '0')}), `
+        : ''
+
+    return {
+      backgroundColor: '#202020',
+      backgroundImage: `${overlay}url("${imageUrl}")`,
+      backgroundSize: background.size,
+      backgroundPosition: position,
+      backgroundRepeat: background.repeat,
+      backgroundAttachment: background.attachment,
+    }
+  }
+
+  return {}
+}
+
 function Profile() {
   const { username } = useParams<{ username: string }>()
   const { user } = useAuth()
@@ -383,7 +451,10 @@ function Profile() {
   }
 
   return (
-    <main className="relative min-h-screen">
+    <main
+      className="relative min-h-screen"
+      style={getProfileBackgroundStyle(customization)}
+    >
       {/* Profile actions */}
       <div className="absolute right-0 m-4 flex flex-wrap items-start gap-2">
         {user && profile.identityId !== user.identityId && (

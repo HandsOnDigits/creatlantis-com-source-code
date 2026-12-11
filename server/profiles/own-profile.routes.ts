@@ -1,12 +1,17 @@
 ﻿import { Router } from 'express'
-
+import { createHash } from 'node:crypto'
 import { db } from '../../src/prisma/db'
 import { requireAuth } from '../auth/auth.middleware'
+
 import {
+  DEFAULT_PROFILE_LAYOUT,
   updateCustomizationSchema,
   updateProfileLayoutSchema,
   updateTaglineSchema,
 } from './profiles.helpers'
+
+import { decryptDownloadToken } from '../references/download-token-crypto'
+import { getProfileBackgroundImageUrl } from './profile-background-reference'
 
 const router = Router()
 
@@ -116,10 +121,30 @@ router.get('/me/customization', requireAuth, async (req, res) => {
     userId,
   }).first()
 
+  const background = customization?.background
+
+  const backgroundImageUrl =
+    background &&
+    typeof background === 'object' &&
+    !Array.isArray(background) &&
+    'type' in background &&
+    background.type === 'image'
+      ? await getProfileBackgroundImageUrl(
+          customization?.backgroundReferenceId,
+          userId,
+        )
+      : null
+
   res.json({
-    data: customization ?? {
-      description: '',
-      customCss: '',
+    data: {
+      ...(customization ?? {
+        description: '',
+        customCss: '',
+        background: { type: 'none' },
+        backgroundMediaId: null,
+        backgroundReferenceId: null,
+      }),
+      backgroundImageUrl,
     },
   })
 })
@@ -140,24 +165,99 @@ router.put('/me/customization', requireAuth, async (req, res) => {
   }
 
   const userId = req.auth!.userId
+  const data = { ...parsed.data }
+
+  if (data.background?.type === 'image') {
+    const mediaId = data.backgroundMediaId!
+    const referenceId = data.backgroundReferenceId!
+
+    const [media, reference] = await Promise.all([
+      db.orm.public.Media.where({
+        id: mediaId,
+        userId,
+        status: 'READY',
+      })
+        .select('id')
+        .first(),
+
+      db.orm.public.MediaReference.where({
+        id: referenceId,
+        mediaId,
+        ownerId: userId,
+        revokedAt: null,
+        expiresAt: null,
+      })
+        .select('id', 'tokenHash', 'tokenCiphertext', 'variantId')
+        .first(),
+    ])
+
+    if (!media || !reference?.tokenCiphertext) {
+      res.status(400).json({
+        error: 'Background image or reference is invalid',
+      })
+      return
+    }
+
+    try {
+      const token = decryptDownloadToken(reference.tokenCiphertext)
+
+      const tokenHash = createHash('sha256').update(token).digest('hex')
+
+      if (
+        !/^[A-Za-z0-9_-]{43}$/.test(token) ||
+        tokenHash !== reference.tokenHash
+      ) {
+        res.status(400).json({
+          error: 'Background image reference is invalid',
+        })
+        return
+      }
+
+      const variant = await db.orm.public.MediaVariant.where({
+        id: reference.variantId,
+        mediaId,
+        format: 'WEBP',
+      })
+        .select('id')
+        .first()
+
+      if (!variant) {
+        res.status(400).json({
+          error: 'Background image reference has no valid preview',
+        })
+        return
+      }
+    } catch {
+      res.status(400).json({
+        error: 'Background image reference could not be verified',
+      })
+      return
+    }
+  }
+
+  if (data.background && data.background.type !== 'image') {
+    data.backgroundMediaId = null
+    data.backgroundReferenceId = null
+  }
 
   const existing = await db.orm.public.ProfileCustomization.where({
     userId,
   }).first()
 
   const customization = existing
-    ? await db.orm.public.ProfileCustomization.where({ userId }).update(
-        parsed.data,
-      )
+    ? await db.orm.public.ProfileCustomization.where({ userId }).update(data)
     : await db.orm.public.ProfileCustomization.create({
         userId,
-        description: parsed.data.description ?? '',
-        customCss: parsed.data.customCss ?? '',
+        description: data.description ?? '',
+        customCss: data.customCss ?? '',
+        background: data.background ?? { type: 'none' },
+        backgroundMediaId: data.backgroundMediaId ?? null,
+        backgroundReferenceId: data.backgroundReferenceId ?? null,
       })
 
   if (!customization) {
-    res.status(404).json({
-      error: 'Profile customization not found',
+    res.status(500).json({
+      error: 'Failed to save profile customization',
     })
     return
   }
@@ -166,6 +266,5 @@ router.put('/me/customization', requireAuth, async (req, res) => {
     data: customization,
   })
 })
-
 
 export default router

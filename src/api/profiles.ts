@@ -32,24 +32,6 @@ export interface ProfileLayoutResponse {
   layout: ProfileLayout
 }
 
-export interface ProfileCustomization {
-  id?: string
-  userId?: number
-  description: string
-  customCss: string
-  createdAt?: string
-  updatedAt?: string
-}
-
-export interface PublicProfileCustomization {
-  descriptionHtml: string
-}
-
-export interface UpdateProfileCustomizationInput {
-  description?: string
-  customCss?: string
-}
-
 export interface PublicProfile {
   id: number
   identityId: string
@@ -63,6 +45,69 @@ export interface PublicProfile {
   avatarUrl: string | null
   customization: PublicProfileCustomization
   layout: ProfileLayoutResponse
+}
+
+export type ProfileBackgroundConfig =
+  | {
+      type: 'none'
+    }
+  | {
+      type: 'color'
+      color: string
+    }
+  | {
+      type: 'gradient'
+      kind: 'linear' | 'radial'
+      angle: number
+      stops: {
+        color: string
+        position?: number
+      }[]
+    }
+  | {
+      type: 'image'
+      size: 'cover' | 'contain' | 'auto'
+      position:
+        | 'center'
+        | 'top'
+        | 'bottom'
+        | 'left'
+        | 'right'
+        | {
+            x: number
+            y: number
+          }
+      repeat: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y'
+      attachment: 'scroll' | 'fixed'
+      overlayColor?: string
+      overlayOpacity?: number
+    }
+
+export interface ProfileCustomization {
+  id?: string
+  userId?: number
+  description: string
+  customCss: string
+  background: ProfileBackgroundConfig
+  backgroundMediaId: string | null
+  backgroundReferenceId: string | null
+  backgroundImageUrl: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface PublicProfileCustomization {
+  descriptionHtml: string
+  background: ProfileBackgroundConfig
+  backgroundImageUrl: string | null
+}
+
+export interface UpdateProfileCustomizationInput {
+  description?: string
+  customCss?: string
+  background?: ProfileBackgroundConfig
+  backgroundMediaId?: string | null
+  backgroundReferenceId?: string | null
 }
 
 export const profilesApi = {

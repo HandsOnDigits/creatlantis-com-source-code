@@ -187,8 +187,21 @@ model ProfileCustomization {
   // User-defined profile stylesheet
   customCss String @default("")
 
+  // Profile background configuration
+  background Json @default(json`{"type":"none"}`)
+
+  // Selected background image
+  backgroundMediaId String?
+  backgroundMedia   Media?  @relation("ProfileBackgroundMedia", fields: [backgroundMediaId], references: [id], onDelete: SetNull)
+
+  // Permanent public reference used to display the background
+  backgroundReferenceId String?
+  backgroundReference   MediaReference? @relation("ProfileBackgroundReference", fields: [backgroundReferenceId], references: [id], onDelete: SetNull)
+
   createdAt TimestamptzString @default(now())
   updatedAt temporal.UpdatedAtString
+
+  @@index([backgroundReferenceId])
 }
 
 model ProfileLayout {
@@ -254,6 +267,8 @@ model Media {
   folderId            String?
   thumbnailForFolders Folder[] @relation("FolderThumbnail")
 
+  profileBackgrounds ProfileCustomization[] @relation("ProfileBackgroundMedia")
+
   @@index([userId, createdAt])
   @@index([status, nextAttemptAt])
 }
@@ -292,14 +307,16 @@ model MediaReference {
   variantId String
 
   // SHA-256 hash of the unguessable public token
-  tokenHash String @unique
+  tokenHash       String  @unique
+  tokenCiphertext String?
 
   // Null means permanent; otherwise the reference expires at this time
   expiresAt TimestamptzString?
   revokedAt TimestamptzString?
 
-  createdAt           TimestamptzString @default(now())
-  thumbnailForFolders Folder[]          @relation("FolderThumbnailReference")
+  createdAt           TimestamptzString      @default(now())
+  thumbnailForFolders Folder[]               @relation("FolderThumbnailReference")
+  profileBackgrounds  ProfileCustomization[] @relation("ProfileBackgroundReference")
 
   @@index([ownerId, createdAt])
   @@index([mediaId])

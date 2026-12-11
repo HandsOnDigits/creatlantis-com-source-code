@@ -20,6 +20,7 @@ export type {
   ProfileColumn,
   ProfileLayout,
   ProfileLayoutResponse,
+  ProfileBackgroundConfig,
   ProfileCustomization,
   PublicProfileCustomization,
   UpdateProfileCustomizationInput,
