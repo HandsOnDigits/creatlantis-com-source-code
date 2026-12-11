@@ -81,6 +81,7 @@ export type ProfileBackgroundConfig =
       attachment: 'scroll' | 'fixed'
       overlayColor?: string
       overlayOpacity?: number
+      backgroundColor?: string
     }
 
 export interface ProfileCustomization {

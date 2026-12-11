@@ -45,6 +45,7 @@ export const profileBackgroundSchema = z.discriminatedUnion('type', [
     ]),
     repeat: z.enum(['no-repeat', 'repeat', 'repeat-x', 'repeat-y']),
     attachment: z.enum(['scroll', 'fixed']),
+    backgroundColor: hexColorSchema.optional(),
     overlayColor: hexColorSchema.optional(),
     overlayOpacity: z.number().min(0).max(1).optional(),
   }),

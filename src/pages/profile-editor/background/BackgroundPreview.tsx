@@ -58,7 +58,7 @@ function getPreviewStyle(
         : ''
 
     return {
-      backgroundColor: '#202020',
+      backgroundColor: background.backgroundColor ?? '#FFFFFF',
       backgroundImage: imageUrl ? `${overlay}url("${imageUrl}")` : undefined,
       backgroundSize: background.size,
       backgroundPosition: getBackgroundPosition(background.position),

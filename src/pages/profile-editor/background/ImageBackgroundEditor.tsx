@@ -186,6 +186,20 @@ function ImageBackgroundEditor({
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm">
+          Transparent areas background
+          <input
+            type="color"
+            value={background.backgroundColor ?? '#FFFFFF'}
+            onChange={(event) =>
+              onChange({
+                ...background,
+                backgroundColor: event.target.value.toUpperCase(),
+              })
+            }
+          />
+        </label>
+
+        <label className="flex items-center gap-2 text-sm">
           Overlay color
           <input
             type="color"

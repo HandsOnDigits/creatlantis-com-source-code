@@ -63,7 +63,11 @@ function getProfileBackgroundStyle(
   if (background.type === 'image') {
     const imageUrl = customization?.backgroundImageUrl
 
-    if (!imageUrl) return {}
+    if (!imageUrl) {
+      return {
+        backgroundColor: background.backgroundColor ?? '#FFFFFF',
+      }
+    }
 
     const position =
       typeof background.position === 'string'
@@ -84,7 +88,7 @@ function getProfileBackgroundStyle(
         : ''
 
     return {
-      backgroundColor: '#202020',
+      backgroundColor: background.backgroundColor ?? '#FFFFFF',
       backgroundImage: `${overlay}url("${imageUrl}")`,
       backgroundSize: background.size,
       backgroundPosition: position,
