@@ -36,9 +36,6 @@ interface ProfileWidgetProps {
   journalHasMore: boolean
   onLoadMoreJournal: () => void
 
-  favoritePosts: Post[]
-  favoritesLoading: boolean
-
   friends: UserDirectoryEntry[]
   friendsLoading: boolean
 
@@ -156,8 +153,6 @@ export default function ProfileWidget({
   customization,
   spotlightPosts,
   onEditSpotlight,
-  favoritePosts,
-  favoritesLoading,
   friends,
   friendsLoading,
   watchers,
@@ -234,64 +229,6 @@ export default function ProfileWidget({
 
     case 'comments':
       return <ProfileComments profile={profile} />
-
-    case 'favorites':
-      if (!profile.favoritesArePublic && !canEditWidgets) {
-        return null
-      }
-
-      return (
-        <section className="bg-background-blend mb-6">
-          <h2 className="mb-4 p-4 pb-0 text-xl font-bold">Favorites</h2>
-
-          <HorizontalHR />
-
-          {favoritesLoading && favoritePosts.length === 0 ? (
-            <p className="text-sm opacity-60">Loading favorites...</p>
-          ) : favoritePosts.length === 0 ? (
-            <p className="text-sm opacity-60">No favorite posts yet.</p>
-          ) : (
-            <div className="content-view">
-              {favoritePosts.map((post) => {
-                const firstImage = post.images?.[0]
-
-                return (
-                  <Link
-                    key={post.id}
-                    to={`/posts/${post.publicId}`}
-                    className="block overflow-hidden rounded border border-current/10 transition-opacity hover:opacity-70"
-                  >
-                    {firstImage &&
-                    (firstImage.variants.length > 0 ||
-                      firstImage.originalUrl) ? (
-                      <Image
-                        variants={firstImage.variants}
-                        originalUrl={firstImage.originalUrl}
-                        width={firstImage.width}
-                        height={firstImage.height}
-                        alt={post.title}
-                      />
-                    ) : post.type === 'JOURNAL' && post.content ? (
-                      <div className="max-h-48 overflow-hidden p-3">
-                        <Journal contentHtml={post.contentHtml ?? ''} />
-                      </div>
-                    ) : null}
-
-                    <div className="p-3">
-                      <h3 className="font-medium">
-                        {post.title || 'Untitled post'}
-                      </h3>
-                      <p className="mt-1 text-xs opacity-50">
-                        {new Date(post.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </Link>
-                )
-              })}
-            </div>
-          )}
-        </section>
-      )
 
     case 'friends':
     case 'watchers': {

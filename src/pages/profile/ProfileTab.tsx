@@ -65,8 +65,6 @@ function ProfileTab({
   journalLoading,
   journalHasMore,
   onLoadMoreJournal,
-  favoritePosts,
-  favoritesLoading,
   friends,
   friendsLoading,
   watchers,
@@ -106,8 +104,6 @@ function ProfileTab({
         journalLoading={journalLoading}
         journalHasMore={journalHasMore}
         onLoadMoreJournal={onLoadMoreJournal}
-        favoritePosts={favoritePosts}
-        favoritesLoading={favoritesLoading}
         friends={friends}
         friendsLoading={friendsLoading}
         watchers={watchers}
