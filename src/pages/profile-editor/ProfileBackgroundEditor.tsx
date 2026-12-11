@@ -38,12 +38,13 @@ function ProfileBackgroundEditor() {
   const [backgroundReferenceId, setBackgroundReferenceId] = useState<
     string | null
   >(null)
-  const [savedBackgroundReferenceId, setSavedBackgroundReferenceId] = useState<
-    string | null
-  >(null)
+
   const [backgroundImageUrl, setBackgroundImageUrl] = useState<string | null>(
     null,
   )
+  const [referenceUrl, setReferenceUrl] = useState('')
+  const [resolvingReference, setResolvingReference] = useState(false)
+
   const [folders, setFolders] = useState<Folder[]>([])
 
   const [loading, setLoading] = useState(true)
@@ -73,9 +74,7 @@ function ProfileBackgroundEditor() {
         setBackgroundReferenceId(
           customizationResponse.data.backgroundReferenceId ?? null,
         )
-        setSavedBackgroundReferenceId(
-          customizationResponse.data.backgroundReferenceId ?? null,
-        )
+        setReferenceUrl(customizationResponse.data.backgroundImageUrl ?? '')
         setBackgroundImageUrl(
           customizationResponse.data.backgroundImageUrl ?? null,
         )
@@ -96,6 +95,36 @@ function ProfileBackgroundEditor() {
     }
   }, [])
 
+  async function resolveBackgroundReference() {
+    const url = referenceUrl.trim()
+
+    if (!url) {
+      setError('Please enter a CreAtlantis media-reference URL.')
+      return
+    }
+
+    try {
+      setResolvingReference(true)
+      setError(null)
+      setSuccess(false)
+
+      const response = await referencesApi.resolve(url)
+
+      setBackgroundMediaId(response.data.mediaId)
+      setBackgroundReferenceId(response.data.id)
+      setBackgroundImageUrl(response.data.url)
+      setReferenceUrl(response.data.url)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to validate media reference URL.',
+      )
+    } finally {
+      setResolvingReference(false)
+    }
+  }
+
   async function saveBackground() {
     let createdReferenceId: string | null = null
 
@@ -103,8 +132,6 @@ function ProfileBackgroundEditor() {
       setSaving(true)
       setError(null)
       setSuccess(false)
-
-      const previousReferenceId = savedBackgroundReferenceId
 
       let referenceId =
         background.type === 'image' ? backgroundReferenceId : null
@@ -134,19 +161,7 @@ function ProfileBackgroundEditor() {
         backgroundReferenceId: referenceId,
       })
 
-      setSavedBackgroundReferenceId(referenceId)
       setSuccess(true)
-
-      if (previousReferenceId && previousReferenceId !== referenceId) {
-        try {
-          await referencesApi.revoke(previousReferenceId)
-        } catch (cleanupError) {
-          console.error(
-            'Failed to revoke previous profile background reference:',
-            cleanupError,
-          )
-        }
-      }
     } catch (err) {
       if (createdReferenceId) {
         try {
@@ -249,11 +264,13 @@ function ProfileBackgroundEditor() {
               setBackgroundMediaId(null)
               setBackgroundImageUrl(null)
               setBackgroundReferenceId(null)
+              setReferenceUrl('')
             } else if (type === 'color') {
               updateBackground({ type: 'color', color: '#202020' })
               setBackgroundMediaId(null)
               setBackgroundImageUrl(null)
               setBackgroundReferenceId(null)
+              setReferenceUrl('')
             } else if (type === 'gradient') {
               updateBackground({
                 type: 'gradient',
@@ -267,6 +284,7 @@ function ProfileBackgroundEditor() {
               setBackgroundMediaId(null)
               setBackgroundImageUrl(null)
               setBackgroundReferenceId(null)
+              setReferenceUrl('')
             } else if (type === 'image') {
               updateBackground({
                 type: 'image',
@@ -417,12 +435,47 @@ function ProfileBackgroundEditor() {
 
       {background.type === 'image' && (
         <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor="profile-background-reference"
+              className="text-sm font-medium"
+            >
+              Use an existing media-reference URL
+            </label>
+
+            <input
+              id="profile-background-reference"
+              type="url"
+              value={referenceUrl}
+              onChange={(event) => setReferenceUrl(event.target.value)}
+              placeholder="https://your-creatlantis-api/api/references/public/..."
+              className="bg-background-blend w-full rounded border border-current/30 p-2"
+            />
+
+            <button
+              type="button"
+              className="cancel self-start"
+              onClick={resolveBackgroundReference}
+              disabled={resolvingReference || !referenceUrl.trim()}
+            >
+              {resolvingReference ? 'Validating URL...' : 'Use this reference'}
+            </button>
+
+            <p className="text-xs opacity-60">
+              Only permanent, active CreAtlantis media references belonging to
+              your account can be used.
+            </p>
+          </div>
+
+          <HorizontalHR />
+
           <ProfileBackgroundImagePicker
             folders={folders}
             selectedMediaId={backgroundMediaId}
             onSelect={(mediaId) => {
               if (mediaId !== backgroundMediaId) {
                 setBackgroundReferenceId(null)
+                setReferenceUrl('')
               }
 
               setBackgroundMediaId(mediaId)
@@ -430,6 +483,7 @@ function ProfileBackgroundEditor() {
               if (!mediaId) {
                 setBackgroundImageUrl(null)
                 setBackgroundReferenceId(null)
+                setReferenceUrl('')
               }
 
               setSuccess(false)
@@ -615,6 +669,7 @@ function ProfileBackgroundEditor() {
             setBackgroundMediaId(null)
             setBackgroundImageUrl(null)
             setBackgroundReferenceId(null)
+            setReferenceUrl('')
           }}
         >
           Reset background

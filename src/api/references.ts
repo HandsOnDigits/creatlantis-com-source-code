@@ -36,6 +36,12 @@ export interface MediaDownloadReference {
   createdAt: string
 }
 
+export interface ResolveMediaReferenceResponse {
+  id: string
+  mediaId: string
+  url: string
+}
+
 export type MediaReferenceExpiry = '1h' | '24h' | '7d' | null
 
 export const referencesApi = {
@@ -99,6 +105,14 @@ export const referencesApi = {
   deleteDownload(referenceId: string) {
     return api.delete<ApiResponse<{ id: string; deleted: boolean }>>(
       `/api/references/downloads/${encodeURIComponent(referenceId)}`,
+    )
+  },
+
+  // POST /api/references/resolve
+  resolve(url: string) {
+    return api.post<ApiResponse<ResolveMediaReferenceResponse>>(
+      '/api/references/resolve',
+      { url },
     )
   },
 }

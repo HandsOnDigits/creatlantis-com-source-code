@@ -1,4 +1,7 @@
-import { createHash } from 'node:crypto'
+import {
+  hashReferenceToken,
+  isReferenceToken,
+} from '../references/reference-token'
 
 import { db } from '../../src/prisma/db'
 import { decryptDownloadToken } from '../references/download-token-crypto'
@@ -25,9 +28,9 @@ export async function getProfileBackgroundImageUrl(
   try {
     const token = decryptDownloadToken(reference.tokenCiphertext)
 
-    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null
+    if (!isReferenceToken(token)) return null
 
-    const tokenHash = createHash('sha256').update(token).digest('hex')
+    const tokenHash = hashReferenceToken(token)
 
     if (tokenHash !== reference.tokenHash) return null
 
