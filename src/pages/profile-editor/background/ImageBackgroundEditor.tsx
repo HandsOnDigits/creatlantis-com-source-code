@@ -34,11 +34,8 @@ function ImageBackgroundEditor({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <label
-          htmlFor="profile-background-reference"
-          className="text-sm font-medium"
-        >
-          Use an existing media-reference URL
+        <label htmlFor="profile-background-reference">
+          Background image URL
         </label>
 
         <input
@@ -46,7 +43,7 @@ function ImageBackgroundEditor({
           type="url"
           value={referenceUrl}
           onChange={(event) => onReferenceUrlChange(event.target.value)}
-          placeholder="https://your-creatlantis-api/api/references/public/..."
+          placeholder="https://example.com/background.png"
           className="bg-background-blend w-full rounded border border-current/30 p-2"
         />
 
@@ -56,13 +53,11 @@ function ImageBackgroundEditor({
           onClick={onResolveReference}
           disabled={resolvingReference || !referenceUrl.trim()}
         >
-          {resolvingReference ? 'Validating URL...' : 'Use this reference'}
+          {resolvingReference ? 'Validating URL...' : 'Use this url'}
         </button>
 
-        <p>
-          Only permanent, active CreAtlantis media references belonging to your
-          account can be used. Or choose a publicly available image for your
-          profile background.
+        <p className="text-sm opacity-70">
+          Paste a CreAtlantis media-reference URL or an external image URL.
         </p>
       </div>
 

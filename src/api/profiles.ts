@@ -83,6 +83,7 @@ export type ProfileBackgroundConfig =
     }
   | {
       type: 'image'
+      imageUrl?: string
       size: 'cover' | 'contain' | 'auto'
       position:
         | 'center'

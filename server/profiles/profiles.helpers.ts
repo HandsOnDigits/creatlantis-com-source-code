@@ -7,9 +7,27 @@ export const MAX_DESCRIPTION_LENGTH = 20_000
 export const MAX_CSS_LENGTH = 50_000
 
 // Validation
+
 const hexColorSchema = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a 6-digit HEX value')
+
+const externalImageUrlSchema = z
+  .string()
+  .trim()
+  .url('Enter a valid image URL')
+  .refine((value) => {
+    try {
+      const url = new URL(value)
+      return (
+        ['http:', 'https:'].includes(url.protocol) &&
+        !url.username &&
+        !url.password
+      )
+    } catch {
+      return false
+    }
+  }, 'Image URL must use HTTP or HTTPS and cannot contain credentials')
 
 const backgroundStopSchema = z.object({
   color: hexColorSchema,
@@ -49,6 +67,7 @@ export const profileBackgroundSchema = z.discriminatedUnion('type', [
 
   z.object({
     type: z.literal('image'),
+    imageUrl: externalImageUrlSchema.optional(),
     size: z.enum(['cover', 'contain', 'auto']),
     position: z.union([
       z.enum(['center', 'top', 'bottom', 'left', 'right']),
@@ -76,24 +95,56 @@ export const updateCustomizationSchema = z
     backgroundReferenceId: z.string().min(1).nullable().optional(),
   })
   .refine(
-    (data) =>
-      data.description !== undefined ||
-      data.customCss !== undefined ||
-      data.background !== undefined,
+    (data) => {
+      if (data.background === undefined) return true
+
+      if (data.background.type !== 'image') {
+        return (
+          data.backgroundMediaId == null && data.backgroundReferenceId == null
+        )
+      }
+
+      if (data.background.imageUrl) {
+        return (
+          data.backgroundMediaId == null && data.backgroundReferenceId == null
+        )
+      }
+
+      return (
+        typeof data.backgroundMediaId === 'string' &&
+        typeof data.backgroundReferenceId === 'string'
+      )
+    },
     {
-      message: 'At least one field must be provided',
+      message:
+        'Image backgrounds require either an external URL or media and reference IDs',
+      path: ['backgroundReferenceId'],
     },
   )
   .refine(
-    (data) =>
-      data.background === undefined ||
-      (data.background.type === 'image'
-        ? typeof data.backgroundMediaId === 'string' &&
-          typeof data.backgroundReferenceId === 'string'
-        : data.backgroundMediaId == null && data.backgroundReferenceId == null),
+    (data) => {
+      if (data.background === undefined) return true
+
+      if (data.background.type !== 'image') {
+        return (
+          data.backgroundMediaId == null && data.backgroundReferenceId == null
+        )
+      }
+
+      if (data.background.imageUrl) {
+        return (
+          data.backgroundMediaId == null && data.backgroundReferenceId == null
+        )
+      }
+
+      return (
+        typeof data.backgroundMediaId === 'string' &&
+        typeof data.backgroundReferenceId === 'string'
+      )
+    },
     {
       message:
-        'Image backgrounds require media and reference IDs; other backgrounds must not have them',
+        'Image backgrounds require either an external URL or media and reference IDs',
       path: ['backgroundReferenceId'],
     },
   )

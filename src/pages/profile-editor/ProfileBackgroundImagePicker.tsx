@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react'
 
-import {
-  foldersApi,
-  mediaApi,
-  referencesApi,
-  type Folder,
-} from '../../api/index'
+import { foldersApi, mediaApi, type Folder } from '../../api/index'
 
-import type { MediaReference } from '../../api/references'
 import type { PostImage } from '../../api/posts'
 
 import FolderTree from '../../components/folders/FolderTree'
@@ -32,14 +26,11 @@ function ProfileBackgroundImagePicker({
     folders[0]?.id ?? null,
   )
   const [images, setImages] = useState<PostImage[]>([])
-  const [references, setReferences] = useState<MediaReference[]>([])
   const [loading, setLoading] = useState(false)
-  const [referencesLoading, setReferencesLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!selectedMediaId) {
-      onPreviewUrlChange(null)
       return
     }
 
@@ -170,51 +161,6 @@ function ProfileBackgroundImagePicker({
     }
   }, [source, sourceFolderId])
 
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadReferences() {
-      try {
-        setReferencesLoading(true)
-
-        const response = await referencesApi.list()
-
-        if (!cancelled) {
-          setReferences(response.data)
-        }
-      } catch (err) {
-        console.error('Failed to load media references:', err)
-      } finally {
-        if (!cancelled) setReferencesLoading(false)
-      }
-    }
-
-    void loadReferences()
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!sourceFolderId && folders.length > 0) {
-      setSourceFolderId(folders[0].id)
-    }
-  }, [folders, sourceFolderId])
-
-  const activeReferences = references.filter((reference) => {
-    if (!reference.url || reference.revokedAt) return false
-
-    if (
-      reference.expiresAt &&
-      new Date(reference.expiresAt).getTime() <= Date.now()
-    ) {
-      return false
-    }
-
-    return true
-  })
-
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
@@ -314,31 +260,6 @@ function ProfileBackgroundImagePicker({
             </div>
           )}
         </div>
-      </div>
-
-      <div className="border-t border-white/10 pt-3">
-        <h4 className="mb-2 text-sm font-medium">Private references</h4>
-
-        {referencesLoading ? (
-          <p className="text-sm opacity-60">Loading references...</p>
-        ) : activeReferences.length === 0 ? (
-          <p className="text-sm opacity-60">No active private references.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {activeReferences.map((reference) => (
-              <li key={reference.id}>
-                <a
-                  href={reference.url!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm break-all underline"
-                >
-                  {reference.filename}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
 
       <button

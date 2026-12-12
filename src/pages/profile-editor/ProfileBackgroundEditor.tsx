@@ -86,7 +86,7 @@ function ProfileBackgroundEditor() {
     const url = referenceUrl.trim()
 
     if (!url) {
-      setError('Please enter a CreAtlantis media-reference URL.')
+      setError('Please enter an image URL.')
       return
     }
 
@@ -95,17 +95,48 @@ function ProfileBackgroundEditor() {
       setError(null)
       setSuccess(false)
 
-      const response = await referencesApi.resolve(url)
+      // Try resolving it as a CreAtlantis media reference first.
+      try {
+        const response = await referencesApi.resolve(url)
 
-      setBackgroundMediaId(response.data.mediaId)
-      setBackgroundReferenceId(response.data.id)
-      setBackgroundImageUrl(response.data.url)
-      setReferenceUrl(response.data.url)
+        setBackgroundMediaId(response.data.mediaId)
+        setBackgroundReferenceId(response.data.id)
+        setBackgroundImageUrl(response.data.url)
+        setBackground((current) =>
+          current.type === 'image'
+            ? { ...current, imageUrl: undefined }
+            : current,
+        )
+        setReferenceUrl(response.data.url)
+        return
+      } catch {
+        // If it is not a valid CreAtlantis reference, validate it as an external URL.
+      }
+
+      const parsedUrl = new URL(url)
+
+      if (
+        !['http:', 'https:'].includes(parsedUrl.protocol) ||
+        parsedUrl.username ||
+        parsedUrl.password
+      ) {
+        throw new Error(
+          'Image URL must use HTTP or HTTPS and cannot contain credentials.',
+        )
+      }
+
+      setBackgroundMediaId(null)
+      setBackgroundReferenceId(null)
+      setBackgroundImageUrl(url)
+      setBackground((current) =>
+        current.type === 'image' ? { ...current, imageUrl: url } : current,
+      )
+      setReferenceUrl(url)
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Failed to validate media reference URL.',
+          : 'Please enter a valid CreAtlantis reference or HTTP(S) image URL.',
       )
     } finally {
       setResolvingReference(false)
@@ -121,17 +152,23 @@ function ProfileBackgroundEditor() {
       setSuccess(false)
 
       let referenceId =
-        background.type === 'image' ? backgroundReferenceId : null
+        background.type === 'image' && !background.imageUrl
+          ? backgroundReferenceId
+          : null
 
-      if (background.type === 'image') {
-        if (!backgroundMediaId) {
-          setError('Please select a background image.')
+      let mediaId =
+        background.type === 'image' && !background.imageUrl
+          ? backgroundMediaId
+          : null
+
+      if (background.type === 'image' && !background.imageUrl) {
+        if (!mediaId) {
+          setError('Please select a background image or enter an image URL.')
           return
         }
 
         if (!referenceId) {
-          const referenceResponse =
-            await referencesApi.create(backgroundMediaId)
+          const referenceResponse = await referencesApi.create(mediaId)
 
           referenceId = referenceResponse.data.id
           createdReferenceId = referenceId
@@ -143,8 +180,7 @@ function ProfileBackgroundEditor() {
 
       await profilesApi.updateMyCustomization({
         background,
-        backgroundMediaId:
-          background.type === 'image' ? backgroundMediaId : null,
+        backgroundMediaId: mediaId,
         backgroundReferenceId: referenceId,
       })
 
@@ -270,6 +306,13 @@ function ProfileBackgroundEditor() {
             if (mediaId !== backgroundMediaId) {
               setBackgroundReferenceId(null)
               setReferenceUrl('')
+              setBackgroundImageUrl(null)
+
+              setBackground((current) =>
+                current.type === 'image'
+                  ? { ...current, imageUrl: undefined }
+                  : current,
+              )
             }
 
             setBackgroundMediaId(mediaId)
@@ -300,7 +343,10 @@ function ProfileBackgroundEditor() {
           type="button"
           onClick={saveBackground}
           disabled={
-            saving || (background.type === 'image' && !backgroundMediaId)
+            saving ||
+            (background.type === 'image' &&
+              !backgroundMediaId &&
+              !background.imageUrl)
           }
           className="save"
         >

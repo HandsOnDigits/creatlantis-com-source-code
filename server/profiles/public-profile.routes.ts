@@ -19,6 +19,28 @@ import { resolveProfileLinksMedia } from './profile-links-media'
 
 const router = Router()
 
+async function resolvePublicBackgroundImageUrl(
+  background: unknown,
+  referenceId: string | null | undefined,
+  userId: number,
+): Promise<string | null> {
+  if (
+    !background ||
+    typeof background !== 'object' ||
+    Array.isArray(background) ||
+    !('type' in background) ||
+    background.type !== 'image'
+  ) {
+    return null
+  }
+
+  if ('imageUrl' in background && typeof background.imageUrl === 'string') {
+    return background.imageUrl
+  }
+
+  return getProfileBackgroundImageUrl(referenceId, userId)
+}
+
 // Get all public user information by username
 router.get('/username/:username', async (req, res) => {
   const username = req.params.username
@@ -69,16 +91,11 @@ router.get('/username/:username', async (req, res) => {
       .first(),
   ])
 
-  const backgroundImageUrl =
-    customization?.background &&
-    typeof customization.background === 'object' &&
-    'type' in customization.background &&
-    customization.background.type === 'image'
-      ? await getProfileBackgroundImageUrl(
-          customization.backgroundReferenceId,
-          user.id,
-        )
-      : null
+  const backgroundImageUrl = await resolvePublicBackgroundImageUrl(
+    customization?.background,
+    customization?.backgroundReferenceId,
+    user.id,
+  )
 
   res.json({
     data: {
@@ -314,17 +331,11 @@ router.get('/username/:username/customization', async (req, res) => {
 
   const background = customization?.background
 
-  const backgroundImageUrl =
-    background &&
-    typeof background === 'object' &&
-    !Array.isArray(background) &&
-    'type' in background &&
-    background.type === 'image'
-      ? await getProfileBackgroundImageUrl(
-          customization?.backgroundReferenceId,
-          user.id,
-        )
-      : null
+  const backgroundImageUrl = await resolvePublicBackgroundImageUrl(
+    background,
+    customization?.backgroundReferenceId,
+    user.id,
+  )
 
   res.json({
     data: {
@@ -416,17 +427,11 @@ router.get('/:id/customization', async (req, res) => {
 
   const background = customization?.background
 
-  const backgroundImageUrl =
-    background &&
-    typeof background === 'object' &&
-    !Array.isArray(background) &&
-    'type' in background &&
-    background.type === 'image'
-      ? await getProfileBackgroundImageUrl(
-          customization?.backgroundReferenceId,
-          id,
-        )
-      : null
+  const backgroundImageUrl = await resolvePublicBackgroundImageUrl(
+    background,
+    customization?.backgroundReferenceId,
+    id,
+  )
 
   res.json({
     data: {

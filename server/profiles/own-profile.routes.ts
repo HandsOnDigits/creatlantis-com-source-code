@@ -162,10 +162,12 @@ router.get('/me/customization', requireAuth, async (req, res) => {
     !Array.isArray(background) &&
     'type' in background &&
     background.type === 'image'
-      ? await getProfileBackgroundImageUrl(
-          customization?.backgroundReferenceId,
-          userId,
-        )
+      ? 'imageUrl' in background && typeof background.imageUrl === 'string'
+        ? background.imageUrl
+        : await getProfileBackgroundImageUrl(
+            customization?.backgroundReferenceId,
+            userId,
+          )
       : null
 
   res.json({
@@ -200,7 +202,10 @@ router.put('/me/customization', requireAuth, async (req, res) => {
   const userId = req.auth!.userId
   const data = { ...parsed.data }
 
-  if (data.background?.type === 'image') {
+  if (data.background?.type === 'image' && data.background.imageUrl) {
+    data.backgroundMediaId = null
+    data.backgroundReferenceId = null
+  } else if (data.background?.type === 'image') {
     const mediaId = data.backgroundMediaId!
     const referenceId = data.backgroundReferenceId!
 
