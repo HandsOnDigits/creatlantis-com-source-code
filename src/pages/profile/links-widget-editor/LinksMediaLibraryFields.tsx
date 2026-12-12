@@ -1,4 +1,5 @@
 import type { Folder, PostImage } from '../../../api/index'
+import { HorizontalHR } from '../../../components/HRLines'
 
 interface LinksMediaLibraryFieldsProps {
   folders: Folder[]
@@ -41,11 +42,11 @@ export default function LinksMediaLibraryFields({
         <p className="text-sm opacity-60">You don't have any folders yet.</p>
       ) : (
         <label className="flex flex-col gap-1">
-          <span className="text-sm">Folder</span>
+          <span>Folder</span>
           <select
             value={sourceFolderId ?? ''}
             onChange={(event) => onFolderChange(event.target.value || null)}
-            className="rounded border border-current/20 p-2"
+            className="border-style bg-background-blend p-2"
           >
             {folders.map((folder) => (
               <option key={folder.id} value={folder.id}>
@@ -63,7 +64,7 @@ export default function LinksMediaLibraryFields({
           No publicly accessible images found in this folder.
         </p>
       ) : (
-        <div className="grid max-h-64 grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3">
+        <div className="grid h-64 grid-cols-2 gap-3 overflow-y-scroll sm:grid-cols-3">
           {publicImages.map((image) => {
             const previewUrl = image.variants[0]?.url ?? image.originalUrl
 
@@ -73,24 +74,21 @@ export default function LinksMediaLibraryFields({
                 type="button"
                 onClick={() => onSelectMedia(image)}
                 aria-pressed={selectedMediaId === image.id}
-                className={`flex flex-col gap-2 rounded-lg border p-2 text-left ${
+                className={`bordertext-left flex h-fit flex-col gap-2 rounded-lg ${
                   selectedMediaId === image.id
                     ? 'border-primary'
                     : 'border-current/10'
                 }`}
               >
-                <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded bg-current/5">
-                  {previewUrl ? (
-                    <img
-                      src={previewUrl}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-xs opacity-50">No preview</span>
-                  )}
-                </div>
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    loading="lazy"
+                    className="object-contain"
+                  />
+                ) : (
+                  <span>No preview</span>
+                )}
 
                 <span>
                   {selectedMediaId === image.id ? 'Selected' : 'Select image'}
@@ -101,15 +99,17 @@ export default function LinksMediaLibraryFields({
         </div>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-current/10 pt-3">
+      <HorizontalHR />
+
+      <div className="flex flex-col gap-2 pt-3">
         <label className="flex flex-col gap-1">
-          <span className="text-sm">Private media reference URL</span>
+          <span>Private media reference URL</span>
           <input
             type="url"
             value={referenceUrl}
             onChange={(event) => onReferenceUrlChange(event.target.value)}
             placeholder="Paste your permanent media reference URL"
-            className="rounded border border-current/20 p-2"
+            className="border-style bg-background-blend p-2"
           />
         </label>
 

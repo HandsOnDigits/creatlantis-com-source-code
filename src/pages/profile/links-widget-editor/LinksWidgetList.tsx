@@ -1,4 +1,5 @@
 import type { ProfileLink } from '../../../api/profiles'
+import { HorizontalHR } from '../../../components/HRLines'
 
 interface LinksWidgetListProps {
   links: ProfileLink[]
@@ -17,14 +18,16 @@ export default function LinksWidgetList({
         Links in this widget ({links.length}/20)
       </h3>
 
+      <HorizontalHR />
+
       {links.length === 0 ? (
         <p className="text-sm opacity-60">No links added yet.</p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex h-100 flex-col gap-2 overflow-y-scroll">
           {links.map((link) => (
             <div
               key={link.id}
-              className="flex items-center justify-between gap-3 rounded border border-current/10 p-3"
+              className="border-style bg-background-blend flex items-center justify-between gap-3 rounded p-3"
             >
               <div className="min-w-0">
                 <p className="truncate font-medium">{link.label}</p>

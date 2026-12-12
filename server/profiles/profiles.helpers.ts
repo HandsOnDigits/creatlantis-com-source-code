@@ -131,6 +131,8 @@ export const profileWidgetSchema = z.object({
       title: z.string().optional(),
       content: z.string().optional(),
       postIds: z.array(z.number().int().positive()).max(20).optional(),
+      buttonWidth: z.number().int().min(40).max(600).optional(),
+      buttonHeight: z.number().int().min(24).max(200).optional(),
       links: z
         .array(
           z
@@ -151,6 +153,7 @@ export const profileWidgetSchema = z.object({
               referenceId: z.string().min(1).optional(),
               imageUrl: z.string().url().optional(),
               icon: z.string().trim().min(1).max(64).optional(),
+              color: hexColorSchema.optional(),
             })
             .superRefine((link, ctx) => {
               if (link.type === 'image') {

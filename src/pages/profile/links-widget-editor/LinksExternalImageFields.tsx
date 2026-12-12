@@ -15,7 +15,7 @@ export default function LinksExternalImageFields({
         value={imageUrl}
         onChange={(event) => onChange(event.target.value)}
         placeholder="https://example.com/image.jpg"
-        className="rounded border border-current/20 p-2"
+        className="border-style bg-background-blend p-2"
       />
     </label>
   )

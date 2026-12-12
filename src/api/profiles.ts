@@ -19,6 +19,7 @@ export interface ProfileLink {
   imageUrl?: string
   resolvedImageUrl?: string | null
   icon?: string
+  color?: string
 }
 
 export interface ProfileWidget {
@@ -29,6 +30,8 @@ export interface ProfileWidget {
     content?: string
     postIds?: number[]
     links?: ProfileLink[]
+    buttonWidth?: number
+    buttonHeight?: number
   }
 }
 

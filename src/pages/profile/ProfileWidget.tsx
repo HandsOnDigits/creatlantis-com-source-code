@@ -63,6 +63,8 @@ interface ProfileWidgetProps {
       content?: string
       postIds?: number[]
       links?: ProfileLink[]
+      buttonWidth?: number
+      buttonHeight?: number
     },
   ) => Promise<void>
   savingWidgetConfig: boolean
@@ -360,19 +362,24 @@ export default function ProfileWidget({
                 <button
                   type="button"
                   onClick={() => setIsEditingLinks((current) => !current)}
-                  className={isEditingLinks ? 'submit' : 'bg-background-blend'}
+                  className={isEditingLinks ? 'cancel' : 'bg-background-blend'}
                   title={isEditingLinks ? 'Close Links editor' : 'Edit Links'}
                   aria-label={
                     isEditingLinks ? 'Close Links editor' : 'Edit Links'
                   }
                 >
-                  {isEditingLinks ? 'Done' : <img src={editIcon} />}
+                  {isEditingLinks ? 'Close' : <img src={editIcon} />}
                 </button>
               </div>
             )}
 
             {!isEditingLinks && widget.config?.title?.trim() && (
-              <h2 className="mb-3 text-xl font-bold">{widget.config.title}</h2>
+              <>
+                <h2 className="extra-big-text text-center font-semibold">
+                  {widget.config.title}
+                </h2>
+                <HorizontalHR />
+              </>
             )}
 
             {canEditWidgets && isEditingLinks ? (
@@ -380,10 +387,20 @@ export default function ProfileWidget({
                 widgetId={widget.id}
                 title={widget.config?.title ?? ''}
                 links={links}
-                onSave={(widgetId, title, updatedLinks) =>
+                buttonWidth={widget.config?.buttonWidth}
+                buttonHeight={widget.config?.buttonHeight}
+                onSave={(
+                  widgetId,
+                  title,
+                  updatedLinks,
+                  updatedButtonWidth,
+                  updatedButtonHeight,
+                ) =>
                   onUpdateWidgetConfig(widgetId, {
                     title,
                     links: updatedLinks,
+                    buttonWidth: updatedButtonWidth,
+                    buttonHeight: updatedButtonHeight,
                   })
                 }
                 onClose={() => setIsEditingLinks(false)}
@@ -391,14 +408,18 @@ export default function ProfileWidget({
             ) : links.length === 0 ? (
               <p className="text-sm opacity-60">No links added yet.</p>
             ) : (
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex max-h-240 flex-col items-center gap-3 overflow-y-scroll">
                 {links.map((link) => (
                   <a
                     key={link.id}
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 rounded border border-current/10 p-2 transition-colors hover:bg-current/5"
+                    style={{
+                      width: `${widget.config?.buttonWidth ?? 180}px`,
+                      height: `${widget.config?.buttonHeight ?? 48}px`,
+                    }}
+                    className="flex items-center justify-center gap-2 overflow-hidden transition-colors hover:bg-current/5"
                   >
                     {link.type === 'image' ? (
                       <img
@@ -408,15 +429,18 @@ export default function ProfileWidget({
                             : (link.resolvedImageUrl ?? undefined)
                         }
                         alt={link.label}
-                        className="max-h-20 max-w-40 object-contain"
+                        className="h-5/2"
                         loading="lazy"
                       />
                     ) : (
                       <>
-                        <span aria-hidden="true">
-                          <ProfileIcon name={link.icon ?? 'globe'} size={20} />
+                        <span
+                          aria-hidden="true"
+                          style={{ color: link.color || undefined }}
+                        >
+                          <ProfileIcon name={link.icon ?? 'globe'} size={33} />
                         </span>
-                        <span>{link.label}</span>
+                        <span className="big-text">{link.label}</span>
                       </>
                     )}
                   </a>

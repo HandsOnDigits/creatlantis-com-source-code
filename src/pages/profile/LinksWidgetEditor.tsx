@@ -8,19 +8,24 @@ import {
 } from '../../api/index'
 import type { ProfileLink } from '../../api/profiles'
 
-import LinksMediaLibraryFields from './LinksWidgetEditor/LinksMediaLibraryFields'
-import LinksExternalImageFields from './LinksWidgetEditor/LinksExternalImageFields'
-import LinksIconFields from './LinksWidgetEditor/LinksIconFields'
-import LinksWidgetList from './LinksWidgetEditor/LinksWidgetList'
+import LinksMediaLibraryFields from './links-widget-editor/LinksMediaLibraryFields'
+import LinksExternalImageFields from './links-widget-editor/LinksExternalImageFields'
+import LinksIconFields from './links-widget-editor/LinksIconFields'
+import LinksWidgetList from './links-widget-editor/LinksWidgetList'
+import { HorizontalHR, VerticalHR } from '../../components/HRLines'
 
 interface LinksWidgetEditorProps {
   widgetId: string
   title?: string
   links: ProfileLink[]
+  buttonWidth?: number
+  buttonHeight?: number
   onSave: (
     widgetId: string,
     title: string,
     links: ProfileLink[],
+    buttonWidth: number,
+    buttonHeight: number,
   ) => Promise<void>
   onClose: () => void
 }
@@ -29,6 +34,8 @@ export default function LinksWidgetEditor({
   widgetId,
   title,
   links,
+  buttonWidth,
+  buttonHeight,
   onSave,
   onClose,
 }: LinksWidgetEditorProps) {
@@ -55,7 +62,10 @@ export default function LinksWidgetEditor({
   const [imageSource, setImageSource] = useState<'media' | 'external'>('media')
   const [imageUrl, setImageUrl] = useState('')
   const [icon, setIcon] = useState('')
+  const [iconColor, setIconColor] = useState('')
   const [draftTitle, setDraftTitle] = useState(title ?? '')
+  const [draftButtonWidth, setDraftButtonWidth] = useState(buttonWidth ?? 180)
+  const [draftButtonHeight, setDraftButtonHeight] = useState(buttonHeight ?? 48)
 
   // Load folders
   useEffect(() => {
@@ -218,6 +228,7 @@ export default function LinksWidgetEditor({
     setImageSource('media')
     setImageUrl('')
     setIcon('')
+    setIconColor('')
     setSelectedMediaId(null)
     setSelectedReferenceId(null)
     setReferenceUrl('')
@@ -231,6 +242,7 @@ export default function LinksWidgetEditor({
     setImageSource(link.imageSource ?? 'media')
     setImageUrl(link.imageUrl ?? '')
     setIcon(link.icon ?? '')
+    setIconColor(link.color ?? '')
     setSelectedMediaId(link.mediaId ?? null)
     setSelectedReferenceId(link.referenceId ?? null)
     setReferenceUrl('')
@@ -347,6 +359,7 @@ export default function LinksWidgetEditor({
         label,
         url,
         icon: icon.trim(),
+        ...(iconColor ? { color: iconColor } : {}),
       }
     }
 
@@ -382,7 +395,13 @@ export default function LinksWidgetEditor({
       setSaving(true)
       setError(null)
 
-      await onSave(widgetId, draftTitle.trim(), draftLinks)
+      await onSave(
+        widgetId,
+        draftTitle.trim(),
+        draftLinks,
+        draftButtonWidth,
+        draftButtonHeight,
+      )
       onClose()
     } catch (err) {
       console.error('Failed to save Links widget:', err)
@@ -393,146 +412,191 @@ export default function LinksWidgetEditor({
   }
 
   return (
-    <div className="bg-bg flex flex-col gap-4 rounded-lg p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">Edit Links</h2>
+    <>
+      <div className="bg-bg flex flex-col gap-4 rounded-lg p-4">
+        <div>
+          <h2 className="big-text font-bold">Edit Links</h2>
 
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={saving}
-          className="rounded px-3 py-1 hover:bg-current/10"
-        >
-          Close
-        </button>
-      </div>
-
-      <label className="flex flex-col gap-1">
-        <span className="text-sm">Widget title</span>
-        <input
-          value={draftTitle}
-          onChange={(event) => setDraftTitle(event.target.value)}
-          maxLength={100}
-          placeholder="e.g. Find me online"
-          className="rounded border border-current/20 p-2"
-        />
-      </label>
-
-      <div className="flex flex-col gap-3">
-        <h3 className="font-semibold">
-          {editingLinkId ? 'Edit link' : 'Add a link'}
-        </h3>
+          <HorizontalHR />
+        </div>
 
         <label className="flex flex-col gap-1">
-          <span className="text-sm">Link type</span>
-          <select
-            value={linkType}
-            onChange={(event) =>
-              setLinkType(event.target.value as 'image' | 'icon')
-            }
-            className="rounded border border-current/20 p-2"
-          >
-            <option value="image">Image button</option>
-            <option value="icon">Icon and text</option>
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm">Label / image description</span>
+          <h3 className="font-semibold">Widget title</h3>
           <input
-            value={linkLabel}
-            onChange={(event) => setLinkLabel(event.target.value)}
+            value={draftTitle}
+            onChange={(event) => setDraftTitle(event.target.value)}
             maxLength={100}
-            placeholder="e.g. My portfolio"
-            className="rounded border border-current/20 p-2"
+            placeholder="e.g. Find me online"
+            className="border-style bg-background-blend p-2"
           />
         </label>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm">Destination URL</span>
-          <input
-            type="url"
-            value={linkUrl}
-            onChange={(event) => setLinkUrl(event.target.value)}
-            placeholder="https://example.com"
-            className="rounded border border-current/20 p-2"
-          />
-        </label>
+        <div className="flex flex-col gap-3">
+          <h3 className="font-semibold">Button dimensions</h3>
 
-        {linkType === 'image' ? (
-          <>
+          <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-sm">Image source</span>
-              <select
-                value={imageSource}
+              <span>Width (px)</span>
+              <input
+                type="number"
+                min={40}
+                max={600}
+                value={draftButtonWidth}
                 onChange={(event) =>
-                  setImageSource(event.target.value as 'media' | 'external')
+                  setDraftButtonWidth(
+                    Math.min(
+                      600,
+                      Math.max(40, Number(event.target.value) || 40),
+                    ),
+                  )
                 }
-                className="rounded border border-current/20 p-2"
-              >
-                <option value="media">Media library</option>
-                <option value="external">External image URL</option>
-              </select>
+                className="border-style bg-background-blend p-2"
+              />
             </label>
 
-            {imageSource === 'external' ? (
-              <LinksExternalImageFields
-                imageUrl={imageUrl}
-                onChange={setImageUrl}
+            <label className="flex flex-col gap-1">
+              <span>Height (px)</span>
+              <input
+                type="number"
+                min={24}
+                max={200}
+                value={draftButtonHeight}
+                onChange={(event) =>
+                  setDraftButtonHeight(
+                    Math.min(
+                      200,
+                      Math.max(24, Number(event.target.value) || 24),
+                    ),
+                  )
+                }
+                className="border-style bg-background-blend p-2"
               />
-            ) : (
-              <LinksMediaLibraryFields
-                folders={folders}
-                images={images}
-                loadingFolders={loadingFolders}
-                loadingImages={loadingImages}
-                sourceFolderId={sourceFolderId}
-                selectedMediaId={selectedMediaId}
-                referenceUrl={referenceUrl}
-                selectedReferenceId={selectedReferenceId}
-                resolvingReference={resolvingReference}
-                onFolderChange={setSourceFolderId}
-                onSelectMedia={selectMedia}
-                onReferenceUrlChange={(url) => {
-                  setReferenceUrl(url)
-                  setSelectedReferenceId(null)
-                }}
-                onResolveReference={() => void handleResolveReference()}
-              />
-            )}
-          </>
-        ) : (
-          <LinksIconFields icon={icon} onChange={setIcon} />
-        )}
-
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={saveLinkToDraft} className="submit">
-            {editingLinkId ? 'Update link' : 'Add link'}
-          </button>
-
-          {editingLinkId && (
-            <button type="button" onClick={resetLinkForm} className="cancel">
-              Cancel editing
-            </button>
-          )}
+            </label>
+          </div>
         </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="font-semibold">
+            {editingLinkId ? 'Edit link' : 'Add a link'}
+          </h3>
+
+          <label className="flex flex-col gap-1">
+            <span>Link type</span>
+            <select
+              value={linkType}
+              onChange={(event) =>
+                setLinkType(event.target.value as 'image' | 'icon')
+              }
+              className="border-style bg-background-blend p-2"
+            >
+              <option value="image">Image button</option>
+              <option value="icon">Icon and text</option>
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span>Label / image description</span>
+            <input
+              value={linkLabel}
+              onChange={(event) => setLinkLabel(event.target.value)}
+              maxLength={100}
+              placeholder="e.g. My portfolio"
+              className="border-style bg-background-blend p-2"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span>Destination URL</span>
+            <input
+              type="url"
+              value={linkUrl}
+              onChange={(event) => setLinkUrl(event.target.value)}
+              placeholder="https://example.com"
+              className="border-style bg-background-blend p-2"
+            />
+          </label>
+
+          {linkType === 'image' ? (
+            <>
+              <label className="flex flex-col gap-1">
+                <span>Image source</span>
+                <select
+                  value={imageSource}
+                  onChange={(event) =>
+                    setImageSource(event.target.value as 'media' | 'external')
+                  }
+                  className="border-style bg-background-blend p-2"
+                >
+                  <option value="media">Media library</option>
+                  <option value="external">External image URL</option>
+                </select>
+              </label>
+
+              {imageSource === 'external' ? (
+                <LinksExternalImageFields
+                  imageUrl={imageUrl}
+                  onChange={setImageUrl}
+                />
+              ) : (
+                <LinksMediaLibraryFields
+                  folders={folders}
+                  images={images}
+                  loadingFolders={loadingFolders}
+                  loadingImages={loadingImages}
+                  sourceFolderId={sourceFolderId}
+                  selectedMediaId={selectedMediaId}
+                  referenceUrl={referenceUrl}
+                  selectedReferenceId={selectedReferenceId}
+                  resolvingReference={resolvingReference}
+                  onFolderChange={setSourceFolderId}
+                  onSelectMedia={selectMedia}
+                  onReferenceUrlChange={(url) => {
+                    setReferenceUrl(url)
+                    setSelectedReferenceId(null)
+                  }}
+                  onResolveReference={() => void handleResolveReference()}
+                />
+              )}
+            </>
+          ) : (
+            <LinksIconFields
+              icon={icon}
+              color={iconColor}
+              onChange={setIcon}
+              onColorChange={setIconColor}
+            />
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={saveLinkToDraft} className="submit">
+              {editingLinkId ? 'Update link' : 'Add link'}
+            </button>
+
+            {editingLinkId && (
+              <button type="button" onClick={resetLinkForm} className="cancel">
+                Cancel editing
+              </button>
+            )}
+          </div>
+        </div>
+
+        <hr className="border-current/10" />
+
+        <LinksWidgetList
+          links={draftLinks}
+          onEdit={startEditingLink}
+          onRemove={removeLink}
+        />
+
+        {error && (
+          <p role="alert" className="error-feedback">
+            {error}
+          </p>
+        )}
       </div>
+      <div className="light-to-dark-gradient flex justify-center gap-3">
+        <VerticalHR />
 
-      <hr className="border-current/10" />
-
-      <LinksWidgetList
-        links={draftLinks}
-        onEdit={startEditingLink}
-        onRemove={removeLink}
-      />
-
-      {error && (
-        <p role="alert" className="error-feedback">
-          {error}
-        </p>
-      )}
-
-      <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={onClose}
@@ -550,7 +614,9 @@ export default function LinksWidgetEditor({
         >
           {saving ? 'Saving...' : 'Save links'}
         </button>
+
+        <VerticalHR />
       </div>
-    </div>
+    </>
   )
 }
