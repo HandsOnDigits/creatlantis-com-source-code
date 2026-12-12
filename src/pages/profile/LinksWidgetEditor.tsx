@@ -390,6 +390,23 @@ export default function LinksWidgetEditor({
     }
   }
 
+  function reorderLinks(draggedId: string, targetId: string) {
+    setDraftLinks((current) => {
+      const fromIndex = current.findIndex((link) => link.id === draggedId)
+      const toIndex = current.findIndex((link) => link.id === targetId)
+
+      if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
+        return current
+      }
+
+      const reordered = [...current]
+      const [movedLink] = reordered.splice(fromIndex, 1)
+      reordered.splice(toIndex, 0, movedLink)
+
+      return reordered
+    })
+  }
+
   async function saveAllLinks() {
     try {
       setSaving(true)
@@ -586,6 +603,7 @@ export default function LinksWidgetEditor({
           links={draftLinks}
           onEdit={startEditingLink}
           onRemove={removeLink}
+          onReorder={reorderLinks}
         />
 
         {error && (
