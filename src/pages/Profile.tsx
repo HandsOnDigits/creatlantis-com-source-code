@@ -501,7 +501,7 @@ function Profile() {
       style={getProfileBackgroundStyle(customization)}
     >
       {/* Profile actions */}
-      <div className="absolute right-0 m-4 flex flex-wrap items-start gap-2">
+      <div className="bg-bg absolute right-0 m-4 flex flex-wrap items-start gap-2">
         {user && profile.identityId !== user.identityId && (
           <ProfileActions profile={profile} />
         )}
