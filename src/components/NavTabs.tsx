@@ -27,13 +27,13 @@ function NavTabs<T extends string>({
       {children}
 
       {tabs.map((tab) => (
-        <div className="nav-tabs bg-bg flex h-fit self-end rounded-t-xl">
+        <div className="nav-tabs bg-bg mr-1 flex h-fit self-end rounded-t-xl">
           <button
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
             aria-current={activeTab === tab.id ? 'page' : undefined}
-            className={`${activeTab === tab.id ? 'selected-tab' : ''} mr-1 flex w-30 justify-evenly`}
+            className={`${activeTab === tab.id ? 'selected-tab' : ''} flex w-30 justify-evenly`}
           >
             {tab.icon && (
               <img
