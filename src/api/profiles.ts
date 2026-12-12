@@ -129,6 +129,7 @@ export interface ProfileCustomization {
 
 export interface PublicProfileCustomization {
   descriptionHtml: string
+  customCss: string
   background: ProfileBackgroundConfig
   backgroundImageUrl: string | null
 }

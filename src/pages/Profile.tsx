@@ -13,6 +13,7 @@ import ReferencesTab from './profile/ReferencesTab'
 import { useProfileContent } from './profile/useProfileContent'
 
 import ProfileActions from './profile/ProfileActions'
+import { scopeProfileCss } from './profile/scopeProfileCss'
 
 import { useSpotlightEditor } from './profile/useSpotlightEditor'
 import SpotlightEditor from './profile/SpotlightEditor'
@@ -497,9 +498,12 @@ function Profile() {
 
   return (
     <main
-      className="relative min-h-screen"
+      className="ca-public-profile relative min-h-screen"
       style={getProfileBackgroundStyle(customization)}
+      data-profile-id={profile.id}
     >
+      <style>{scopeProfileCss(customization?.customCss ?? '')}</style>
+
       {/* Profile actions */}
       <div className="bg-bg absolute right-0 m-4 flex flex-wrap items-start gap-2">
         {user && profile.identityId !== user.identityId && (

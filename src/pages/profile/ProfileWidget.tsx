@@ -205,7 +205,10 @@ export default function ProfileWidget({
   switch (widget.type) {
     case 'bio':
       return (
-        <section aria-labelledby="about-heading" className="bg-bg mb-6">
+        <section
+          aria-labelledby="about-heading"
+          className="ca-profile-widget ca-widget--bio bg-bg mb-6"
+        >
           <div className="bg-background-blend mb-6 flex flex-col items-center">
             <h1 id="about-heading" className="extra-big-text mt-4">
               About <b>{profile.username}</b>
@@ -260,7 +263,7 @@ export default function ProfileWidget({
 
     case 'comments':
       return (
-        <div className="bg-bg mb-6">
+        <div className="ca-profile-widget ca-widget--comments bg-bg mb-6">
           <ProfileComments profile={profile} />
         </div>
       )
@@ -276,7 +279,9 @@ export default function ProfileWidget({
       const title = isFriends ? 'Friends' : 'Watchers'
 
       return (
-        <section className="bg-bg mb-6">
+        <section
+          className={`ca-profile-widget ca-widget--${widget.type} bg-bg mb-6`}
+        >
           <div className="bg-background-blend">
             <h2 className="mb-4 p-4 pb-0 text-xl font-bold">{title}</h2>
 
@@ -337,7 +342,7 @@ export default function ProfileWidget({
       const title = widget.config?.title ?? ''
 
       return (
-        <section className="bg-bg mb-6 w-200 self-center">
+        <section className="ca-profile-widget ca-widget--featured bg-bg mb-6 w-200 self-center">
           <div className="bg-background-blend h-200">
             {canEditWidgets && (
               <div className="mb-3 flex justify-end">
@@ -375,7 +380,7 @@ export default function ProfileWidget({
       const links = widget.config?.links ?? []
 
       return (
-        <section className="bg-bg mb-6">
+        <section className="ca-profile-widget ca-widget--links bg-bg mb-6">
           <div className="bg-background-blend p-4">
             {canEditWidgets && (
               <div className="mb-3 flex justify-end">
@@ -475,7 +480,7 @@ export default function ProfileWidget({
 
     case 'customText':
       return (
-        <section className="mb-6">
+        <section className="ca-profile-widget ca-widget--custom-text mb-6">
           {canEditWidgets && (
             <div className="bg-bg flex justify-end">
               <button

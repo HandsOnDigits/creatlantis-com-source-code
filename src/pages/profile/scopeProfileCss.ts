@@ -1,0 +1,85 @@
+import postcss, { type AtRule, type Rule } from 'postcss'
+
+const PROFILE_SELECTOR = '.ca-public-profile'
+
+const BLOCKED_AT_RULES = new Set([
+  'import',
+  'charset',
+  'namespace',
+  'font-face',
+  'page',
+  'property',
+  'keyframes',
+  '-webkit-keyframes',
+])
+
+function scopeRule(rule: Rule): void {
+  const selectors: string[] = []
+
+  // PostCSS parses selector lists without splitting commas inside functions.
+  // We use its selector parser through the rule's selector text below.
+  const parts = rule.selectors
+
+  for (const selector of parts) {
+    const trimmed = selector.trim()
+
+    if (
+      !trimmed ||
+      /(^|[\s>+~])(?:html|body|:root|:host)\b/i.test(trimmed) ||
+      trimmed.includes(':global')
+    ) {
+      throw new Error('Unsupported global CSS selector')
+    }
+
+    selectors.push(
+      trimmed.startsWith(PROFILE_SELECTOR)
+        ? trimmed
+        : `${PROFILE_SELECTOR} ${trimmed}`,
+    )
+  }
+
+  rule.selector = selectors.join(', ')
+}
+
+function processContainer(container: postcss.Container): void {
+  for (const node of [...(container.nodes ?? [])]) {
+    if (node.type === 'atrule') {
+      const atRule = node as AtRule
+
+      if (BLOCKED_AT_RULES.has(atRule.name.toLowerCase())) {
+        throw new Error('Unsupported CSS at-rule')
+      }
+
+      if (
+        atRule.name.toLowerCase() === 'media' ||
+        atRule.name.toLowerCase() === 'supports' ||
+        atRule.name.toLowerCase() === 'container' ||
+        atRule.name.toLowerCase() === 'layer'
+      ) {
+        if (atRule.nodes) processContainer(atRule)
+        continue
+      }
+
+      throw new Error('Unsupported CSS at-rule')
+    }
+
+    if (node.type === 'rule') {
+      const rule = node as Rule
+      scopeRule(rule)
+      processContainer(rule)
+    }
+  }
+}
+
+export function scopeProfileCss(css: string): string {
+  if (!css.trim()) return ''
+
+  try {
+    const root = postcss.parse(css)
+    processContainer(root)
+    return root.toString()
+  } catch {
+    // Invalid or unsupported CSS is not applied.
+    return ''
+  }
+}

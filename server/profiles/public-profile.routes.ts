@@ -77,7 +77,7 @@ router.get('/username/:username', async (req, res) => {
     db.orm.public.ProfileCustomization.where({
       userId: user.id,
     })
-      .select('description', 'background', 'backgroundReferenceId')
+      .select('description', 'customCss', 'background', 'backgroundReferenceId')
       .first(),
 
     db.orm.public.ProfileLayout.where({
@@ -120,6 +120,7 @@ router.get('/username/:username', async (req, res) => {
         descriptionHtml: renderContent(customization?.description ?? '', {
           context: 'profile',
         }),
+        customCss: customization?.customCss ?? '',
         background: customization?.background ?? { type: 'none' },
         backgroundImageUrl,
       },
@@ -326,7 +327,7 @@ router.get('/username/:username/customization', async (req, res) => {
   const customization = await db.orm.public.ProfileCustomization.where({
     userId: user.id,
   })
-    .select('description', 'background', 'backgroundReferenceId')
+    .select('description', 'customCss', 'background', 'backgroundReferenceId')
     .first()
 
   const background = customization?.background
@@ -342,6 +343,7 @@ router.get('/username/:username/customization', async (req, res) => {
       descriptionHtml: renderContent(customization?.description ?? '', {
         context: 'profile',
       }),
+      customCss: customization?.customCss ?? '',
       background: customization?.background ?? { type: 'none' },
       backgroundImageUrl,
     },
