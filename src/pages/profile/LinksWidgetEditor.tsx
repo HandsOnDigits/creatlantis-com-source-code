@@ -8,6 +8,11 @@ import {
 } from '../../api/index'
 import type { ProfileLink } from '../../api/profiles'
 
+import LinksMediaLibraryFields from './LinksWidgetEditor/LinksMediaLibraryFields'
+import LinksExternalImageFields from './LinksWidgetEditor/LinksExternalImageFields'
+import LinksIconFields from './LinksWidgetEditor/LinksIconFields'
+import LinksWidgetList from './LinksWidgetEditor/LinksWidgetList'
+
 interface LinksWidgetEditorProps {
   widgetId: string
   title?: string
@@ -40,9 +45,8 @@ export default function LinksWidgetEditor({
   const [selectedReferenceId, setSelectedReferenceId] = useState<string | null>(
     null,
   )
-
-  const [creatingReferenceForMediaId, setCreatingReferenceForMediaId] =
-    useState<string | null>(null)
+  const [referenceUrl, setReferenceUrl] = useState('')
+  const [resolvingReference, setResolvingReference] = useState(false)
 
   const [editingLinkId, setEditingLinkId] = useState<string | null>(null)
   const [linkType, setLinkType] = useState<'image' | 'icon'>('image')
@@ -178,33 +182,31 @@ export default function LinksWidgetEditor({
   function selectMedia(image: PostImage) {
     setSelectedMediaId(image.id)
     setSelectedReferenceId(null)
+    setReferenceUrl('')
   }
 
-  async function handleCreateReference() {
-    if (!selectedMediaId || creatingReferenceForMediaId !== null) return
-
-    const image = images.find((item) => item.id === selectedMediaId)
-
-    if (!image || image.isPubliclyEligible) return
-
-    const confirmed = window.confirm(
-      'This image is private. Creating a public reference will allow visitors to see it in this Links widget. The reference remains active until you revoke it. Do you want to continue?',
-    )
-
-    if (!confirmed) return
+  async function handleResolveReference() {
+    if (!selectedMediaId || !referenceUrl.trim() || resolvingReference) {
+      return
+    }
 
     try {
-      setCreatingReferenceForMediaId(selectedMediaId)
+      setResolvingReference(true)
       setError(null)
 
-      const response = await referencesApi.create(selectedMediaId)
+      const response = await referencesApi.resolve(referenceUrl.trim())
 
+      setSelectedMediaId(response.data.mediaId)
       setSelectedReferenceId(response.data.id)
+      setReferenceUrl(response.data.url)
     } catch (err) {
-      console.error('Failed to create image reference:', err)
-      setError('Unable to make this image publicly available.')
+      console.error('Failed to resolve image reference:', err)
+      setSelectedReferenceId(null)
+      setError(
+        'Unable to validate this reference. Check that it is permanent, active, and belongs to you.',
+      )
     } finally {
-      setCreatingReferenceForMediaId(null)
+      setResolvingReference(false)
     }
   }
 
@@ -218,9 +220,10 @@ export default function LinksWidgetEditor({
     setIcon('')
     setSelectedMediaId(null)
     setSelectedReferenceId(null)
+    setReferenceUrl('')
   }
 
-  function startEditingLink(link: ProfileLink) {
+  async function startEditingLink(link: ProfileLink) {
     setEditingLinkId(link.id)
     setLinkType(link.type)
     setLinkLabel(link.label)
@@ -230,6 +233,25 @@ export default function LinksWidgetEditor({
     setIcon(link.icon ?? '')
     setSelectedMediaId(link.mediaId ?? null)
     setSelectedReferenceId(link.referenceId ?? null)
+    setReferenceUrl('')
+
+    if (link.referenceId) {
+      try {
+        const response = await referencesApi.list()
+        const reference = response.data.find(
+          (item) => item.id === link.referenceId,
+        )
+
+        if (reference?.url) {
+          setReferenceUrl(reference.url)
+        } else {
+          setError('The saved media reference is no longer available.')
+        }
+      } catch (err) {
+        console.error('Failed to load saved media reference:', err)
+        setError('Unable to load the saved media reference URL.')
+      }
+    }
   }
 
   function saveLinkToDraft() {
@@ -257,7 +279,9 @@ export default function LinksWidgetEditor({
     if (linkType === 'image') {
       if (imageSource === 'media') {
         if (!selectedMediaId) {
-          setError('Select an image from your media library.')
+          setError(
+            'Select a public image or validate a private media reference.',
+          )
           return
         }
 
@@ -265,13 +289,17 @@ export default function LinksWidgetEditor({
           (image) => image.id === selectedMediaId,
         )
 
-        if (!selectedImage) {
+        if (!selectedImage && !selectedReferenceId) {
           setError('The selected image is no longer available.')
           return
         }
 
-        if (!selectedImage.isPubliclyEligible && !selectedReferenceId) {
-          setError('Enable public access for this private image first.')
+        if (
+          selectedImage &&
+          !selectedImage.isPubliclyEligible &&
+          !selectedReferenceId
+        ) {
+          setError('Validate a private media reference first.')
           return
         }
 
@@ -448,139 +476,33 @@ export default function LinksWidgetEditor({
             </label>
 
             {imageSource === 'external' ? (
-              <label className="flex flex-col gap-1">
-                <span className="text-sm">Image URL</span>
-                <input
-                  type="url"
-                  value={imageUrl}
-                  onChange={(event) => setImageUrl(event.target.value)}
-                  placeholder="https://example.com/image.jpg"
-                  className="rounded border border-current/20 p-2"
-                />
-              </label>
+              <LinksExternalImageFields
+                imageUrl={imageUrl}
+                onChange={setImageUrl}
+              />
             ) : (
-              <div className="flex flex-col gap-3">
-                {loadingFolders ? (
-                  <p className="text-sm opacity-60">Loading folders...</p>
-                ) : folders.length === 0 ? (
-                  <p className="text-sm opacity-60">
-                    You don't have any folders yet.
-                  </p>
-                ) : (
-                  <label className="flex flex-col gap-1">
-                    <span className="text-sm">Folder</span>
-                    <select
-                      value={sourceFolderId ?? ''}
-                      onChange={(event) =>
-                        setSourceFolderId(event.target.value || null)
-                      }
-                      className="rounded border border-current/20 p-2"
-                    >
-                      {folders.map((folder) => (
-                        <option key={folder.id} value={folder.id}>
-                          {folder.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-
-                {loadingImages ? (
-                  <p className="text-sm opacity-60">Loading images...</p>
-                ) : images.length === 0 ? (
-                  <p className="text-sm opacity-60">
-                    No images found in this folder.
-                  </p>
-                ) : (
-                  <div className="grid max-h-64 grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3">
-                    {images.map((image) => {
-                      const previewUrl =
-                        image.variants[0]?.url ?? image.originalUrl
-
-                      return (
-                        <button
-                          key={image.id}
-                          type="button"
-                          onClick={() => selectMedia(image)}
-                          aria-pressed={selectedMediaId === image.id}
-                          className={`flex flex-col gap-2 rounded-lg border p-2 text-left ${
-                            selectedMediaId === image.id
-                              ? 'border-primary'
-                              : 'border-current/10'
-                          }`}
-                        >
-                          <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded bg-current/5">
-                            {previewUrl ? (
-                              <img
-                                src={previewUrl}
-                                alt=""
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-xs opacity-50">
-                                No preview
-                              </span>
-                            )}
-                          </div>
-
-                          <span className="text-xs">
-                            {selectedMediaId === image.id
-                              ? 'Selected'
-                              : 'Select image'}
-                          </span>
-
-                          {!image.isPubliclyEligible && (
-                            <span className="text-xs opacity-60">
-                              Private image
-                            </span>
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-
-                {selectedMediaId &&
-                  images.find((image) => image.id === selectedMediaId)
-                    ?.isPubliclyEligible === false && (
-                    <div className="flex flex-col gap-2">
-                      <p className="text-sm opacity-70">
-                        This image is private. It needs a public reference
-                        before visitors can see it.
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={() => void handleCreateReference()}
-                        disabled={
-                          creatingReferenceForMediaId !== null ||
-                          selectedReferenceId !== null
-                        }
-                        className="cancel self-start"
-                      >
-                        {creatingReferenceForMediaId === selectedMediaId
-                          ? 'Creating reference...'
-                          : selectedReferenceId
-                            ? 'Public access enabled'
-                            : 'Enable public access'}
-                      </button>
-                    </div>
-                  )}
-              </div>
+              <LinksMediaLibraryFields
+                folders={folders}
+                images={images}
+                loadingFolders={loadingFolders}
+                loadingImages={loadingImages}
+                sourceFolderId={sourceFolderId}
+                selectedMediaId={selectedMediaId}
+                referenceUrl={referenceUrl}
+                selectedReferenceId={selectedReferenceId}
+                resolvingReference={resolvingReference}
+                onFolderChange={setSourceFolderId}
+                onSelectMedia={selectMedia}
+                onReferenceUrlChange={(url) => {
+                  setReferenceUrl(url)
+                  setSelectedReferenceId(null)
+                }}
+                onResolveReference={() => void handleResolveReference()}
+              />
             )}
           </>
         ) : (
-          <label className="flex flex-col gap-1">
-            <span className="text-sm">Icon name</span>
-            <input
-              value={icon}
-              onChange={(event) => setIcon(event.target.value)}
-              maxLength={64}
-              placeholder="e.g. globe"
-              className="rounded border border-current/20 p-2"
-            />
-          </label>
+          <LinksIconFields icon={icon} onChange={setIcon} />
         )}
 
         <div className="flex flex-wrap gap-2">
@@ -598,50 +520,11 @@ export default function LinksWidgetEditor({
 
       <hr className="border-current/10" />
 
-      <div className="flex flex-col gap-3">
-        <h3 className="font-semibold">
-          Links in this widget ({draftLinks.length}/20)
-        </h3>
-
-        {draftLinks.length === 0 ? (
-          <p className="text-sm opacity-60">No links added yet.</p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {draftLinks.map((link) => (
-              <div
-                key={link.id}
-                className="flex items-center justify-between gap-3 rounded border border-current/10 p-3"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{link.label}</p>
-                  <p className="truncate text-xs opacity-60">{link.url}</p>
-                  <p className="text-xs opacity-50">
-                    {link.type === 'image' ? 'Image button' : 'Icon and text'}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => startEditingLink(link)}
-                    className="edit"
-                  >
-                    Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => removeLink(link.id)}
-                    className="delete"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <LinksWidgetList
+        links={draftLinks}
+        onEdit={startEditingLink}
+        onRemove={removeLink}
+      />
 
       {error && (
         <p role="alert" className="error-feedback">

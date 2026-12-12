@@ -6,6 +6,7 @@ import RichContent from '../../components/RichContent'
 import ProfileComments from './ProfileComments'
 import LinksWidgetEditor from './LinksWidgetEditor'
 
+import { ProfileIcon } from '../../components/ProfileIcons'
 import { HorizontalHR } from '../../components/HRLines'
 
 /* Icons */
@@ -412,8 +413,8 @@ export default function ProfileWidget({
                       />
                     ) : (
                       <>
-                        <span className="text-lg" aria-hidden="true">
-                          {link.icon}
+                        <span aria-hidden="true">
+                          <ProfileIcon name={link.icon ?? 'globe'} size={20} />
                         </span>
                         <span>{link.label}</span>
                       </>
