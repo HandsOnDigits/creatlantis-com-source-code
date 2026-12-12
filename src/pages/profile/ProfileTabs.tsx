@@ -40,7 +40,7 @@ function ProfileTabs({
   }
 
   return (
-    <div className="bg-bg">
+    <>
       <NavTabs<ProfileTabType>
         ariaLabel="Profile navigation"
         activeTab={activeTab}
@@ -54,17 +54,21 @@ function ProfileTabs({
         />
       </NavTabs>
 
-      <p className="light-to-dark-gradient text-sm">
-        Member for {getMemberDuration(profileInfo.createdAt)}{' '}
-        {profileInfo.birthDate && (
-          <>
-            / Date of birth:{' '}
-            {new Date(`${profileInfo.birthDate}T00:00:00`).toLocaleDateString()}
-          </>
-        )}
-        {profileInfo.gender && <> / Gender: {profileInfo.gender} </>}
-      </p>
-    </div>
+      <div className="bg-bg">
+        <p className="light-to-dark-gradient text-sm">
+          Member for {getMemberDuration(profileInfo.createdAt)}{' '}
+          {profileInfo.birthDate && (
+            <>
+              / Date of birth:{' '}
+              {new Date(
+                `${profileInfo.birthDate}T00:00:00`,
+              ).toLocaleDateString()}
+            </>
+          )}
+          {profileInfo.gender && <> / Gender: {profileInfo.gender} </>}
+        </p>
+      </div>
+    </>
   )
 }
 

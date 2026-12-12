@@ -94,29 +94,23 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="h-200 max-w-200 min-w-125">
-        <Link to={`/posts/${post.publicId}`}>
-          {firstImage &&
-          (firstImage.variants.length > 0 || firstImage.originalUrl) ? (
-            <Image
-              variants={firstImage.variants}
-              originalUrl={firstImage.originalUrl}
-              width={firstImage.width}
-              height={firstImage.height}
-              alt={post.title}
-              className="object-contain"
-            />
-          ) : post.type === 'JOURNAL' && post.content ? (
-            <div className="rounded bg-current/5 p-4">
-              <Journal contentHtml={post.contentHtml ?? ''} />
-            </div>
-          ) : null}
-
-          <h3 className="mt-2 text-lg font-medium">
-            {post.title || 'Untitled post'}
-          </h3>
-        </Link>
-      </div>
+      <Link to={`/posts/${post.publicId}`} className="h-150">
+        {firstImage &&
+        (firstImage.variants.length > 0 || firstImage.originalUrl) ? (
+          <Image
+            variants={firstImage.variants}
+            originalUrl={firstImage.originalUrl}
+            width={firstImage.width}
+            height={firstImage.height}
+            alt={post.title}
+            className="h-150 object-contain"
+          />
+        ) : post.type === 'JOURNAL' && post.content ? (
+          <div className="rounded bg-current/5 p-4">
+            <Journal contentHtml={post.contentHtml ?? ''} />
+          </div>
+        ) : null}
+      </Link>
 
       {posts.length > 1 && (
         <div className="flex items-center justify-center gap-3">
@@ -211,7 +205,7 @@ export default function ProfileWidget({
   switch (widget.type) {
     case 'bio':
       return (
-        <section aria-labelledby="about-heading" className="bg-bg">
+        <section aria-labelledby="about-heading" className="bg-bg mb-6">
           <div className="bg-background-blend mb-6 flex flex-col items-center">
             <h1 id="about-heading" className="extra-big-text mt-4">
               About <b>{profile.username}</b>
@@ -266,7 +260,7 @@ export default function ProfileWidget({
 
     case 'comments':
       return (
-        <div className="bg-bg">
+        <div className="bg-bg mb-6">
           <ProfileComments profile={profile} />
         </div>
       )
@@ -343,8 +337,8 @@ export default function ProfileWidget({
       const title = widget.config?.title ?? ''
 
       return (
-        <section className="bg-bg mb-6">
-          <div className="bg-background-blend">
+        <section className="bg-bg mb-6 w-200 self-center">
+          <div className="bg-background-blend h-200">
             {canEditWidgets && (
               <div className="mb-3 flex justify-end">
                 <button
@@ -483,7 +477,7 @@ export default function ProfileWidget({
       return (
         <section className="mb-6">
           {canEditWidgets && (
-            <div className="bg-bg mb-3 flex justify-end">
+            <div className="bg-bg flex justify-end">
               <button
                 type="button"
                 onClick={() => setIsEditing((current) => !current)}

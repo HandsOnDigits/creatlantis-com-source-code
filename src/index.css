@@ -278,20 +278,17 @@ html.green-theme {
 
   /* Navigation Tabs */
   .nav-tabs {
-    @apply flex px-4 pt-2;
-
-    & button {
-      @apply mr-1 self-end;
-    }
-
     & .user-profile {
+      div {
+        @apply bg-bg;
+      }
       img {
         @apply self-end;
       }
     }
 
     .selected-tab {
-      @apply bg-background-blend rounded-t-xl;
+      @apply bg-background-blend;
     }
   }
 

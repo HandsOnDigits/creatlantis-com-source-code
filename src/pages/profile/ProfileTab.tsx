@@ -130,9 +130,13 @@ function ProfileTab({
 
   return (
     <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-2">
-      <div>{mainColumn?.widgets.map(renderWidget)}</div>
+      <section className="flex flex-col">
+        {mainColumn?.widgets.map(renderWidget)}
+      </section>
 
-      <aside>{sidebarColumn?.widgets.map(renderWidget)}</aside>
+      <aside className="flex flex-col">
+        {sidebarColumn?.widgets.map(renderWidget)}
+      </aside>
     </div>
   )
 }
