@@ -12,6 +12,7 @@ import {
 
 import { decryptDownloadToken } from '../references/download-token-crypto'
 import { getProfileBackgroundImageUrl } from './profile-background-reference'
+import { getProfileLinkImageUrl } from './profile-links-media'
 
 const router = Router()
 
@@ -82,6 +83,38 @@ router.put('/me/layout', requireAuth, async (req, res) => {
   }
 
   const userId = req.auth!.userId
+
+  const linksWidgets = parsed.data.layout.columns.flatMap((column) =>
+    column.widgets.filter((widget) => widget.type === 'links'),
+  )
+
+  for (const widget of linksWidgets) {
+    for (const [index, link] of (widget.config?.links ?? []).entries()) {
+      if (link.type !== 'image' || link.imageSource !== 'media') {
+        continue
+      }
+
+      if (!link.mediaId) {
+        res.status(400).json({
+          error: `Links widget image ${index + 1} requires a media ID`,
+        })
+        return
+      }
+
+      const resolvedImageUrl = await getProfileLinkImageUrl(
+        link.mediaId,
+        link.referenceId,
+        userId,
+      )
+
+      if (!resolvedImageUrl) {
+        res.status(400).json({
+          error: `Links widget image ${index + 1} is invalid or its reference is unavailable`,
+        })
+        return
+      }
+    }
+  }
 
   const existing = await db.orm.public.ProfileLayout.where({
     userId,

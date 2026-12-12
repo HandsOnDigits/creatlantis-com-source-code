@@ -131,6 +131,82 @@ export const profileWidgetSchema = z.object({
       title: z.string().optional(),
       content: z.string().optional(),
       postIds: z.array(z.number().int().positive()).max(20).optional(),
+      links: z
+        .array(
+          z
+            .object({
+              id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
+              type: z.enum(['image', 'icon']),
+              label: z.string().trim().min(1).max(100),
+              url: z
+                .string()
+                .url()
+                .refine(
+                  (value) =>
+                    ['http:', 'https:'].includes(new URL(value).protocol),
+                  'Link URL must use HTTP or HTTPS',
+                ),
+              imageSource: z.enum(['media', 'external']).optional(),
+              mediaId: z.string().min(1).optional(),
+              referenceId: z.string().min(1).optional(),
+              imageUrl: z.string().url().optional(),
+              icon: z.string().trim().min(1).max(64).optional(),
+            })
+            .superRefine((link, ctx) => {
+              if (link.type === 'image') {
+                if (link.imageSource === 'media') {
+                  if (!link.mediaId) {
+                    ctx.addIssue({
+                      code: 'custom',
+                      message: 'Media images require a media ID',
+                    })
+                  }
+
+                  if (link.imageUrl) {
+                    ctx.addIssue({
+                      code: 'custom',
+                      message: 'Media images cannot have an external image URL',
+                    })
+                  }
+                } else if (link.imageSource === 'external') {
+                  if (
+                    !link.imageUrl ||
+                    !['http:', 'https:'].includes(
+                      new URL(link.imageUrl).protocol,
+                    )
+                  ) {
+                    ctx.addIssue({
+                      code: 'custom',
+                      message:
+                        'External images require an HTTP or HTTPS image URL',
+                    })
+                  }
+
+                  if (link.mediaId || link.referenceId) {
+                    ctx.addIssue({
+                      code: 'custom',
+                      message:
+                        'External images cannot have media or reference IDs',
+                    })
+                  }
+                } else {
+                  ctx.addIssue({
+                    code: 'custom',
+                    message: 'Image links require an image source',
+                  })
+                }
+              }
+
+              if (link.type === 'icon' && !link.icon) {
+                ctx.addIssue({
+                  code: 'custom',
+                  message: 'Icon links require an icon',
+                })
+              }
+            }),
+        )
+        .max(20)
+        .optional(),
     })
     .optional(),
 })

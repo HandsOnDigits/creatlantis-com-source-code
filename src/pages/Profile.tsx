@@ -3,6 +3,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../components/AuthContext'
 
+import type { ProfileLink } from '../api/profiles'
+
 // Taps
 import ProfileTabs from './profile/ProfileTabs'
 import ProfileTab from './profile/ProfileTab'
@@ -237,8 +239,12 @@ function Profile() {
 
   async function updateWidgetConfig(
     widgetId: string,
-    field: 'title' | 'content' | 'postIds',
-    value: string | number[],
+    updates: {
+      title?: string
+      content?: string
+      postIds?: number[]
+      links?: ProfileLink[]
+    },
   ) {
     if (!layout || !profile || user?.identityId !== profile.identityId) {
       return
@@ -254,7 +260,7 @@ function Profile() {
                 ...widget,
                 config: {
                   ...widget.config,
-                  [field]: value,
+                  ...updates,
                 },
               }
             : widget,

@@ -8,6 +8,8 @@
 
 import ProfileWidget from './ProfileWidget'
 
+import type { ProfileLink } from '../../api/profiles'
+
 interface ProfileTabProps {
   profile: PublicProfile
   customization: PublicProfileCustomization | null
@@ -46,8 +48,12 @@ interface ProfileTabProps {
   canEditWidgets: boolean
   onUpdateWidgetConfig: (
     widgetId: string,
-    field: 'title' | 'content' | 'postIds',
-    value: string | number[],
+    updates: {
+      title?: string
+      content?: string
+      postIds?: number[]
+      links?: ProfileLink[]
+    },
   ) => Promise<void>
   savingWidgetConfig: boolean
   widgetConfigError: string | null

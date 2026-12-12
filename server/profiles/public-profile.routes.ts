@@ -15,6 +15,7 @@ import {
 
 import publicProfileFolderRoutes from './public-profile-folders.routes'
 import { getProfileBackgroundImageUrl } from './profile-background-reference'
+import { resolveProfileLinksMedia } from './profile-links-media'
 
 const router = Router()
 
@@ -108,8 +109,11 @@ router.get('/username/:username', async (req, res) => {
 
       layout: {
         version: savedLayout?.version ?? 1,
-        layout: renderPublicProfileLayout(
-          savedLayout?.layout ?? DEFAULT_PROFILE_LAYOUT,
+        layout: await resolveProfileLinksMedia(
+          renderPublicProfileLayout(
+            savedLayout?.layout ?? DEFAULT_PROFILE_LAYOUT,
+          ),
+          user.id,
         ),
       },
     },
@@ -378,8 +382,11 @@ router.get('/username/:username/layout', async (req, res) => {
   res.json({
     data: {
       version: savedLayout?.version ?? 1,
-      layout: renderPublicProfileLayout(
-        savedLayout?.layout ?? DEFAULT_PROFILE_LAYOUT,
+      layout: await resolveProfileLinksMedia(
+        renderPublicProfileLayout(
+          savedLayout?.layout ?? DEFAULT_PROFILE_LAYOUT,
+        ),
+        user.id,
       ),
     },
   })

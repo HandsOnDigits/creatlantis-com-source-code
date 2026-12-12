@@ -8,6 +8,19 @@ import type {
 } from './folders'
 import type { Post } from './posts'
 
+export interface ProfileLink {
+  id: string
+  type: 'image' | 'icon'
+  label: string
+  url: string
+  imageSource?: 'media' | 'external'
+  mediaId?: string
+  referenceId?: string
+  imageUrl?: string
+  resolvedImageUrl?: string | null
+  icon?: string
+}
+
 export interface ProfileWidget {
   id: string
   type: ProfileWidgetType
@@ -15,6 +28,7 @@ export interface ProfileWidget {
     title?: string
     content?: string
     postIds?: number[]
+    links?: ProfileLink[]
   }
 }
 

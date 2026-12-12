@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Image, Journal } from '../../components/PostElements'
 import RichContent from '../../components/RichContent'
 import ProfileComments from './ProfileComments'
+import LinksWidgetEditor from './LinksWidgetEditor'
 
 import { HorizontalHR } from '../../components/HRLines'
 
@@ -18,6 +19,8 @@ import type {
   PublicProfileCustomization,
   ProfileWidget as ProfileWidgetType,
 } from '../../api/index'
+
+import type { ProfileLink } from '../../api/profiles'
 
 interface ProfileWidgetProps {
   widget: ProfileWidgetType
@@ -54,8 +57,12 @@ interface ProfileWidgetProps {
   canEditWidgets: boolean
   onUpdateWidgetConfig: (
     widgetId: string,
-    field: 'title' | 'content' | 'postIds',
-    value: string | number[],
+    updates: {
+      title?: string
+      content?: string
+      postIds?: number[]
+      links?: ProfileLink[]
+    },
   ) => Promise<void>
   savingWidgetConfig: boolean
   widgetConfigError: string | null
@@ -170,6 +177,7 @@ export default function ProfileWidget({
   widgetConfigError,
 }: ProfileWidgetProps) {
   const [isEditing, setIsEditing] = useState(false)
+  const [isEditingLinks, setIsEditingLinks] = useState(false)
 
   switch (widget.type) {
     case 'bio':
@@ -340,6 +348,85 @@ export default function ProfileWidget({
       )
     }
 
+    case 'links': {
+      const links = widget.config?.links ?? []
+
+      return (
+        <section className="bg-bg mb-6">
+          <div className="bg-background-blend p-4">
+            {canEditWidgets && (
+              <div className="mb-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsEditingLinks((current) => !current)}
+                  className={isEditingLinks ? 'submit' : 'bg-background-blend'}
+                  title={isEditingLinks ? 'Close Links editor' : 'Edit Links'}
+                  aria-label={
+                    isEditingLinks ? 'Close Links editor' : 'Edit Links'
+                  }
+                >
+                  {isEditingLinks ? 'Done' : <img src={editIcon} />}
+                </button>
+              </div>
+            )}
+
+            {!isEditingLinks && widget.config?.title?.trim() && (
+              <h2 className="mb-3 text-xl font-bold">{widget.config.title}</h2>
+            )}
+
+            {canEditWidgets && isEditingLinks ? (
+              <LinksWidgetEditor
+                widgetId={widget.id}
+                title={widget.config?.title ?? ''}
+                links={links}
+                onSave={(widgetId, title, updatedLinks) =>
+                  onUpdateWidgetConfig(widgetId, {
+                    title,
+                    links: updatedLinks,
+                  })
+                }
+                onClose={() => setIsEditingLinks(false)}
+              />
+            ) : links.length === 0 ? (
+              <p className="text-sm opacity-60">No links added yet.</p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                {links.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 rounded border border-current/10 p-2 transition-colors hover:bg-current/5"
+                  >
+                    {link.type === 'image' ? (
+                      <img
+                        src={
+                          link.imageSource === 'external'
+                            ? link.imageUrl
+                            : (link.resolvedImageUrl ?? undefined)
+                        }
+                        alt={link.label}
+                        className="max-h-20 max-w-40 object-contain"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <>
+                        <span className="text-lg" aria-hidden="true">
+                          {link.icon}
+                        </span>
+                        <span>{link.label}</span>
+                      </>
+                    )}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )
+    }
+
     case 'customText':
       return (
         <section className="mb-6">
@@ -367,11 +454,9 @@ export default function ProfileWidget({
                   rows={5}
                   className="min-h-100 w-full resize-y p-3"
                   onBlur={(event) =>
-                    void onUpdateWidgetConfig(
-                      widget.id,
-                      'content',
-                      event.target.value,
-                    )
+                    void onUpdateWidgetConfig(widget.id, {
+                      content: event.target.value,
+                    })
                   }
                 />
 
