@@ -158,6 +158,32 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
   )
 }
 
+function handleProfileLinkClick(
+  event: React.MouseEvent<HTMLAnchorElement>,
+  rawHref: string,
+) {
+  let destination: URL
+
+  try {
+    destination = new URL(rawHref, window.location.href)
+  } catch {
+    return
+  }
+
+  const isExternalHttp =
+    ['http:', 'https:'].includes(destination.protocol) &&
+    destination.origin !== window.location.origin
+
+  if (!isExternalHttp) return
+
+  event.preventDefault()
+
+  const warningUrl = new URL('/external-link', window.location.origin)
+  warningUrl.searchParams.set('url', destination.href)
+
+  window.location.assign(warningUrl.href)
+}
+
 export default function ProfileWidget({
   widget,
   profile,
@@ -415,6 +441,7 @@ export default function ProfileWidget({
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(event) => handleProfileLinkClick(event, link.url)}
                     style={{
                       width: `${widget.config?.buttonWidth ?? 180}px`,
                       height: `${widget.config?.buttonHeight ?? 48}px`,
