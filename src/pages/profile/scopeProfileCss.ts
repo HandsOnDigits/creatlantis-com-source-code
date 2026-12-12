@@ -9,8 +9,6 @@ const BLOCKED_AT_RULES = new Set([
   'font-face',
   'page',
   'property',
-  'keyframes',
-  '-webkit-keyframes',
 ])
 
 function scopeRule(rule: Rule): void {
@@ -50,13 +48,20 @@ function processContainer(container: postcss.Container): void {
         throw new Error('Unsupported CSS at-rule')
       }
 
+      const atRuleName = atRule.name.toLowerCase()
+
       if (
-        atRule.name.toLowerCase() === 'media' ||
-        atRule.name.toLowerCase() === 'supports' ||
-        atRule.name.toLowerCase() === 'container' ||
-        atRule.name.toLowerCase() === 'layer'
+        atRuleName === 'media' ||
+        atRuleName === 'supports' ||
+        atRuleName === 'container' ||
+        atRuleName === 'layer'
       ) {
         if (atRule.nodes) processContainer(atRule)
+        continue
+      }
+
+      if (atRuleName === 'keyframes' || atRuleName === '-webkit-keyframes') {
+        // Keyframe selectors (from, to, percentages) must not be profile-scoped.
         continue
       }
 
