@@ -61,6 +61,18 @@ function RichTextEditor({
   disabled = false,
 }: RichTextEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const savedSelectionRef = useRef<{ start: number; end: number } | null>(null)
+  const sourceRef = useRef(value)
+
+  const activeColorSpanRef = useRef<{
+    start: number
+    end: number
+    selectionStart: number
+    selectionEnd: number
+  } | null>(null)
+
+  sourceRef.current = value
+
   const [previewHtml, setPreviewHtml] = useState('')
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string | null>(null)
@@ -130,6 +142,165 @@ function RichTextEditor({
     })
   }
 
+  function insertImage() {
+    const textarea = textareaRef.current
+    if (!textarea || disabled) return
+
+    const url = window.prompt('Enter an HTTPS image URL:')
+    if (!url) return
+
+    let parsedUrl: URL
+
+    try {
+      parsedUrl = new URL(url.trim())
+    } catch {
+      window.alert('Please enter a valid image URL.')
+      return
+    }
+
+    if (parsedUrl.protocol !== 'https:') {
+      window.alert('Image URLs must use HTTPS.')
+      return
+    }
+
+    const alt = window.prompt('Enter image description (optional):') ?? ''
+
+    const escapeAttribute = (input: string) =>
+      input.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+
+    const insertion = `<img src="${escapeAttribute(parsedUrl.href)}" alt="${escapeAttribute(alt)}"/>`
+
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    const nextValue = value.slice(0, start) + insertion + value.slice(end)
+
+    if (maxLength !== undefined && nextValue.length > maxLength) {
+      return
+    }
+
+    onChange(nextValue)
+
+    requestAnimationFrame(() => {
+      textarea.focus()
+      const cursor = start + insertion.length
+      textarea.setSelectionRange(cursor, cursor)
+    })
+  }
+
+  function insertTextColor(color: string) {
+    const textarea = textareaRef.current
+    if (!textarea || disabled) return
+
+    const currentSource = sourceRef.current
+    const activeSpan = activeColorSpanRef.current
+
+    let nextValue: string
+    let selectionStart: number
+    let selectionEnd: number
+    let spanStart: number
+    let spanEnd: number
+
+    // Update the previously created span if the selection is unchanged.
+    if (activeSpan) {
+      const wrapper = currentSource.slice(activeSpan.start, activeSpan.end)
+      const openingTag = wrapper.match(/^<span\b[^>]*>/i)
+
+      if (openingTag && wrapper.endsWith('</span>')) {
+        const updatedOpeningTag = openingTag[0].replace(
+          /color:\s*[^;"]+;?/i,
+          `color: ${color};`,
+        )
+
+        const updatedWrapper =
+          updatedOpeningTag + wrapper.slice(openingTag[0].length)
+
+        nextValue =
+          currentSource.slice(0, activeSpan.start) +
+          updatedWrapper +
+          currentSource.slice(activeSpan.end)
+
+        const offsetDifference = updatedOpeningTag.length - openingTag[0].length
+
+        selectionStart = activeSpan.selectionStart + offsetDifference
+        selectionEnd = activeSpan.selectionEnd + offsetDifference
+
+        spanStart = activeSpan.start
+        spanEnd = spanStart + updatedWrapper.length
+      } else {
+        activeColorSpanRef.current = null
+        return
+      }
+    } else {
+      const selection = savedSelectionRef.current
+
+      if (!selection || selection.start === selection.end) return
+
+      const { start, end } = selection
+      const selected = currentSource.slice(start, end)
+
+      if (!selected) return
+
+      const openingTag = `<span style="color: ${color};">`
+      const closingTag = '</span>'
+      const insertion = `${openingTag}${selected}${closingTag}`
+
+      nextValue =
+        currentSource.slice(0, start) + insertion + currentSource.slice(end)
+
+      selectionStart = start + openingTag.length
+      selectionEnd = selectionStart + selected.length
+
+      spanStart = start
+      spanEnd = start + insertion.length
+    }
+
+    if (maxLength !== undefined && nextValue.length > maxLength) {
+      return
+    }
+
+    sourceRef.current = nextValue
+    onChange(nextValue)
+
+    savedSelectionRef.current = {
+      start: selectionStart,
+      end: selectionEnd,
+    }
+
+    activeColorSpanRef.current = {
+      start: spanStart,
+      end: spanEnd,
+      selectionStart,
+      selectionEnd,
+    }
+
+    requestAnimationFrame(() => {
+      textarea.focus()
+      textarea.setSelectionRange(selectionStart, selectionEnd)
+    })
+  }
+
+  function saveTextSelection() {
+    const textarea = textareaRef.current
+    if (!textarea) return
+
+    const { selectionStart, selectionEnd } = textarea
+
+    const activeSpan = activeColorSpanRef.current
+
+    if (
+      activeSpan &&
+      (selectionStart !== activeSpan.selectionStart ||
+        selectionEnd !== activeSpan.selectionEnd)
+    ) {
+      activeColorSpanRef.current = null
+    }
+
+    savedSelectionRef.current = {
+      start: selectionStart,
+      end: selectionEnd,
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
@@ -152,12 +323,42 @@ function RichTextEditor({
               </button>
             </div>
           ))}
+
+          <div className="bg-background-blend">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={insertImage}
+              className="hover:bg-background-blend rounded border border-current/30 px-3 py-1 text-sm disabled:opacity-50"
+              title="Insert image"
+            >
+              Image
+            </button>
+          </div>
+
+          <div className="bg-background-blend">
+            <label className="flex items-center gap-2 rounded border border-current/30 px-3 py-2 text-sm">
+              Text color
+              <input
+                type="color"
+                defaultValue="#ff0000"
+                disabled={disabled}
+                title="Choose text color"
+                onPointerDown={saveTextSelection}
+                onChange={(event) => insertTextColor(event.target.value)}
+                className="h-8 w-7 cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
+          </div>
         </div>
 
         <textarea
           ref={textareaRef}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onSelect={saveTextSelection}
+          onKeyUp={saveTextSelection}
+          onMouseUp={saveTextSelection}
           maxLength={maxLength}
           rows={minRows}
           disabled={disabled}
