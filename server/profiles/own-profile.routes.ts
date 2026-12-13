@@ -14,6 +14,8 @@ import { decryptDownloadToken } from '../references/download-token-crypto'
 import { getProfileBackgroundImageUrl } from './profile-background-reference'
 import { getProfileLinkImageUrl } from './profile-links-media'
 
+import { renderContent } from '../utils/rendering'
+
 const router = Router()
 
 // Update own public profile tagline
@@ -142,6 +144,29 @@ router.put('/me/layout', requireAuth, async (req, res) => {
     data: {
       version: savedLayout.version,
       layout: savedLayout.layout,
+    },
+  })
+})
+
+// Preview own profile description without saving
+router.post('/me/customization/preview', requireAuth, (req, res) => {
+  const description =
+    typeof req.body?.description === 'string' ? req.body.description : null
+
+  if (description === null || description.length > 20_000) {
+    res.status(400).json({
+      error: 'Invalid description',
+    })
+    return
+  }
+
+  const descriptionHtml = renderContent(description, {
+    context: 'profile',
+  })
+
+  res.json({
+    data: {
+      descriptionHtml,
     },
   })
 })

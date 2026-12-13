@@ -146,6 +146,10 @@ export interface PublicProfileCustomization {
   backgroundImageUrl: string | null
 }
 
+export interface ProfileDescriptionPreview {
+  descriptionHtml: string
+}
+
 export interface UpdateProfileCustomizationInput {
   description?: string
   moreInfo?: ProfileMoreInfo
@@ -166,6 +170,13 @@ export const profilesApi = {
   getMyCustomization() {
     return api.get<ApiResponse<ProfileCustomization>>(
       '/api/profiles/me/customization',
+    )
+  },
+
+  previewMyDescription(description: string) {
+    return api.post<ApiResponse<ProfileDescriptionPreview>>(
+      '/api/profiles/me/customization/preview',
+      { description },
     )
   },
 

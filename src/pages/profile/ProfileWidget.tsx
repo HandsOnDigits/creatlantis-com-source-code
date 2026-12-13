@@ -273,45 +273,54 @@ export default function ProfileWidget({
 
             <HorizontalHR />
 
-            <RichContent html={customization?.descriptionHtml ?? ''} />
+            <div className="w-full px-8 pb-4">
+              <RichContent html={customization?.descriptionHtml ?? ''} />
 
-            {hasMoreInfo && (
-              <div className="mt-6 w-full">
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between"
-                  aria-expanded={moreInfoExpanded}
-                  onClick={() => setMoreInfoExpanded((expanded) => !expanded)}
-                >
-                  <span className="text-lg font-semibold">More info</span>
-                  <span aria-hidden="true">{moreInfoExpanded ? '−' : '+'}</span>
-                </button>
+              {hasMoreInfo && (
+                <div className="mt-6 w-full">
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between"
+                    aria-expanded={moreInfoExpanded}
+                    onClick={() => setMoreInfoExpanded((expanded) => !expanded)}
+                  >
+                    <span className="text-lg font-semibold">
+                      More info{' '}
+                      <span className="text-sm opacity-60">
+                        Click here for more info
+                      </span>
+                    </span>
+                    <span aria-hidden="true">
+                      {moreInfoExpanded ? '−' : '+'}
+                    </span>
+                  </button>
 
-                {moreInfoExpanded && (
-                  <div className="mt-4 space-y-4">
-                    {moreInfoGroups.map((group) => (
-                      <div key={group.label}>
-                        <h2 className="font-semibold">{group.label}</h2>
-                        <ul className="list-inside list-disc">
-                          {group.values
-                            .filter((value) => value.trim().length > 0)
-                            .map((value, index) => (
-                              <li key={`${group.label}-${index}`}>{value}</li>
-                            ))}
-                        </ul>
-                      </div>
-                    ))}
+                  {moreInfoExpanded && (
+                    <div className="mt-4 space-y-4">
+                      {moreInfoGroups.map((group) => (
+                        <div key={group.label}>
+                          <h2 className="font-semibold">{group.label}</h2>
+                          <ul className="list-inside list-disc">
+                            {group.values
+                              .filter((value) => value.trim().length > 0)
+                              .map((value, index) => (
+                                <li key={`${group.label}-${index}`}>{value}</li>
+                              ))}
+                          </ul>
+                        </div>
+                      ))}
 
-                    {moreInfoCustomFields.map((field, index) => (
-                      <div key={`${field.label}-${index}`}>
-                        <h2 className="font-semibold">{field.label}</h2>
-                        <p>{field.value}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                      {moreInfoCustomFields.map((field, index) => (
+                        <div key={`${field.label}-${index}`}>
+                          <h2 className="font-semibold">{field.label}</h2>
+                          <p>{field.value}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </section>
       )

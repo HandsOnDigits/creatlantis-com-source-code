@@ -1,0 +1,203 @@
+import { useEffect, useRef, useState } from 'react'
+
+import { profilesApi } from '../api/index'
+import RichContent from './RichContent'
+
+interface RichTextEditorProps {
+  value: string
+  onChange: (value: string) => void
+  maxLength?: number
+  minRows?: number
+  placeholder?: string
+  disabled?: boolean
+}
+
+interface ToolbarAction {
+  label: string
+  before: string
+  after: string
+  fallback?: string
+}
+
+const toolbarActions: ToolbarAction[] = [
+  { label: 'B', before: '[b]', after: '[/b]' },
+  { label: 'I', before: '[i]', after: '[/i]' },
+  { label: 'U', before: '[u]', after: '[/u]' },
+  { label: 'S', before: '[s]', after: '[/s]' },
+  { label: 'H1', before: '# ', after: '', fallback: 'Heading' },
+  { label: 'H2', before: '## ', after: '', fallback: 'Heading' },
+  {
+    label: 'Quote',
+    before: '[quote]\n',
+    after: '\n[/quote]',
+    fallback: 'Quoted text',
+  },
+  {
+    label: 'Code',
+    before: '[code]\n',
+    after: '\n[/code]',
+    fallback: 'Code',
+  },
+  {
+    label: 'Bullet list',
+    before: '[list]\n[*] ',
+    after: '\n[/list]',
+    fallback: 'List item',
+  },
+  {
+    label: 'Numbered list',
+    before: '[list=1]\n[*] ',
+    after: '\n[/list]',
+    fallback: 'List item',
+  },
+]
+
+function RichTextEditor({
+  value,
+  onChange,
+  maxLength,
+  minRows = 10,
+  placeholder = 'Write something...',
+  disabled = false,
+}: RichTextEditorProps) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [previewHtml, setPreviewHtml] = useState('')
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+
+    if (!value.trim()) {
+      setPreviewHtml('')
+      setPreviewError(null)
+      setPreviewLoading(false)
+      return
+    }
+
+    const timeout = window.setTimeout(async () => {
+      try {
+        setPreviewLoading(true)
+        setPreviewError(null)
+
+        const response = await profilesApi.previewMyDescription(value)
+
+        if (!cancelled) {
+          setPreviewHtml(response.data.descriptionHtml)
+        }
+      } catch {
+        if (!cancelled) {
+          setPreviewError('Failed to generate preview.')
+        }
+      } finally {
+        if (!cancelled) {
+          setPreviewLoading(false)
+        }
+      }
+    }, 400)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timeout)
+    }
+  }, [value])
+
+  function insertFormatting(action: ToolbarAction) {
+    const textarea = textareaRef.current
+    if (!textarea || disabled) return
+
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    const selected = value.slice(start, end)
+    const content = selected || action.fallback || 'Text'
+
+    const insertion = `${action.before}${content}${action.after}`
+    const nextValue = value.slice(0, start) + insertion + value.slice(end)
+
+    if (maxLength !== undefined && nextValue.length > maxLength) {
+      return
+    }
+
+    onChange(nextValue)
+
+    requestAnimationFrame(() => {
+      textarea.focus()
+
+      const selectionStart = start + action.before.length
+      const selectionEnd = selectionStart + content.length
+
+      textarea.setSelectionRange(selectionStart, selectionEnd)
+    })
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <div
+          role="toolbar"
+          aria-label="Text formatting"
+          className="flex flex-wrap gap-1"
+        >
+          {toolbarActions.map((action) => (
+            <div className="bg-background-blend">
+              <button
+                key={action.label}
+                type="button"
+                disabled={disabled}
+                onClick={() => insertFormatting(action)}
+                className="hover:bg-background-blend rounded border border-current/30 px-3 py-1 text-sm disabled:opacity-50"
+                title={action.label}
+              >
+                {action.label}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <textarea
+          ref={textareaRef}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          maxLength={maxLength}
+          rows={minRows}
+          disabled={disabled}
+          spellCheck
+          placeholder={placeholder}
+          className="p-4"
+        />
+
+        <div className="flex justify-end">
+          <span className="text-xs opacity-60">
+            {value.length.toLocaleString()}
+            {maxLength !== undefined ? ` / ${maxLength.toLocaleString()}` : ''}
+          </span>
+        </div>
+      </div>
+
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold">Preview</h3>
+          {previewLoading && (
+            <span className="text-xs opacity-60">Updating preview...</span>
+          )}
+        </div>
+
+        {previewError ? (
+          <p role="alert" className="error-feedback">
+            {previewError}
+          </p>
+        ) : previewHtml ? (
+          <div className="bg-background-blend border-style min-h-24 p-4">
+            <RichContent html={previewHtml} />
+          </div>
+        ) : (
+          <p className="border-style bg-background-blend p-4 text-sm opacity-60">
+            Your formatted text preview will appear here.
+          </p>
+        )}
+      </section>
+    </div>
+  )
+}
+
+export default RichTextEditor

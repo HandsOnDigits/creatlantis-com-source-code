@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { profilesApi } from '../../api/index'
 import { HorizontalHR } from '../../components/HRLines'
+import RichTextEditor from '../../components/RichTextEditor'
 import { getErrorMessage } from './profileEditor.utils'
 
 function ProfileAboutEditor() {
@@ -67,8 +68,8 @@ function ProfileAboutEditor() {
         <h2 className="text-xl font-bold">About me</h2>
         <HorizontalHR />
         <p>
-          Write a description that visitors can read on your profile. Basic HTML
-          formatting is supported.
+          Write a description that visitors can read on your profile. BBCode,
+          Markdown, and HTML formatting are supported.
         </p>
       </div>
 
@@ -76,22 +77,19 @@ function ProfileAboutEditor() {
         <p className="text-sm opacity-60">Loading About me...</p>
       ) : (
         <>
-          <textarea
+          <RichTextEditor
             value={description}
-            onChange={(event) => {
-              setDescription(event.target.value)
+            onChange={(value) => {
+              setDescription(value)
               setSuccess(false)
             }}
             maxLength={20_000}
-            rows={10}
-            spellCheck={false}
-            className="bg-background-blend w-full resize-y rounded border border-current/30 p-4 font-mono text-sm"
-            placeholder="<p>Tell visitors about yourself...</p>"
+            minRows={10}
+            placeholder="Tell visitors about yourself..."
+            disabled={saving}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p>{description.length.toLocaleString()} / 20,000 characters</p>
-
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={saveDescription}
