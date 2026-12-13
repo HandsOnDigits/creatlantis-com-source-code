@@ -21,9 +21,9 @@ function tokenizeCss(value: string): Token[] {
     }
 
     tokens.push({ text: match[1] })
-    tokens.push({ text: match[2], className: 'text-violet-400' })
+    tokens.push({ text: match[2], className: 'text-purple-300' })
     tokens.push({ text: match[3] })
-    tokens.push({ text: match[4], className: 'text-green-400' })
+    tokens.push({ text: match[4], className: 'text-orange-300' })
     tokens.push({ text: match[5] })
 
     lastIndex = index + match[0].length
@@ -44,8 +44,8 @@ function tokenizeHtmlTag(tag: string): Token[] {
     return [{ text: tag, className: 'text-sky-400' }]
   }
 
-  tokens.push({ text: opening[1] })
-  tokens.push({ text: opening[2], className: 'text-sky-400' })
+  tokens.push({ text: opening[1], className: 'text-sky-300' })
+  tokens.push({ text: opening[2], className: 'text-sky-300' })
 
   const remainder = tag.slice(opening[0].length)
   const attributePattern = /(\s+)([-\w:]+)(\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)/g
@@ -60,7 +60,7 @@ function tokenizeHtmlTag(tag: string): Token[] {
     }
 
     tokens.push({ text: match[1] })
-    tokens.push({ text: match[2], className: 'text-violet-400' })
+    tokens.push({ text: match[2], className: 'text-violet-300' })
     tokens.push({ text: match[3] })
 
     if (match[2].toLowerCase() === 'style') {
@@ -71,7 +71,7 @@ function tokenizeHtmlTag(tag: string): Token[] {
       tokens.push(...tokenizeCss(css))
       tokens.push({ text: quote })
     } else {
-      tokens.push({ text: match[4], className: 'text-green-400' })
+      tokens.push({ text: match[4], className: 'text-emerald-300' })
     }
 
     lastIndex = index + match[0].length
@@ -101,19 +101,22 @@ function tokenize(source: string): Token[] {
     const text = match[0]
 
     if (text.startsWith('<!--')) {
-      tokens.push({ text, className: 'text-gray-500' })
+      tokens.push({ text, className: 'text-slate-500' })
     } else if (text.startsWith('<')) {
       tokens.push(...tokenizeHtmlTag(text))
     } else if (text.startsWith('#')) {
-      tokens.push({ text, className: 'font-bold text-amber-300' })
+      tokens.push({
+        text,
+        className: 'font-bold text-amber-300 underline decoration-amber-300/40',
+      })
     } else if (text.startsWith('[') && text.includes('](')) {
-      tokens.push({ text, className: 'text-cyan-400' })
+      tokens.push({ text, className: 'text-cyan-300' })
     } else if (text.startsWith('[')) {
-      tokens.push({ text, className: 'text-orange-400' })
+      tokens.push({ text, className: 'text-rose-300' })
     } else if (text.startsWith('![')) {
-      tokens.push({ text, className: 'text-cyan-400' })
+      tokens.push({ text, className: 'text-cyan-300' })
     } else if (text.startsWith('`')) {
-      tokens.push({ text, className: 'text-green-400' })
+      tokens.push({ text, className: 'text-green-300' })
     } else {
       tokens.push({ text, className: 'font-bold text-foreground' })
     }
@@ -134,7 +137,7 @@ function RichTextHighlight({ value }: RichTextHighlightProps) {
   return (
     <pre
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 m-0 overflow-hidden p-4 font-mono text-sm leading-6 wrap-break-word whitespace-pre-wrap"
+      className="pointer-events-none absolute inset-0 m-0 overflow-hidden bg-slate-950 p-4 font-mono text-sm leading-6 wrap-break-word whitespace-pre-wrap text-slate-300"
     >
       {tokens.map((token, index) => (
         <span key={index} className={token.className}>

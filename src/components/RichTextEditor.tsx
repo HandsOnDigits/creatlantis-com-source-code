@@ -481,9 +481,8 @@ function RichTextEditor({
           </div>
 
           {toolbarActions.map((action) => (
-            <div className="bg-background-blend">
+            <div key={action.label} className="bg-background-blend">
               <button
-                key={action.label}
                 type="button"
                 disabled={disabled}
                 onClick={() => insertFormatting(action)}
@@ -523,7 +522,7 @@ function RichTextEditor({
           </div>
         </div>
 
-        <div className="relative">
+        <div className="relative min-h-200">
           <RichTextHighlight value={value} />
 
           <textarea
@@ -539,7 +538,7 @@ function RichTextEditor({
             disabled={disabled}
             spellCheck={false}
             placeholder={placeholder}
-            className="border-style relative z-10 w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 text-transparent caret-current selection:bg-sky-500/30"
+            className="border-style relative z-10 min-h-200 w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 text-transparent caret-amber-300 selection:bg-indigo-500/30"
             style={{
               WebkitTextFillColor: 'transparent',
             }}
