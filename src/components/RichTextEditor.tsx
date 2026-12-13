@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { profilesApi } from '../api/index'
 import RichContent from './RichContent'
@@ -18,6 +18,12 @@ interface ToolbarAction {
   before: string
   after: string
   fallback?: string
+}
+
+interface EditorHistoryEntry {
+  value: string
+  selectionStart: number
+  selectionEnd: number
 }
 
 const toolbarActions: ToolbarAction[] = [
@@ -64,6 +70,12 @@ function RichTextEditor({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const savedSelectionRef = useRef<{ start: number; end: number } | null>(null)
   const sourceRef = useRef(value)
+
+  const undoStackRef = useRef<EditorHistoryEntry[]>([])
+  const redoStackRef = useRef<EditorHistoryEntry[]>([])
+
+  const [canUndo, setCanUndo] = useState(false)
+  const [canRedo, setCanRedo] = useState(false)
 
   const activeColorSpanRef = useRef<{
     start: number
@@ -115,6 +127,130 @@ function RichTextEditor({
     }
   }, [value])
 
+  function recordHistory() {
+    const textarea = textareaRef.current
+
+    const selection = {
+      start: textarea?.selectionStart ?? 0,
+      end: textarea?.selectionEnd ?? 0,
+    }
+
+    undoStackRef.current.push({
+      value: sourceRef.current,
+      selectionStart: selection.start,
+      selectionEnd: selection.end,
+    })
+
+    if (undoStackRef.current.length > 100) {
+      undoStackRef.current.shift()
+    }
+
+    redoStackRef.current = []
+
+    setCanUndo(true)
+    setCanRedo(false)
+  }
+
+  function undo() {
+    const textarea = textareaRef.current
+    const previous = undoStackRef.current.pop()
+
+    if (!textarea || !previous) return
+
+    redoStackRef.current.push({
+      value: sourceRef.current,
+      selectionStart: textarea.selectionStart,
+      selectionEnd: textarea.selectionEnd,
+    })
+
+    sourceRef.current = previous.value
+    activeColorSpanRef.current = null
+    savedSelectionRef.current = {
+      start: previous.selectionStart,
+      end: previous.selectionEnd,
+    }
+
+    onChange(previous.value)
+
+    setCanUndo(undoStackRef.current.length > 0)
+    setCanRedo(true)
+
+    requestAnimationFrame(() => {
+      textarea.focus()
+      textarea.setSelectionRange(previous.selectionStart, previous.selectionEnd)
+    })
+  }
+
+  function redo() {
+    const textarea = textareaRef.current
+    const next = redoStackRef.current.pop()
+
+    if (!textarea || !next) return
+
+    undoStackRef.current.push({
+      value: sourceRef.current,
+      selectionStart: textarea.selectionStart,
+      selectionEnd: textarea.selectionEnd,
+    })
+
+    sourceRef.current = next.value
+    activeColorSpanRef.current = null
+    savedSelectionRef.current = {
+      start: next.selectionStart,
+      end: next.selectionEnd,
+    }
+
+    onChange(next.value)
+
+    setCanUndo(true)
+    setCanRedo(redoStackRef.current.length > 0)
+
+    requestAnimationFrame(() => {
+      textarea.focus()
+      textarea.setSelectionRange(next.selectionStart, next.selectionEnd)
+    })
+  }
+
+  function handleEditorKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (disabled) return
+
+    const modifier = event.ctrlKey || event.metaKey
+    if (!modifier) return
+
+    const key = event.key.toLowerCase()
+
+    if (key === 'z' && event.shiftKey) {
+      event.preventDefault()
+      redo()
+    } else if (key === 'z') {
+      event.preventDefault()
+      undo()
+    } else if (key === 'y') {
+      event.preventDefault()
+      redo()
+    }
+  }
+
+  function handleTextChange(nextValue: string) {
+    if (nextValue === sourceRef.current) return
+
+    recordHistory()
+
+    sourceRef.current = nextValue
+    activeColorSpanRef.current = null
+
+    onChange(nextValue)
+
+    const textarea = textareaRef.current
+
+    if (textarea) {
+      savedSelectionRef.current = {
+        start: textarea.selectionStart,
+        end: textarea.selectionEnd,
+      }
+    }
+  }
+
   function insertFormatting(action: ToolbarAction) {
     const textarea = textareaRef.current
     if (!textarea || disabled) return
@@ -131,6 +267,9 @@ function RichTextEditor({
       return
     }
 
+    recordHistory()
+    sourceRef.current = nextValue
+    activeColorSpanRef.current = null
     onChange(nextValue)
 
     requestAnimationFrame(() => {
@@ -179,6 +318,9 @@ function RichTextEditor({
       return
     }
 
+    recordHistory()
+    sourceRef.current = nextValue
+    activeColorSpanRef.current = null
     onChange(nextValue)
 
     requestAnimationFrame(() => {
@@ -259,6 +401,10 @@ function RichTextEditor({
       return
     }
 
+    if (!activeSpan) {
+      recordHistory()
+    }
+
     sourceRef.current = nextValue
     onChange(nextValue)
 
@@ -310,6 +456,30 @@ function RichTextEditor({
           aria-label="Text formatting"
           className="flex flex-wrap gap-1"
         >
+          <div className="bg-background-blend">
+            <button
+              type="button"
+              disabled={disabled || !canUndo}
+              onClick={undo}
+              className="hover:bg-background-blend rounded border border-current/30 px-3 py-1 text-sm disabled:opacity-50"
+              title="Undo (Ctrl+Z)"
+            >
+              Undo
+            </button>
+          </div>
+
+          <div className="bg-background-blend">
+            <button
+              type="button"
+              disabled={disabled || !canRedo}
+              onClick={redo}
+              className="hover:bg-background-blend rounded border border-current/30 px-3 py-1 text-sm disabled:opacity-50"
+              title="Redo (Ctrl+Y)"
+            >
+              Redo
+            </button>
+          </div>
+
           {toolbarActions.map((action) => (
             <div className="bg-background-blend">
               <button
@@ -359,10 +529,11 @@ function RichTextEditor({
           <textarea
             ref={textareaRef}
             value={value}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) => handleTextChange(event.target.value)}
             onSelect={saveTextSelection}
             onKeyUp={saveTextSelection}
             onMouseUp={saveTextSelection}
+            onKeyDown={handleEditorKeyDown}
             maxLength={maxLength}
             rows={minRows}
             disabled={disabled}
