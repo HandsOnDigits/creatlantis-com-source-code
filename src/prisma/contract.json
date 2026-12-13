@@ -3094,6 +3094,13 @@
                   "kind": "scalar"
                 }
               },
+              "moreInfo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -3181,6 +3188,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "moreInfo": {
+                  "column": "moreInfo"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -7322,6 +7332,20 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "moreInfo": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "default": {
+                    "kind": "literal",
+                    "value": {
+                      "customFields": [],
+                      "favoriteFoods": [],
+                      "hobbies": [],
+                      "interests": []
+                    }
+                  },
+                  "nullable": false
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
@@ -8487,7 +8511,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a5126f755796db421fffcf5f08783426ffe01fd5491bc0aa0d4f48c2bc428684"
+    "storageHash": "9e68f9dcfe9ebe7dc0bd3959b80ea3aa9c6aa7af70d079403ab7dccabe5c6590"
   },
   "execution": {
     "executionHash": "7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc",

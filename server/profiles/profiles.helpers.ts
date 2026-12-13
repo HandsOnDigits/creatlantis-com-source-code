@@ -86,9 +86,24 @@ export const profileBackgroundSchema = z.discriminatedUnion('type', [
 
 export type ProfileBackgroundConfig = z.infer<typeof profileBackgroundSchema>
 
+const profileMoreInfoSchema = z.object({
+  hobbies: z.array(z.string().trim().min(1).max(100)).max(30),
+  interests: z.array(z.string().trim().min(1).max(100)).max(30),
+  favoriteFoods: z.array(z.string().trim().min(1).max(100)).max(30),
+  customFields: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(50),
+        value: z.string().trim().min(1).max(500),
+      }),
+    )
+    .max(30),
+})
+
 export const updateCustomizationSchema = z
   .object({
     description: z.string().max(MAX_DESCRIPTION_LENGTH).optional(),
+    moreInfo: profileMoreInfoSchema.optional(),
     customCss: z.string().max(MAX_CSS_LENGTH).optional(),
     background: profileBackgroundSchema.optional(),
     backgroundMediaId: z.string().min(1).nullable().optional(),

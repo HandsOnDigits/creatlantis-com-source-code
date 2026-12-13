@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'a5126f755796db421fffcf5f08783426ffe01fd5491bc0aa0d4f48c2bc428684'>;
+  StorageHashBase<'9e68f9dcfe9ebe7dc0bd3959b80ea3aa9c6aa7af70d079403ab7dccabe5c6590'>;
 export type ExecutionHash =
   ExecutionHashBase<'7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc'>;
 export type ProfileHash =
@@ -849,6 +849,7 @@ export namespace Models {
     customCss: FieldOutputTypes['public']['ProfileCustomization']['customCss'];
     description: FieldOutputTypes['public']['ProfileCustomization']['description'];
     id: FieldOutputTypes['public']['ProfileCustomization']['id'];
+    moreInfo: FieldOutputTypes['public']['ProfileCustomization']['moreInfo'];
     updatedAt: FieldOutputTypes['public']['ProfileCustomization']['updatedAt'];
     userId: FieldOutputTypes['public']['ProfileCustomization']['userId'];
     backgroundMedia: public_Media | null;
@@ -3128,6 +3129,24 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly moreInfo: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<
+                      'pg/json@1',
+                      {
+                        readonly customFields: readonly [];
+                        readonly favoriteFoods: readonly [];
+                        readonly hobbies: readonly [];
+                        readonly interests: readonly [];
+                      }
+                    >;
+                  };
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -5898,6 +5917,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly moreInfo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -5956,6 +5979,7 @@ type ContractBase = Omit<
                 readonly customCss: { readonly column: 'customCss' };
                 readonly description: { readonly column: 'description' };
                 readonly id: { readonly column: 'id' };
+                readonly moreInfo: { readonly column: 'moreInfo' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
               };

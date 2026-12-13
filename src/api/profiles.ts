@@ -114,10 +114,21 @@ export type ImageTransparencyBackground =
       stops: { color: string; position?: number }[]
     }
 
+export interface ProfileMoreInfo {
+  hobbies: string[]
+  interests: string[]
+  favoriteFoods: string[]
+  customFields: {
+    label: string
+    value: string
+  }[]
+}
+
 export interface ProfileCustomization {
   id?: string
   userId?: number
   description: string
+  moreInfo: ProfileMoreInfo
   customCss: string
   background: ProfileBackgroundConfig
   backgroundMediaId: string | null
@@ -129,6 +140,7 @@ export interface ProfileCustomization {
 
 export interface PublicProfileCustomization {
   descriptionHtml: string
+  moreInfo: ProfileMoreInfo
   customCss: string
   background: ProfileBackgroundConfig
   backgroundImageUrl: string | null
@@ -136,6 +148,7 @@ export interface PublicProfileCustomization {
 
 export interface UpdateProfileCustomizationInput {
   description?: string
+  moreInfo?: ProfileMoreInfo
   customCss?: string
   background?: ProfileBackgroundConfig
   backgroundMediaId?: string | null

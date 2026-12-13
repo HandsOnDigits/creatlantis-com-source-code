@@ -174,6 +174,12 @@ router.get('/me/customization', requireAuth, async (req, res) => {
     data: {
       ...(customization ?? {
         description: '',
+        moreInfo: {
+          hobbies: [],
+          interests: [],
+          favoriteFoods: [],
+          customFields: [],
+        },
         customCss: '',
         background: { type: 'none' },
         backgroundMediaId: null,
@@ -287,6 +293,12 @@ router.put('/me/customization', requireAuth, async (req, res) => {
     : await db.orm.public.ProfileCustomization.create({
         userId,
         description: data.description ?? '',
+        moreInfo: data.moreInfo ?? {
+          hobbies: [],
+          interests: [],
+          favoriteFoods: [],
+          customFields: [],
+        },
         customCss: data.customCss ?? '',
         background: data.background ?? { type: 'none' },
         backgroundMediaId: data.backgroundMediaId ?? null,

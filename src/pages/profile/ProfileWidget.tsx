@@ -201,6 +201,22 @@ export default function ProfileWidget({
 }: ProfileWidgetProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [isEditingLinks, setIsEditingLinks] = useState(false)
+  const [moreInfoExpanded, setMoreInfoExpanded] = useState(false)
+
+  const moreInfo = customization?.moreInfo
+
+  const moreInfoGroups = [
+    { label: 'Hobbies', values: moreInfo?.hobbies ?? [] },
+    { label: 'Interests', values: moreInfo?.interests ?? [] },
+    { label: 'Favorite foods', values: moreInfo?.favoriteFoods ?? [] },
+  ].filter((group) => group.values.some((value) => value.trim().length > 0))
+
+  const moreInfoCustomFields = (moreInfo?.customFields ?? []).filter(
+    (field) => field.label.trim() && field.value.trim(),
+  )
+
+  const hasMoreInfo =
+    moreInfoGroups.length > 0 || moreInfoCustomFields.length > 0
 
   switch (widget.type) {
     case 'bio':
@@ -256,7 +272,46 @@ export default function ProfileWidget({
             </dl>
 
             <HorizontalHR />
+
             <RichContent html={customization?.descriptionHtml ?? ''} />
+
+            {hasMoreInfo && (
+              <div className="mt-6 w-full">
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between"
+                  aria-expanded={moreInfoExpanded}
+                  onClick={() => setMoreInfoExpanded((expanded) => !expanded)}
+                >
+                  <span className="text-lg font-semibold">More info</span>
+                  <span aria-hidden="true">{moreInfoExpanded ? '−' : '+'}</span>
+                </button>
+
+                {moreInfoExpanded && (
+                  <div className="mt-4 space-y-4">
+                    {moreInfoGroups.map((group) => (
+                      <div key={group.label}>
+                        <h2 className="font-semibold">{group.label}</h2>
+                        <ul className="list-inside list-disc">
+                          {group.values
+                            .filter((value) => value.trim().length > 0)
+                            .map((value, index) => (
+                              <li key={`${group.label}-${index}`}>{value}</li>
+                            ))}
+                        </ul>
+                      </div>
+                    ))}
+
+                    {moreInfoCustomFields.map((field, index) => (
+                      <div key={`${field.label}-${index}`}>
+                        <h2 className="font-semibold">{field.label}</h2>
+                        <p>{field.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
       )

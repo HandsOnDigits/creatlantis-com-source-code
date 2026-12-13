@@ -25,6 +25,7 @@ export type {
   PublicProfileCustomization,
   UpdateProfileCustomizationInput,
   PublicProfile,
+  ProfileMoreInfo,
 } from './profiles'
 
 export { categoriesApi } from './categories'

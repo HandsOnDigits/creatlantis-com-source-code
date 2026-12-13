@@ -77,7 +77,13 @@ router.get('/username/:username', async (req, res) => {
     db.orm.public.ProfileCustomization.where({
       userId: user.id,
     })
-      .select('description', 'customCss', 'background', 'backgroundReferenceId')
+      .select(
+        'description',
+        'moreInfo',
+        'customCss',
+        'background',
+        'backgroundReferenceId',
+      )
       .first(),
 
     db.orm.public.ProfileLayout.where({
@@ -120,6 +126,12 @@ router.get('/username/:username', async (req, res) => {
         descriptionHtml: renderContent(customization?.description ?? '', {
           context: 'profile',
         }),
+        moreInfo: customization?.moreInfo ?? {
+          hobbies: [],
+          interests: [],
+          favoriteFoods: [],
+          customFields: [],
+        },
         customCss: customization?.customCss ?? '',
         background: customization?.background ?? { type: 'none' },
         backgroundImageUrl,
@@ -327,7 +339,13 @@ router.get('/username/:username/customization', async (req, res) => {
   const customization = await db.orm.public.ProfileCustomization.where({
     userId: user.id,
   })
-    .select('description', 'customCss', 'background', 'backgroundReferenceId')
+    .select(
+      'description',
+      'moreInfo',
+      'customCss',
+      'background',
+      'backgroundReferenceId',
+    )
     .first()
 
   const background = customization?.background
@@ -343,6 +361,12 @@ router.get('/username/:username/customization', async (req, res) => {
       descriptionHtml: renderContent(customization?.description ?? '', {
         context: 'profile',
       }),
+      moreInfo: customization?.moreInfo ?? {
+        hobbies: [],
+        interests: [],
+        favoriteFoods: [],
+        customFields: [],
+      },
       customCss: customization?.customCss ?? '',
       background: customization?.background ?? { type: 'none' },
       backgroundImageUrl,
@@ -424,7 +448,7 @@ router.get('/:id/customization', async (req, res) => {
   const customization = await db.orm.public.ProfileCustomization.where({
     userId: id,
   })
-    .select('description', 'background', 'backgroundReferenceId')
+    .select('description', 'moreInfo', 'background', 'backgroundReferenceId')
     .first()
 
   const background = customization?.background
@@ -440,6 +464,12 @@ router.get('/:id/customization', async (req, res) => {
       descriptionHtml: renderContent(customization?.description ?? '', {
         context: 'profile',
       }),
+      moreInfo: customization?.moreInfo ?? {
+        hobbies: [],
+        interests: [],
+        favoriteFoods: [],
+        customFields: [],
+      },
       background: customization?.background ?? { type: 'none' },
       backgroundImageUrl,
     },

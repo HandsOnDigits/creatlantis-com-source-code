@@ -168,7 +168,7 @@ function ProfileBackgroundImagePicker({
           type="button"
           onClick={() => setSource('all')}
           aria-pressed={source === 'all'}
-          className={`rounded-lg border px-3 py-2 text-sm ${
+          className={`bg-background-blend rounded-lg border-2 px-3 py-2 text-sm ${
             source === 'all' ? 'border-primary text-primary' : 'border-white/10'
           }`}
         >
@@ -179,7 +179,7 @@ function ProfileBackgroundImagePicker({
           type="button"
           onClick={() => setSource('folder')}
           aria-pressed={source === 'folder'}
-          className={`rounded-lg border px-3 py-2 text-sm ${
+          className={`bg-background-blend rounded-lg border-2 px-3 py-2 text-sm ${
             source === 'folder'
               ? 'border-primary text-primary'
               : 'border-white/10'
@@ -266,11 +266,7 @@ function ProfileBackgroundImagePicker({
         type="button"
         onClick={() => onSelect(null)}
         aria-pressed={selectedMediaId === null}
-        className={`self-start rounded-lg border px-3 py-2 text-sm ${
-          selectedMediaId === null
-            ? 'border-primary text-primary'
-            : 'border-white/10'
-        }`}
+        className="edit"
       >
         No image
       </button>
