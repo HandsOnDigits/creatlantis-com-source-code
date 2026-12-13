@@ -2,6 +2,8 @@ import * as prettier from 'prettier/standalone'
 import markdownPlugin from 'prettier/plugins/markdown'
 import htmlPlugin from 'prettier/plugins/html'
 
+import cssPlugin from 'prettier/plugins/postcss'
+
 function formatBbCode(value: string): string {
   return value
     .replace(/\[quote\]\s*/gi, '[quote]\n')
@@ -14,7 +16,26 @@ function formatBbCode(value: string): string {
 }
 
 async function formatHtmlBlock(value: string): Promise<string> {
-  const formatted = await prettier.format(value, {
+  const withFormattedCss = await Promise.all(
+    [value].map(async (html) => {
+      const matches = [
+        ...html.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi),
+      ]
+
+      let result = html
+
+      for (const match of matches) {
+        const formattedCss = await formatCssBlock(match[2])
+        const formattedStyle = `<style${match[1]}>\n${formattedCss}</style>`
+
+        result = result.replace(match[0], formattedStyle)
+      }
+
+      return result
+    }),
+  )
+
+  return prettier.format(withFormattedCss[0], {
     parser: 'html',
     plugins: [htmlPlugin],
     tabWidth: 2,
@@ -23,8 +44,23 @@ async function formatHtmlBlock(value: string): Promise<string> {
     htmlWhitespaceSensitivity: 'ignore',
     endOfLine: 'lf',
   })
+}
 
-  return formatted
+async function formatCssBlock(value: string): Promise<string> {
+  return prettier.format(value, {
+    parser: 'css',
+    plugins: [cssPlugin],
+    tabWidth: 2,
+    useTabs: false,
+    printWidth: 80,
+    endOfLine: 'lf',
+  })
+}
+
+function isStandaloneCss(value: string): boolean {
+  return (
+    !/[<>\[\]`]/.test(value) && /(?:^|\n)\s*[^{}\n]+\s*\{[\s\S]*?\}/.test(value)
+  )
 }
 
 function normalizeMarkdownHeadings(value: string): string {
@@ -53,6 +89,10 @@ function normalizeMarkdownHeadings(value: string): string {
 export async function formatRichText(value: string): Promise<string> {
   if (!value.trim()) return value
 
+  if (isStandaloneCss(value)) {
+    return formatCssBlock(value)
+  }
+
   const protectedBlocks: string[] = []
 
   const protectedValue = value.replace(
@@ -65,7 +105,7 @@ export async function formatRichText(value: string): Promise<string> {
   )
 
   const htmlProtectedValue = protectedValue.replace(
-    /<(div|section|article|header|footer|nav|main|aside|table|form|ul|ol|blockquote)\b[^>]*>[\s\S]*?<\/\1>/gi,
+    /<(style|div|section|article|header|footer|nav|main|aside|table|form|ul|ol|blockquote)\b[^>]*>[\s\S]*?<\/\1>/gi,
     (match) => {
       const placeholder = `RICH_TEXT_HTML_BLOCK_${protectedBlocks.length}_END`
       protectedBlocks.push(match)
@@ -97,7 +137,7 @@ export async function formatRichText(value: string): Promise<string> {
     const block = protectedBlocks[index]
 
     const isHtmlBlock =
-      /^<(div|section|article|header|footer|nav|main|aside|table|form|ul|ol|blockquote)\b/i.test(
+      /^<(style|div|section|article|header|footer|nav|main|aside|table|form|ul|ol|blockquote)\b/i.test(
         block,
       )
 
