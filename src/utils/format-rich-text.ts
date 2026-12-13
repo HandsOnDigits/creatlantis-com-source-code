@@ -9,6 +9,22 @@ function formatBbCode(value: string): string {
     .replace(/\[list(?:=1)?\]\s*/gi, (tag) => `${tag}\n`)
     .replace(/\s*\[\/list\]/gi, '\n[/list]')
     .replace(/\s*\[\*\]\s*/g, '\n[*] ')
+    .replace(/\[\*]\s*/g, '\n[*] ')
+    .replace(/\n{2,}(?=\[\*])/g, '\n')
+}
+
+async function formatHtmlBlock(value: string): Promise<string> {
+  const formatted = await prettier.format(value, {
+    parser: 'html',
+    plugins: [htmlPlugin],
+    tabWidth: 2,
+    useTabs: false,
+    printWidth: 100,
+    htmlWhitespaceSensitivity: 'ignore',
+    endOfLine: 'lf',
+  })
+
+  return formatted
 }
 
 function normalizeMarkdownHeadings(value: string): string {
@@ -25,6 +41,7 @@ function normalizeMarkdownHeadings(value: string): string {
           )
           // Add a space after Markdown heading markers.
           .replace(/^(#{1,6})(?=\S)(?!#)/gm, '$1 ')
+          .replace(/^(#{1,6}\s[^\n]+)\n(?!\n)(?=\S)/gm, '$1\n\n')
           // Add a blank line before Markdown headings.
           .replace(/([^\n])\n(#{1,6}(?:\s|$))/g, '$1\n\n$2')
           .replace(/([^\n])\n(<(?:div|p|section|blockquote)\b)/gi, '$1\n\n$2')
@@ -47,8 +64,17 @@ export async function formatRichText(value: string): Promise<string> {
     },
   )
 
-  const protectedBbCodeValue = protectedValue.replace(
-    /\[quote\]([\s\S]*?)\[\/quote\]/gi,
+  const htmlProtectedValue = protectedValue.replace(
+    /<(div|section|article|header|footer|nav|main|aside|table|form|ul|ol|blockquote)\b[^>]*>[\s\S]*?<\/\1>/gi,
+    (match) => {
+      const placeholder = `RICH_TEXT_HTML_BLOCK_${protectedBlocks.length}_END`
+      protectedBlocks.push(match)
+      return `\n\n${placeholder}\n\n`
+    },
+  )
+
+  const protectedBbCodeValue = htmlProtectedValue.replace(
+    /\[(quote|list)(?:=1)?\]([\s\S]*?)\[\/\1\]/gi,
     (match) => {
       const placeholder = `RICH_TEXT_BBCODE_BLOCK_${protectedBlocks.length}_END`
       protectedBlocks.push(match)
@@ -67,12 +93,25 @@ export async function formatRichText(value: string): Promise<string> {
     endOfLine: 'lf',
   })
 
-  formatted = formatBbCode(formatted)
+  for (let index = 0; index < protectedBlocks.length; index++) {
+    const block = protectedBlocks[index]
 
-  formatted = formatted.replace(
-    /RICH_TEXT_(?:CODE|BBCODE)_BLOCK_(\d+)_END/g,
-    (_, index: string) => protectedBlocks[Number(index)],
-  )
+    const isHtmlBlock =
+      /^<(div|section|article|header|footer|nav|main|aside|table|form|ul|ol|blockquote)\b/i.test(
+        block,
+      )
+
+    const restoredBlock = isHtmlBlock ? await formatHtmlBlock(block) : block
+
+    const placeholder = new RegExp(
+      `RICH_TEXT_(?:CODE|BBCODE|HTML)_BLOCK_${index}_END`,
+      'g',
+    )
+
+    formatted = formatted.replace(placeholder, () => restoredBlock)
+  }
+
+  formatted = formatBbCode(formatted)
 
   return formatted
 }
