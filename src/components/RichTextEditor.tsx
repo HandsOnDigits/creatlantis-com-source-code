@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { profilesApi } from '../api/index'
 import RichContent from './RichContent'
+import RichTextHighlight from './RichTextHighlight'
 
 interface RichTextEditorProps {
   value: string
@@ -352,20 +353,27 @@ function RichTextEditor({
           </div>
         </div>
 
-        <textarea
-          ref={textareaRef}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onSelect={saveTextSelection}
-          onKeyUp={saveTextSelection}
-          onMouseUp={saveTextSelection}
-          maxLength={maxLength}
-          rows={minRows}
-          disabled={disabled}
-          spellCheck
-          placeholder={placeholder}
-          className="p-4"
-        />
+        <div className="relative">
+          <RichTextHighlight value={value} />
+
+          <textarea
+            ref={textareaRef}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            onSelect={saveTextSelection}
+            onKeyUp={saveTextSelection}
+            onMouseUp={saveTextSelection}
+            maxLength={maxLength}
+            rows={minRows}
+            disabled={disabled}
+            spellCheck={false}
+            placeholder={placeholder}
+            className="border-style relative z-10 w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 text-transparent caret-current selection:bg-sky-500/30"
+            style={{
+              WebkitTextFillColor: 'transparent',
+            }}
+          />
+        </div>
 
         <div className="flex justify-end">
           <span className="text-xs opacity-60">
