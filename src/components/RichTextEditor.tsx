@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { profilesApi } from '../api/index'
 import RichContent from './RichContent'
 import RichTextHighlight from './RichTextHighlight'
+import { formatRichText } from '../utils/format-rich-text'
 
 interface RichTextEditorProps {
   value: string
@@ -89,6 +90,8 @@ function RichTextEditor({
   const [previewHtml, setPreviewHtml] = useState('')
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string | null>(null)
+
+  const [isFormatting, setIsFormatting] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -248,6 +251,47 @@ function RichTextEditor({
         start: textarea.selectionStart,
         end: textarea.selectionEnd,
       }
+    }
+  }
+
+  async function handleFormat() {
+    if (disabled || isFormatting) return
+
+    setIsFormatting(true)
+
+    try {
+      const formatted = await formatRichText(sourceRef.current)
+
+      if (formatted === sourceRef.current) return
+
+      if (maxLength !== undefined && formatted.length > maxLength) {
+        window.alert('Formatted text exceeds the maximum length.')
+        return
+      }
+
+      recordHistory()
+      sourceRef.current = formatted
+      activeColorSpanRef.current = null
+      onChange(formatted)
+
+      const textarea = textareaRef.current
+
+      if (textarea) {
+        requestAnimationFrame(() => {
+          textarea.focus()
+          textarea.setSelectionRange(formatted.length, formatted.length)
+        })
+      }
+    } catch (error) {
+      console.error('Rich text formatting failed:', error)
+
+      window.alert(
+        error instanceof Error
+          ? `Formatting failed: ${error.message}`
+          : 'Failed to format text. Check the browser console.',
+      )
+    } finally {
+      setIsFormatting(false)
     }
   }
 
@@ -477,6 +521,18 @@ function RichTextEditor({
               title="Redo (Ctrl+Y)"
             >
               Redo
+            </button>
+          </div>
+
+          <div className="bg-background-blend">
+            <button
+              type="button"
+              disabled={disabled || isFormatting || !value.trim()}
+              onClick={handleFormat}
+              className="hover:bg-background-blend rounded border border-current/30 px-3 py-1 text-sm disabled:opacity-50"
+              title="Format text"
+            >
+              {isFormatting ? 'Formatting...' : 'Format'}
             </button>
           </div>
 
