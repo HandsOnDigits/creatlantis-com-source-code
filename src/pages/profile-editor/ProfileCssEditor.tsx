@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { profilesApi } from '../../api/index'
 import { HorizontalHR } from '../../components/HRLines'
 import { getErrorMessage } from './profileEditor.utils'
+
+import RichTextHighlight from '../../components/RichTextHighlight'
 
 function ProfileCssEditor() {
   const [customCss, setCustomCss] = useState('')
@@ -10,6 +12,9 @@ function ProfileCssEditor() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const highlightRef = useRef<HTMLPreElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -77,18 +82,34 @@ function ProfileCssEditor() {
         <p className="text-sm opacity-60">Loading CSS editor...</p>
       ) : (
         <>
-          <textarea
-            value={customCss}
-            onChange={(event) => {
-              setCustomCss(event.target.value)
-              setSuccess(false)
-            }}
-            maxLength={50_000}
-            rows={20}
-            spellCheck={false}
-            className="bg-background-blend w-full resize-y rounded border border-current/30 p-4 font-mono text-sm"
-            placeholder="/* Your profile styles */"
-          />
+          <div className="relative min-h-120 overflow-hidden rounded border border-current/30">
+            <RichTextHighlight
+              value={customCss}
+              language="css"
+              highlightRef={highlightRef}
+            />
+
+            <textarea
+              value={customCss}
+              ref={textareaRef}
+              onScroll={(event) => {
+                if (highlightRef.current) {
+                  highlightRef.current.scrollTop = event.currentTarget.scrollTop
+                  highlightRef.current.scrollLeft =
+                    event.currentTarget.scrollLeft
+                }
+              }}
+              onChange={(event) => {
+                setCustomCss(event.target.value)
+                setSuccess(false)
+              }}
+              maxLength={50_000}
+              rows={20}
+              spellCheck={false}
+              className="relative z-10 block min-h-120 w-full resize-y overflow-auto bg-transparent p-4 font-mono text-sm leading-6 text-transparent caret-white selection:bg-sky-500/30"
+              placeholder="/* Your profile styles */"
+            />
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p>{customCss.length.toLocaleString()} / 50,000 characters</p>
