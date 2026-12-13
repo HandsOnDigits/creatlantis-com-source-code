@@ -1,6 +1,6 @@
 ﻿import NavTabs, { type NavTab } from '../../components/NavTabs'
 import { ProfileIcon } from '../../components/ProfileIcon'
-import { getMemberDuration } from '../../utils/memberDuration'
+import { getMemberDuration } from '../../utils/member-duration'
 
 import { type PublicProfile } from '../../api/index'
 
