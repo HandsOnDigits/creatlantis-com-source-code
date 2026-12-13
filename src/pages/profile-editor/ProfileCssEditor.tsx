@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { profilesApi } from '../../api/index'
 import { HorizontalHR } from '../../components/HRLines'
@@ -6,46 +6,23 @@ import { getErrorMessage } from './profileEditor.utils'
 
 import RichTextHighlight from '../../components/RichTextHighlight'
 
-function ProfileCssEditor() {
-  const [customCss, setCustomCss] = useState('')
-  const [loading, setLoading] = useState(true)
+interface ProfileCssEditorProps {
+  customCss: string
+  setCustomCss: React.Dispatch<React.SetStateAction<string>>
+  loading: boolean
+}
+
+function ProfileCssEditor({
+  customCss,
+  setCustomCss,
+  loading,
+}: ProfileCssEditorProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const highlightRef = useRef<HTMLPreElement>(null)
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadCss() {
-      try {
-        setLoading(true)
-        setError(null)
-
-        const response = await profilesApi.getMyCustomization()
-
-        if (!cancelled) {
-          setCustomCss(response.data.customCss ?? '')
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(getErrorMessage(err, 'Failed to load custom CSS.'))
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    loadCss()
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   async function saveCss() {
     try {

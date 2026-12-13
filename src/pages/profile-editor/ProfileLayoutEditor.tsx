@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
@@ -33,9 +33,17 @@ import {
   updateLayoutWidgets,
 } from './profileEditor.utils'
 
-function ProfileLayoutEditor() {
-  const [layout, setLayout] = useState<ProfileLayout | null>(null)
-  const [loading, setLoading] = useState(true)
+interface ProfileLayoutEditorProps {
+  layout: ProfileLayout | null
+  setLayout: React.Dispatch<React.SetStateAction<ProfileLayout | null>>
+  loading: boolean
+}
+
+function ProfileLayoutEditor({
+  layout,
+  setLayout,
+  loading,
+}: ProfileLayoutEditorProps) {
   const [savingLayout, setSavingLayout] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [layoutSuccess, setLayoutSuccess] = useState(false)
@@ -51,38 +59,6 @@ function ProfileLayoutEditor() {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   )
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadEditor() {
-      try {
-        setLoading(true)
-        setError(null)
-
-        const layoutResponse = await profilesApi.getMyLayout()
-
-        if (cancelled) return
-
-        const currentLayout = layoutResponse.data.layout
-        setLayout(currentLayout)
-      } catch (err) {
-        if (!cancelled) {
-          setError(getErrorMessage(err, 'Failed to load profile editor.'))
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    loadEditor()
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   async function saveLayout() {
     if (!layout) return

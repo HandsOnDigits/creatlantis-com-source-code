@@ -11,6 +11,7 @@ import ProfileWidget from './ProfileWidget'
 import type { ProfileLink } from '../../api/profiles'
 
 interface ProfileTabProps {
+  preview?: boolean
   profile: PublicProfile
   customization: PublicProfileCustomization | null
   layout: ProfileLayout
@@ -60,6 +61,7 @@ interface ProfileTabProps {
 }
 
 function ProfileTab({
+  preview = false,
   profile,
   customization,
   layout,
@@ -120,7 +122,7 @@ function ProfileTab({
         watchersHasMore={watchersHasMore}
         watchersMoreLoading={watchersMoreLoading}
         onLoadMoreWatchers={onLoadMoreWatchers}
-        canEditWidgets={canEditWidgets}
+        canEditWidgets={preview ? false : canEditWidgets}
         onUpdateWidgetConfig={onUpdateWidgetConfig}
         savingWidgetConfig={savingWidgetConfig}
         widgetConfigError={widgetConfigError}
