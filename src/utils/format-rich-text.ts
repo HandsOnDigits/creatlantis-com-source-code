@@ -15,37 +15,6 @@ function formatBbCode(value: string): string {
     .replace(/\n{2,}(?=\[\*])/g, '\n')
 }
 
-async function formatHtmlBlock(value: string): Promise<string> {
-  const withFormattedCss = await Promise.all(
-    [value].map(async (html) => {
-      const matches = [
-        ...html.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi),
-      ]
-
-      let result = html
-
-      for (const match of matches) {
-        const formattedCss = await formatCssBlock(match[2])
-        const formattedStyle = `<style${match[1]}>\n${formattedCss}</style>`
-
-        result = result.replace(match[0], formattedStyle)
-      }
-
-      return result
-    }),
-  )
-
-  return prettier.format(withFormattedCss[0], {
-    parser: 'html',
-    plugins: [htmlPlugin],
-    tabWidth: 2,
-    useTabs: false,
-    printWidth: 100,
-    htmlWhitespaceSensitivity: 'ignore',
-    endOfLine: 'lf',
-  })
-}
-
 async function formatCssBlock(value: string): Promise<string> {
   return prettier.format(value, {
     parser: 'css',
@@ -86,8 +55,26 @@ function normalizeMarkdownHeadings(value: string): string {
     .join('')
 }
 
+function isHtmlDocument(value: string): boolean {
+  return /^\s*<(?:!doctype|html|head|body|div|section|article|header|footer|nav|main|aside|table|form|ul|ol|blockquote|p)\b/i.test(
+    value,
+  )
+}
+
 export async function formatRichText(value: string): Promise<string> {
   if (!value.trim()) return value
+
+  if (isHtmlDocument(value)) {
+    return prettier.format(value, {
+      parser: 'html',
+      plugins: [htmlPlugin],
+      tabWidth: 2,
+      useTabs: false,
+      printWidth: 100,
+      htmlWhitespaceSensitivity: 'ignore',
+      endOfLine: 'lf',
+    })
+  }
 
   if (isStandaloneCss(value)) {
     return formatCssBlock(value)
@@ -104,16 +91,7 @@ export async function formatRichText(value: string): Promise<string> {
     },
   )
 
-  const htmlProtectedValue = protectedValue.replace(
-    /<(style|div|section|article|header|footer|nav|main|aside|table|form|ul|ol|blockquote)\b[^>]*>[\s\S]*?<\/\1>/gi,
-    (match) => {
-      const placeholder = `RICH_TEXT_HTML_BLOCK_${protectedBlocks.length}_END`
-      protectedBlocks.push(match)
-      return `\n\n${placeholder}\n\n`
-    },
-  )
-
-  const protectedBbCodeValue = htmlProtectedValue.replace(
+  const protectedBbCodeValue = protectedValue.replace(
     /\[(quote|list)(?:=1)?\]([\s\S]*?)\[\/\1\]/gi,
     (match) => {
       const placeholder = `RICH_TEXT_BBCODE_BLOCK_${protectedBlocks.length}_END`
@@ -134,17 +112,10 @@ export async function formatRichText(value: string): Promise<string> {
   })
 
   for (let index = 0; index < protectedBlocks.length; index++) {
-    const block = protectedBlocks[index]
-
-    const isHtmlBlock =
-      /^<(style|div|section|article|header|footer|nav|main|aside|table|form|ul|ol|blockquote)\b/i.test(
-        block,
-      )
-
-    const restoredBlock = isHtmlBlock ? await formatHtmlBlock(block) : block
+    const restoredBlock = protectedBlocks[index]
 
     const placeholder = new RegExp(
-      `RICH_TEXT_(?:CODE|BBCODE|HTML)_BLOCK_${index}_END`,
+      `RICH_TEXT_(?:CODE|BBCODE)_BLOCK_${index}_END`,
       'g',
     )
 
