@@ -5,6 +5,7 @@ import { HorizontalHR } from '../../components/HRLines'
 import { getErrorMessage } from './profileEditor.utils'
 
 import RichTextHighlight from '../../components/RichTextHighlight'
+import { formatCssBlock } from '../../utils/format-rich-text'
 
 interface ProfileCssEditorPanelProps {
   customCss: string
@@ -23,6 +24,18 @@ function ProfileCssEditorPanel({
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const highlightRef = useRef<HTMLPreElement>(null)
+
+  async function handleFormatCss() {
+    try {
+      setError(null)
+      setSuccess(false)
+
+      const formatted = await formatCssBlock(customCss)
+      setCustomCss(formatted)
+    } catch {
+      setError('Failed to format CSS. Check your CSS syntax.')
+    }
+  }
 
   async function saveCss() {
     try {
@@ -91,14 +104,25 @@ function ProfileCssEditorPanel({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p>{customCss.length.toLocaleString()} / 50,000 characters</p>
 
-            <button
-              type="button"
-              onClick={saveCss}
-              disabled={saving}
-              className="save"
-            >
-              {saving ? 'Saving...' : 'Save CSS'}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleFormatCss}
+                disabled={saving || !customCss.trim()}
+                className="secondary"
+              >
+                Format
+              </button>
+
+              <button
+                type="button"
+                onClick={saveCss}
+                disabled={saving}
+                className="save"
+              >
+                {saving ? 'Saving...' : 'Save CSS'}
+              </button>
+            </div>
           </div>
         </>
       )}

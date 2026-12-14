@@ -15,7 +15,7 @@ function formatBbCode(value: string): string {
     .replace(/\n{2,}(?=\[\*])/g, '\n')
 }
 
-async function formatCssBlock(value: string): Promise<string> {
+export async function formatCssBlock(value: string): Promise<string> {
   return prettier.format(value, {
     parser: 'css',
     plugins: [cssPlugin],
