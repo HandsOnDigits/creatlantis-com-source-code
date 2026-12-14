@@ -94,9 +94,13 @@ function ProfileCssEditor({
             style={getProfileBackgroundStyle(previewProps.customization)}
             data-profile-id={profileTabProps.profile.id}
           >
-            <style>{scopeProfileCss(customCss)}</style>
+            <div className="ca-public-profile-content">
+              <style>
+                {scopeProfileCss(customCss, '.ca-public-profile-content')}
+              </style>
 
-            <ProfileTab {...previewProps} preview />
+              <ProfileTab {...previewProps} preview />
+            </div>
           </div>
 
           <DraggableCssEditor

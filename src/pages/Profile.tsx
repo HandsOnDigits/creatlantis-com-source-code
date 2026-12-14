@@ -395,8 +395,6 @@ function Profile() {
       style={getProfileBackgroundStyle(customization)}
       data-profile-id={profile.id}
     >
-      <style>{scopeProfileCss(customization?.customCss ?? '')}</style>
-
       {/* Profile actions */}
       <div className="bg-bg absolute right-0 m-4 flex flex-wrap items-start gap-2">
         {user && profile.identityId !== user.identityId && (
@@ -439,78 +437,87 @@ function Profile() {
         onSave={() => void saveSpotlight()}
       />
 
-      {/* Profile tab */}
-      {activeTab === 'profile' && (
-        <ProfileTab
-          profile={profile}
-          customization={customization}
-          layout={layout}
-          canEditWidgets={user?.identityId === profile.identityId}
-          onUpdateWidgetConfig={updateWidgetConfig}
-          savingWidgetConfig={savingWidgetConfig}
-          widgetConfigError={widgetConfigError}
-          galleryPosts={galleryPosts}
-          galleryLoading={galleryLoading}
-          galleryHasMore={galleryHasMore}
-          onLoadMoreGallery={loadMoreGallery}
-          journalPosts={journalPosts}
-          journalLoading={journalLoading}
-          journalHasMore={journalHasMore}
-          onLoadMoreJournal={loadMoreJournal}
-          spotlightPosts={spotlightPosts}
-          onEditSpotlight={openSpotlightEditor}
-          favoritePosts={favoritePosts}
-          favoritesLoading={favoritesLoading}
-          friends={friends}
-          friendsLoading={friendsLoading}
-          watchers={watchers}
-          watchersLoading={watchersLoading}
-          friendsHasMore={friendsHasMore}
-          friendsMoreLoading={friendsMoreLoading}
-          onLoadMoreFriends={loadMoreFriends}
-          watchersHasMore={watchersHasMore}
-          watchersMoreLoading={watchersMoreLoading}
-          onLoadMoreWatchers={loadMoreWatchers}
-        />
-      )}
+      <div className="ca-public-profile-content">
+        <style>
+          {scopeProfileCss(
+            customization?.customCss ?? '',
+            '.ca-public-profile-content',
+          )}
+        </style>
 
-      {/* Content tab */}
-      {activeTab === 'content' && (
-        <ContentTab
-          posts={contentPosts}
-          loading={contentLoading}
-          hasMore={contentHasMore}
-          showFolders={isOwnProfile}
-          username={username ?? ''}
-          onLoadMore={loadMoreContent}
-          onPostMoved={(postId) => {
-            removeContentPost(postId)
-            setFolderRefreshKey((current) => current + 1)
-          }}
-          onPostDeleted={(postId) => {
-            removeContentPost(postId)
-            setFolderRefreshKey((current) => current + 1)
-          }}
-          folderRefreshKey={folderRefreshKey}
-        />
-      )}
+        {/* Profile tab */}
+        {activeTab === 'profile' && (
+          <ProfileTab
+            profile={profile}
+            customization={customization}
+            layout={layout}
+            canEditWidgets={user?.identityId === profile.identityId}
+            onUpdateWidgetConfig={updateWidgetConfig}
+            savingWidgetConfig={savingWidgetConfig}
+            widgetConfigError={widgetConfigError}
+            galleryPosts={galleryPosts}
+            galleryLoading={galleryLoading}
+            galleryHasMore={galleryHasMore}
+            onLoadMoreGallery={loadMoreGallery}
+            journalPosts={journalPosts}
+            journalLoading={journalLoading}
+            journalHasMore={journalHasMore}
+            onLoadMoreJournal={loadMoreJournal}
+            spotlightPosts={spotlightPosts}
+            onEditSpotlight={openSpotlightEditor}
+            favoritePosts={favoritePosts}
+            favoritesLoading={favoritesLoading}
+            friends={friends}
+            friendsLoading={friendsLoading}
+            watchers={watchers}
+            watchersLoading={watchersLoading}
+            friendsHasMore={friendsHasMore}
+            friendsMoreLoading={friendsMoreLoading}
+            onLoadMoreFriends={loadMoreFriends}
+            watchersHasMore={watchersHasMore}
+            watchersMoreLoading={watchersMoreLoading}
+            onLoadMoreWatchers={loadMoreWatchers}
+          />
+        )}
 
-      {/* Faves tab */}
-      {activeTab === 'faves' && showFaves && (
-        <ContentTab
-          posts={favoritePosts}
-          loading={favoritesLoading}
-          hasMore={false}
-          onLoadMore={() => {}}
-          emptyMessage="No favorite posts yet."
-          onPostMoved={() => {}}
-          onPostDeleted={() => {}}
-          folderRefreshKey={folderRefreshKey}
-        />
-      )}
+        {/* Content tab */}
+        {activeTab === 'content' && (
+          <ContentTab
+            posts={contentPosts}
+            loading={contentLoading}
+            hasMore={contentHasMore}
+            showFolders={isOwnProfile}
+            username={username ?? ''}
+            onLoadMore={loadMoreContent}
+            onPostMoved={(postId) => {
+              removeContentPost(postId)
+              setFolderRefreshKey((current) => current + 1)
+            }}
+            onPostDeleted={(postId) => {
+              removeContentPost(postId)
+              setFolderRefreshKey((current) => current + 1)
+            }}
+            folderRefreshKey={folderRefreshKey}
+          />
+        )}
 
-      {/* References tab */}
-      {activeTab === 'references' && isOwnProfile && <ReferencesTab />}
+        {/* Faves tab */}
+        {activeTab === 'faves' && showFaves && (
+          <ContentTab
+            posts={favoritePosts}
+            loading={favoritesLoading}
+            hasMore={false}
+            onLoadMore={() => {}}
+            emptyMessage="No favorite posts yet."
+            onPostMoved={() => {}}
+            onPostDeleted={() => {}}
+            folderRefreshKey={folderRefreshKey}
+          />
+        )}
+
+        {/* References tab */}
+        {activeTab === 'references' && isOwnProfile && <ReferencesTab />}
+      </div>
     </main>
   )
 }

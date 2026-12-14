@@ -1,4 +1,5 @@
 import postcss, { type AtRule, type Rule } from 'postcss'
+import postcssNested from 'postcss-nested'
 
 const DEFAULT_SCOPE_SELECTOR = '.ca-public-profile'
 
@@ -11,13 +12,7 @@ const BLOCKED_AT_RULES = new Set([
 ])
 
 function scopeRule(rule: Rule, scopeSelector: string): void {
-  const selectors: string[] = []
-
-  // PostCSS parses selector lists without splitting commas inside functions.
-  // We use its selector parser through the rule's selector text below.
-  const parts = rule.selectors
-
-  for (const selector of parts) {
+  rule.selectors = rule.selectors.map((selector) => {
     const trimmed = selector.trim()
 
     if (
@@ -28,14 +23,10 @@ function scopeRule(rule: Rule, scopeSelector: string): void {
       throw new Error('Unsupported global CSS selector')
     }
 
-    selectors.push(
-      trimmed.startsWith(scopeSelector)
-        ? trimmed
-        : `${scopeSelector} ${trimmed}`,
-    )
-  }
-
-  rule.selector = selectors.join(', ')
+    return trimmed.startsWith(scopeSelector)
+      ? trimmed
+      : `${scopeSelector} ${trimmed}`
+  })
 }
 
 function processContainer(
@@ -45,12 +36,11 @@ function processContainer(
   for (const node of [...(container.nodes ?? [])]) {
     if (node.type === 'atrule') {
       const atRule = node as AtRule
+      const atRuleName = atRule.name.toLowerCase()
 
-      if (BLOCKED_AT_RULES.has(atRule.name.toLowerCase())) {
+      if (BLOCKED_AT_RULES.has(atRuleName)) {
         throw new Error('Unsupported CSS at-rule')
       }
-
-      const atRuleName = atRule.name.toLowerCase()
 
       if (
         atRuleName === 'media' ||
@@ -67,7 +57,6 @@ function processContainer(
         atRuleName === '-webkit-keyframes' ||
         atRuleName === 'font-face'
       ) {
-        // These rules must not have their contents profile-scoped.
         continue
       }
 
@@ -90,7 +79,11 @@ export function scopeProfileCss(
 
   try {
     const root = postcss.parse(css)
+
+    postcss([postcssNested()]).process(root, { from: undefined }).sync()
+
     processContainer(root, scopeSelector)
+
     return root.toString()
   } catch {
     // Invalid or unsupported CSS is not applied.
