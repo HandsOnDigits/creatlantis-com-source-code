@@ -6,7 +6,6 @@ const BLOCKED_AT_RULES = new Set([
   'import',
   'charset',
   'namespace',
-  'font-face',
   'page',
   'property',
 ])
@@ -63,8 +62,12 @@ function processContainer(
         continue
       }
 
-      if (atRuleName === 'keyframes' || atRuleName === '-webkit-keyframes') {
-        // Keyframe selectors (from, to, percentages) must not be profile-scoped.
+      if (
+        atRuleName === 'keyframes' ||
+        atRuleName === '-webkit-keyframes' ||
+        atRuleName === 'font-face'
+      ) {
+        // These rules must not have their contents profile-scoped.
         continue
       }
 
