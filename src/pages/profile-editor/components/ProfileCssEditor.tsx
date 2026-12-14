@@ -73,6 +73,16 @@ function ProfileCssEditor({
     return <p>Loading profile preview...</p>
   }
 
+  const previewProps = {
+    ...profileTabProps,
+    customization: profileTabProps.customization
+      ? {
+          ...profileTabProps.customization,
+          customCss,
+        }
+      : null,
+  }
+
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
       <section className="relative flex flex-col gap-4">
@@ -81,12 +91,12 @@ function ProfileCssEditor({
         <div className="relative min-h-screen overflow-hidden rounded-lg">
           <div
             className="ca-public-profile absolute inset-0 overflow-auto"
-            style={getProfileBackgroundStyle(profileTabProps.customization)}
+            style={getProfileBackgroundStyle(previewProps.customization)}
             data-profile-id={profileTabProps.profile.id}
           >
             <style>{scopeProfileCss(customCss)}</style>
 
-            <ProfileTab {...profileTabProps} preview />
+            <ProfileTab {...previewProps} preview />
           </div>
 
           <DraggableCssEditor
