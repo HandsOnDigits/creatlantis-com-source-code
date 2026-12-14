@@ -109,7 +109,7 @@ function ProfileCssEditorPanel({
                 type="button"
                 onClick={handleFormatCss}
                 disabled={saving || !customCss.trim()}
-                className="secondary"
+                className="edit"
               >
                 Format
               </button>
