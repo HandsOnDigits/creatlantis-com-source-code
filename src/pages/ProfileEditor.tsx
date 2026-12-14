@@ -4,8 +4,6 @@ import { useAuth } from '../components/AuthContext'
 
 import NavTabs, { type NavTab } from '../components/NavTabs'
 
-import { HorizontalHR } from '../components/HRLines'
-
 import { useProfileContent } from './profile/useProfileContent'
 import { useSpotlightEditor } from './profile/useSpotlightEditor'
 import ProfileCssEditor from './profile-editor/components/ProfileCssEditor'
@@ -135,27 +133,27 @@ function ProfileEditor() {
 
   return (
     <main className="mx-auto flex min-h-screen flex-col gap-8">
-      <NavTabs
-        tabs={tabs}
-        activeTab={activeTab}
-        onChange={(tab) => {
-          if (
-            tab === 'layout' ||
-            tab === 'profile' ||
-            tab === 'background' ||
-            tab === 'css'
-          ) {
-            setActiveTab(tab)
-          }
-        }}
-        ariaLabel="Profile editor sections"
-      />
+      <div className="flex flex-col items-center">
+        <NavTabs
+          tabs={tabs}
+          activeTab={activeTab}
+          onChange={(tab) => {
+            if (
+              tab === 'layout' ||
+              tab === 'profile' ||
+              tab === 'background' ||
+              tab === 'css'
+            ) {
+              setActiveTab(tab)
+            }
+          }}
+          ariaLabel="Profile editor sections"
+        >
+          <h1 className="mr-2 text-3xl font-bold">Profile Editor</h1>
+        </NavTabs>
 
-      <header>
-        <h1 className="big-text font-bold">Profile Editor</h1>
-        <p className="mt-2 opacity-60">Customize your CreAtlantis profile.</p>
-        <HorizontalHR />
-      </header>
+        <div className="light-to-dark-gradient h-8"></div>
+      </div>
 
       {activeTab === 'layout' && (
         <ProfileLayoutEditor

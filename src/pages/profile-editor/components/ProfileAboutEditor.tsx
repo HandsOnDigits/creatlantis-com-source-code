@@ -77,18 +77,19 @@ function ProfileAboutEditor() {
         <p className="text-sm opacity-60">Loading About me...</p>
       ) : (
         <>
-          <RichTextEditor
-            value={description}
-            onChange={(value) => {
-              setDescription(value)
-              setSuccess(false)
-            }}
-            maxLength={20_000}
-            minRows={10}
-            placeholder="Tell visitors about yourself..."
-            disabled={saving}
-          />
-
+          <div className="self-center">
+            <RichTextEditor
+              value={description}
+              onChange={(value) => {
+                setDescription(value)
+                setSuccess(false)
+              }}
+              maxLength={20_000}
+              minRows={10}
+              placeholder="Tell visitors about yourself..."
+              disabled={saving}
+            />
+          </div>
           <div className="light-to-dark-gradient flex justify-center gap-3">
             <VerticalHR />
 
