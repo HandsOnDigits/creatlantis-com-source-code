@@ -6,17 +6,17 @@ import { getErrorMessage } from './profileEditor.utils'
 
 import RichTextHighlight from '../../components/RichTextHighlight'
 
-interface ProfileCssEditorProps {
+interface ProfileCssEditorPanelProps {
   customCss: string
   setCustomCss: React.Dispatch<React.SetStateAction<string>>
   loading: boolean
 }
 
-function ProfileCssEditor({
+function ProfileCssEditorPanel({
   customCss,
   setCustomCss,
   loading,
-}: ProfileCssEditorProps) {
+}: ProfileCssEditorPanelProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -118,4 +118,4 @@ function ProfileCssEditor({
   )
 }
 
-export default ProfileCssEditor
+export default ProfileCssEditorPanel

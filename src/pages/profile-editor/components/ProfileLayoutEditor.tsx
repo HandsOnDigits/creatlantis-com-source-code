@@ -18,11 +18,11 @@ import {
   profilesApi,
   type ProfileLayout,
   type ProfileWidget,
-} from '../../api/index'
+} from '../../../api/index'
 
-import { HorizontalHR, VerticalHR } from '../../components/HRLines'
+import { HorizontalHR, VerticalHR } from '../../../components/HRLines'
 
-import { WidgetColumn, WidgetPicker } from './ProfileEditorComponents'
+import { WidgetColumn, WidgetPicker } from '../ProfileEditorComponents'
 
 import {
   getErrorMessage,
@@ -31,7 +31,7 @@ import {
   profileCollisionDetection,
   shouldInsertAfter,
   updateLayoutWidgets,
-} from './profileEditor.utils'
+} from '../profileEditor.utils'
 
 interface ProfileLayoutEditorProps {
   layout: ProfileLayout | null

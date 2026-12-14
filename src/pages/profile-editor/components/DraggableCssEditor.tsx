@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 
 import { useDraggable } from '@dnd-kit/core'
 
-import ProfileCssEditor from './ProfileCssEditor'
+import ProfileCssEditorPanel from '../ProfileCssEditorPanel'
 
 interface DraggableCssEditorProps {
   customCss: string
@@ -126,7 +126,7 @@ function DraggableCssEditor({
         <span className="">Drag to move</span>
       </div>
 
-      <ProfileCssEditor
+      <ProfileCssEditorPanel
         customCss={customCss}
         setCustomCss={setCustomCss}
         loading={loading}

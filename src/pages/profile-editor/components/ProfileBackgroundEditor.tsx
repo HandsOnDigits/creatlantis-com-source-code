@@ -6,14 +6,14 @@ import {
   referencesApi,
   type Folder,
   type ProfileBackgroundConfig,
-} from '../../api/index'
+} from '../../../api/index'
 
-import { HorizontalHR } from '../../components/HRLines'
+import { HorizontalHR } from '../../../components/HRLines'
 
-import GradientEditor from './background/GradientEditor'
-import SolidColorEditor from './background/SolidColorEditor'
-import ImageBackgroundEditor from './background/ImageBackgroundEditor'
-import BackgroundPreview from './background/BackgroundPreview'
+import GradientEditor from '../background/GradientEditor'
+import SolidColorEditor from '../background/SolidColorEditor'
+import ImageBackgroundEditor from '../background/ImageBackgroundEditor'
+import BackgroundPreview from '../background/BackgroundPreview'
 
 function ProfileBackgroundEditor() {
   const [background, setBackground] = useState<ProfileBackgroundConfig>({

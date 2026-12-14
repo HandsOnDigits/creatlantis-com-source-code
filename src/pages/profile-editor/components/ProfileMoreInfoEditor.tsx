@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import { profilesApi, type ProfileMoreInfo } from '../../api/index'
-import { HorizontalHR, VerticalHR } from '../../components/HRLines'
-import { getErrorMessage } from './profileEditor.utils'
+import { profilesApi, type ProfileMoreInfo } from '../../../api/index'
+import { HorizontalHR, VerticalHR } from '../../../components/HRLines'
+import { getErrorMessage } from '../profileEditor.utils'
 
 const EMPTY_MORE_INFO: ProfileMoreInfo = {
   hobbies: [],

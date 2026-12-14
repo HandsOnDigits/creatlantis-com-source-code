@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 
-import { profilesApi } from '../../api/index'
-import { HorizontalHR, VerticalHR } from '../../components/HRLines'
-import RichTextEditor from '../../components/RichTextEditor'
-import { getErrorMessage } from './profileEditor.utils'
+import { profilesApi } from '../../../api/index'
+import { HorizontalHR, VerticalHR } from '../../../components/HRLines'
+import RichTextEditor from '../../../components/RichTextEditor'
+import { getErrorMessage } from '../profileEditor.utils'
 
 function ProfileAboutEditor() {
   const [description, setDescription] = useState('')
