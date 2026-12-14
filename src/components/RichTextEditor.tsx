@@ -578,7 +578,7 @@ function RichTextEditor({
           </div>
         </div>
 
-        <div className="relative min-h-200">
+        <div className="relative min-h-200 w-full">
           <RichTextHighlight value={value} />
 
           <textarea
@@ -609,7 +609,7 @@ function RichTextEditor({
         </div>
       </div>
 
-      <aside className="flex flex-col gap-2">
+      <aside className="flex w-1/2 flex-col gap-2">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold">Preview</h3>
           {previewLoading && (

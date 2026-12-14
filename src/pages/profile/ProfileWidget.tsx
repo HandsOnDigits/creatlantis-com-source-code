@@ -8,6 +8,7 @@ import LinksWidgetEditor from './LinksWidgetEditor'
 
 import { ProfileIcon } from '../../components/ProfileIcons'
 import { HorizontalHR } from '../../components/HRLines'
+import WidgetEditorModal from '../profile-editor/components/WidgetEditorModal'
 
 /* Icons */
 import editIcon from '../../assets/images/icons/editIcon.webp'
@@ -549,43 +550,29 @@ export default function ProfileWidget({
             <div className="bg-bg flex justify-end">
               <button
                 type="button"
-                onClick={() => setIsEditing((current) => !current)}
-                className={isEditing ? 'submit' : 'bg-background-blend'}
-                title={isEditing ? 'Save Custom Text' : 'Edit Custom Text'}
-                aria-label={isEditing ? 'Save Custom Text' : 'Edit Custom Text'}
+                onClick={() => setIsEditing(true)}
+                className="bg-background-blend"
+                title="Edit Custom Text"
+                aria-label="Edit Custom Text"
               >
-                {isEditing ? 'Done' : <img src={editIcon} />}
+                <img src={editIcon} />
               </button>
             </div>
           )}
 
-          {canEditWidgets && isEditing ? (
-            <div className="bg-bg flex flex-col gap-3">
-              <div className="border-style p-4">
-                <textarea
-                  defaultValue={widget.config?.content ?? ''}
-                  placeholder="Write your custom text..."
-                  maxLength={20000}
-                  rows={5}
-                  className="min-h-100 w-full resize-y p-3"
-                  onBlur={(event) =>
-                    void onUpdateWidgetConfig(widget.id, {
-                      content: event.target.value,
-                    })
-                  }
-                />
+          <RichContent html={widget.config?.content ?? ''} />
 
-                {savingWidgetConfig && (
-                  <p className="text-xs opacity-50">Saving...</p>
-                )}
-
-                {widgetConfigError && (
-                  <p className="error-feedback">{widgetConfigError}</p>
-                )}
-              </div>
-            </div>
-          ) : (
-            <RichContent html={widget.config?.content ?? ''} />
+          {canEditWidgets && isEditing && (
+            <WidgetEditorModal
+              widgetId={widget.id}
+              initialContent={widget.config?.content ?? ''}
+              saving={savingWidgetConfig}
+              error={widgetConfigError}
+              onSave={(widgetId, content) =>
+                onUpdateWidgetConfig(widgetId, { content })
+              }
+              onClose={() => setIsEditing(false)}
+            />
           )}
         </section>
       )
