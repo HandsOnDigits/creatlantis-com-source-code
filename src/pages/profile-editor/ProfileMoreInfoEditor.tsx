@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { profilesApi, type ProfileMoreInfo } from '../../api/index'
-import { HorizontalHR } from '../../components/HRLines'
+import { HorizontalHR, VerticalHR } from '../../components/HRLines'
 import { getErrorMessage } from './profileEditor.utils'
 
 const EMPTY_MORE_INFO: ProfileMoreInfo = {
@@ -125,7 +125,7 @@ function ProfileMoreInfoEditor() {
                 }}
                 maxLength={3030}
                 rows={3}
-                className="bg-background-blend w-full resize-y rounded border border-current/30 p-3"
+                className="w-full resize-y p-3"
                 placeholder="Enter one item per line"
               />
             </label>
@@ -154,7 +154,7 @@ function ProfileMoreInfoEditor() {
                   }}
                   maxLength={50}
                   placeholder="Field name"
-                  className="w-full rounded border border-current/30 bg-transparent p-2"
+                  className="border-style bg-background-blend w-full p-2"
                 />
 
                 <textarea
@@ -173,12 +173,12 @@ function ProfileMoreInfoEditor() {
                   maxLength={500}
                   rows={2}
                   placeholder="Field value"
-                  className="w-full rounded border border-current/30 bg-transparent p-2"
+                  className="w-full resize-y p-3"
                 />
 
                 <button
                   type="button"
-                  className="cancel self-start"
+                  className="delete self-start"
                   onClick={() => {
                     setMoreInfo((current) => ({
                       ...current,
@@ -189,45 +189,49 @@ function ProfileMoreInfoEditor() {
                     setSuccess(false)
                   }}
                 >
-                  Remove field
+                  Remove
                 </button>
               </div>
             ))}
 
-            <button
-              type="button"
-              className="cancel self-start"
-              disabled={moreInfo.customFields.length >= 30}
-              onClick={() => {
-                setMoreInfo((current) => ({
-                  ...current,
-                  customFields: [
-                    ...current.customFields,
-                    { label: '', value: '' },
-                  ],
-                }))
-                setSuccess(false)
-              }}
-            >
-              Add custom field
-            </button>
-          </div>
+            <div className="light-to-dark-gradient flex justify-center gap-3">
+              <VerticalHR />
 
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={saveMoreInfo}
-              disabled={saving}
-              className="save"
-            >
-              {saving ? 'Saving...' : 'Save More info'}
-            </button>
+              <button
+                type="button"
+                className="cancel self-start"
+                disabled={moreInfo.customFields.length >= 30}
+                onClick={() => {
+                  setMoreInfo((current) => ({
+                    ...current,
+                    customFields: [
+                      ...current.customFields,
+                      { label: '', value: '' },
+                    ],
+                  }))
+                  setSuccess(false)
+                }}
+              >
+                Add custom field
+              </button>
 
-            {success && (
-              <p role="status" className="text-green-500">
-                More info saved.
-              </p>
-            )}
+              <button
+                type="button"
+                onClick={saveMoreInfo}
+                disabled={saving}
+                className="save"
+              >
+                {saving ? 'Saving...' : 'Save'}
+              </button>
+
+              {success && (
+                <p role="status" className="text-green-500">
+                  More info saved.
+                </p>
+              )}
+
+              <VerticalHR />
+            </div>
           </div>
         </>
       )}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { profilesApi } from '../../api/index'
-import { HorizontalHR } from '../../components/HRLines'
+import { HorizontalHR, VerticalHR } from '../../components/HRLines'
 import RichTextEditor from '../../components/RichTextEditor'
 import { getErrorMessage } from './profileEditor.utils'
 
@@ -89,15 +89,19 @@ function ProfileAboutEditor() {
             disabled={saving}
           />
 
-          <div className="flex justify-end">
+          <div className="light-to-dark-gradient flex justify-center gap-3">
+            <VerticalHR />
+
             <button
               type="button"
               onClick={saveDescription}
               disabled={saving}
               className="save"
             >
-              {saving ? 'Saving...' : 'Save About me'}
+              {saving ? 'Saving...' : 'Save'}
             </button>
+
+            <VerticalHR />
           </div>
         </>
       )}

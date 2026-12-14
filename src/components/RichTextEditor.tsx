@@ -493,7 +493,7 @@ function RichTextEditor({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex items-center gap-4 max-lg:flex-col">
       <div className="flex flex-col gap-2">
         <div
           role="toolbar"
@@ -609,7 +609,7 @@ function RichTextEditor({
         </div>
       </div>
 
-      <section className="flex flex-col gap-2">
+      <aside className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold">Preview</h3>
           {previewLoading && (
@@ -622,7 +622,7 @@ function RichTextEditor({
             {previewError}
           </p>
         ) : previewHtml ? (
-          <div className="bg-background-blend border-style min-h-24 p-4">
+          <div className="bg-background-blend border-style min-h-200 p-4">
             <RichContent html={previewHtml} />
           </div>
         ) : (
@@ -630,7 +630,7 @@ function RichTextEditor({
             Your formatted text preview will appear here.
           </p>
         )}
-      </section>
+      </aside>
     </div>
   )
 }

@@ -20,7 +20,7 @@ import {
   type ProfileWidget,
 } from '../../api/index'
 
-import { HorizontalHR } from '../../components/HRLines'
+import { HorizontalHR, VerticalHR } from '../../components/HRLines'
 
 import { WidgetColumn, WidgetPicker } from './ProfileEditorComponents'
 
@@ -238,38 +238,42 @@ function ProfileLayoutEditor({
         </p>
       </div>
 
-      <WidgetPicker layout={layout} onAdd={addWidget} />
+      <div className="self-center lg:w-2/3">
+        <WidgetPicker layout={layout} onAdd={addWidget} />
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={profileCollisionDetection}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
-      >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {layout.columns.map((column) => (
-            <WidgetColumn
-              key={column.id}
-              column={column}
-              widgetIds={column.widgets.map((widget) => widget.id)}
-              onRemove={removeWidget}
-              onConfigChange={updateWidgetConfig}
-            />
-          ))}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={profileCollisionDetection}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
+        >
+          <div className="grid min-h-250 grid-cols-1 gap-4 md:grid-cols-2">
+            {layout.columns.map((column) => (
+              <WidgetColumn
+                key={column.id}
+                column={column}
+                widgetIds={column.widgets.map((widget) => widget.id)}
+                onRemove={removeWidget}
+                onConfigChange={updateWidgetConfig}
+              />
+            ))}
+          </div>
 
-        <DragOverlay>
-          {activeWidget && (
-            <div className="bg-background-blend rounded border border-current/40 p-4 opacity-95 shadow-xl">
-              <p className="font-bold">{activeWidgetLabel}</p>
-              <p className="mt-1 text-xs opacity-50">Moving widget</p>
-            </div>
-          )}
-        </DragOverlay>
-      </DndContext>
+          <DragOverlay>
+            {activeWidget && (
+              <div className="bg-background-blend rounded border border-current/40 p-4 opacity-95 shadow-xl">
+                <p className="font-bold">{activeWidgetLabel}</p>
+                <p className="mt-1 text-xs opacity-50">Moving widget</p>
+              </div>
+            )}
+          </DragOverlay>
+        </DndContext>
+      </div>
 
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="light-to-dark-gradient flex flex-wrap items-center justify-center gap-4">
+        <VerticalHR />
+
         <button
           type="button"
           onClick={saveLayout}
@@ -288,6 +292,8 @@ function ProfileLayoutEditor({
             Profile layout saved.
           </p>
         )}
+
+        <VerticalHR />
       </div>
 
       {error && (
