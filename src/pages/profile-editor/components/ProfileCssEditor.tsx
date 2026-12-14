@@ -43,27 +43,27 @@ function ProfileCssEditor({
 
   const handleDragEnd = (event: DragEndEvent) => {
     const editor = document.querySelector<HTMLElement>('[data-css-editor]')
-    const container = editor?.parentElement
 
-    if (!editor || !container) return
+    if (!editor) return
 
-    const editorRect = editor.getBoundingClientRect()
-    const containerRect = container.getBoundingClientRect()
+    const rect = editor.getBoundingClientRect()
     const margin = 12
+    const baseLeft = 24
+    const baseTop = 80
 
     setPosition((current) => ({
       x: Math.max(
-        0,
+        -baseLeft + margin,
         Math.min(
           current.x + event.delta.x,
-          containerRect.width - editorRect.width - margin,
+          window.innerWidth - rect.width - baseLeft - margin,
         ),
       ),
       y: Math.max(
         0,
         Math.min(
           current.y + event.delta.y,
-          containerRect.height - editorRect.height - margin,
+          window.innerHeight - rect.height - baseTop - margin,
         ),
       ),
     }))

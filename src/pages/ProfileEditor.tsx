@@ -134,7 +134,7 @@ function ProfileEditor() {
   ]
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-8">
+    <main className="mx-auto flex min-h-screen flex-col gap-8">
       <NavTabs
         tabs={tabs}
         activeTab={activeTab}
