@@ -1,11 +1,19 @@
 import { useEffect, useRef } from 'react'
 
+import { scopeProfileCss } from '../pages/profile/scopeProfileCss'
+
 /*
  * !IMPORTANT DETAIL!
  * content.innerHTML = html assumes the HTML has already been sanitized.
  * Keep that sanitization responsibility in the existing content pipeline.
  */
-function RichContent({ html }: { html: string }) {
+function RichContent({
+  html,
+  customCss = '',
+}: {
+  html: string
+  customCss?: string
+}) {
   const hostRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -38,6 +46,8 @@ function RichContent({ html }: { html: string }) {
         max-width: 100%;
         border-collapse: collapse;
       }
+
+      ${scopeProfileCss(customCss, ':host')}
     `
 
     const content = document.createElement('div')
@@ -89,7 +99,7 @@ function RichContent({ html }: { html: string }) {
       content.removeEventListener('click', handleClick)
       shadow.replaceChildren()
     }
-  }, [html])
+  }, [html, customCss])
 
   return <div ref={hostRef} className="w-full" />
 }

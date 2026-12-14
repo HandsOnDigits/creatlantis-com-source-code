@@ -275,7 +275,10 @@ export default function ProfileWidget({
             <HorizontalHR />
 
             <div className="w-full px-8 pb-4">
-              <RichContent html={customization?.descriptionHtml ?? ''} />
+              <RichContent
+                html={customization?.descriptionHtml ?? ''}
+                customCss={customization?.customCss ?? ''}
+              />
 
               {hasMoreInfo && (
                 <div className="mt-6 w-full">
@@ -560,7 +563,10 @@ export default function ProfileWidget({
             </div>
           )}
 
-          <RichContent html={widget.config?.content ?? ''} />
+          <RichContent
+            html={widget.config?.content ?? ''}
+            customCss={customization?.customCss ?? ''}
+          />
 
           {canEditWidgets && isEditing && (
             <WidgetEditorModal

@@ -1,6 +1,6 @@
 import postcss, { type AtRule, type Rule } from 'postcss'
 
-const PROFILE_SELECTOR = '.ca-public-profile'
+const DEFAULT_SCOPE_SELECTOR = '.ca-public-profile'
 
 const BLOCKED_AT_RULES = new Set([
   'import',
@@ -11,7 +11,7 @@ const BLOCKED_AT_RULES = new Set([
   'property',
 ])
 
-function scopeRule(rule: Rule): void {
+function scopeRule(rule: Rule, scopeSelector: string): void {
   const selectors: string[] = []
 
   // PostCSS parses selector lists without splitting commas inside functions.
@@ -30,16 +30,19 @@ function scopeRule(rule: Rule): void {
     }
 
     selectors.push(
-      trimmed.startsWith(PROFILE_SELECTOR)
+      trimmed.startsWith(scopeSelector)
         ? trimmed
-        : `${PROFILE_SELECTOR} ${trimmed}`,
+        : `${scopeSelector} ${trimmed}`,
     )
   }
 
   rule.selector = selectors.join(', ')
 }
 
-function processContainer(container: postcss.Container): void {
+function processContainer(
+  container: postcss.Container,
+  scopeSelector: string,
+): void {
   for (const node of [...(container.nodes ?? [])]) {
     if (node.type === 'atrule') {
       const atRule = node as AtRule
@@ -56,7 +59,7 @@ function processContainer(container: postcss.Container): void {
         atRuleName === 'container' ||
         atRuleName === 'layer'
       ) {
-        if (atRule.nodes) processContainer(atRule)
+        if (atRule.nodes) processContainer(atRule, scopeSelector)
         continue
       }
 
@@ -70,18 +73,21 @@ function processContainer(container: postcss.Container): void {
 
     if (node.type === 'rule') {
       const rule = node as Rule
-      scopeRule(rule)
-      processContainer(rule)
+      scopeRule(rule, scopeSelector)
+      processContainer(rule, scopeSelector)
     }
   }
 }
 
-export function scopeProfileCss(css: string): string {
+export function scopeProfileCss(
+  css: string,
+  scopeSelector = DEFAULT_SCOPE_SELECTOR,
+): string {
   if (!css.trim()) return ''
 
   try {
     const root = postcss.parse(css)
-    processContainer(root)
+    processContainer(root, scopeSelector)
     return root.toString()
   } catch {
     // Invalid or unsupported CSS is not applied.
