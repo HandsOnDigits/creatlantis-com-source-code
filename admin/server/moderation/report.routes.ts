@@ -142,22 +142,47 @@ router.get(
         .optional()
         .safeParse(req.query.status)
 
-      if (!page.success || !limit.success || !status.success) {
+      const watchlist = z
+        .enum(['true', 'false'])
+        .optional()
+        .safeParse(req.query.watchlist)
+
+      if (
+        !page.success ||
+        !limit.success ||
+        !status.success ||
+        !watchlist.success
+      ) {
         return res.status(400).json({
           error: 'Invalid report query parameters.',
         })
       }
 
       const matchingReportIds = await db.orm.public.Report.where(
-        status.data ? { status: status.data } : {},
+        (fields, tools) =>
+          tools.fns.and(
+            ...(status.data ? [tools.fns.eq(fields.status, status.data)] : []),
+            ...(watchlist.data === 'true'
+              ? [fields.watchlistedAt.isNotNull()]
+              : watchlist.data === 'false'
+                ? [fields.watchlistedAt.isNull()]
+                : []),
+          ),
       )
         .select('id')
         .all()
 
       const total = matchingReportIds.length
 
-      const reports = await db.orm.public.Report.where(
-        status.data ? { status: status.data } : {},
+      const reports = await db.orm.public.Report.where((fields, tools) =>
+        tools.fns.and(
+          ...(status.data ? [tools.fns.eq(fields.status, status.data)] : []),
+          ...(watchlist.data === 'true'
+            ? [fields.watchlistedAt.isNotNull()]
+            : watchlist.data === 'false'
+              ? [fields.watchlistedAt.isNull()]
+              : []),
+        ),
       )
         .select(
           'id',
@@ -170,6 +195,7 @@ router.get(
           'assignedToAdminId',
           'createdAt',
           'updatedAt',
+          'watchlistedAt',
         )
         .orderBy([
           (report) => report.createdAt.asc(),
@@ -224,6 +250,7 @@ router.get(
           'assignedToAdminId',
           'createdAt',
           'updatedAt',
+          'watchlistedAt',
         )
         .first()
 

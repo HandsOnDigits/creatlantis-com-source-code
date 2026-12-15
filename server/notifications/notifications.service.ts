@@ -23,6 +23,8 @@ export type NotificationType =
   | 'CHAT_ROOM_INVITATION'
   | 'CHAT_ROOM_MENTION'
   | 'SYSTEM'
+  | 'REPORT_RESOLVED'
+  | 'REPORT_DISMISSED'
 
 export type NotificationJson =
   | string

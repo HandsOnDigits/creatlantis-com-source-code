@@ -21,6 +21,18 @@ type ModerationLiveEvent =
       userId: number
       reason: string
     }
+  | {
+      type: 'report.resolved'
+      reportId: string
+      reporterUserId: number
+      reason: string
+    }
+  | {
+      type: 'report.dismissed'
+      reportId: string
+      reporterUserId: number
+      reason: string
+    }
 
 export async function sendModerationLiveEvent(
   event: ModerationLiveEvent,

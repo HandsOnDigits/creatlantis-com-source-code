@@ -36,6 +36,18 @@ const moderationEventSchema = z.discriminatedUnion('type', [
     userId: z.number().int().positive(),
     reason: z.string().trim().min(1),
   }),
+  z.object({
+    type: z.literal('report.resolved'),
+    reportId: z.string().uuid(),
+    reporterUserId: z.number().int().positive(),
+    reason: z.string().trim().min(1).max(2000),
+  }),
+  z.object({
+    type: z.literal('report.dismissed'),
+    reportId: z.string().uuid(),
+    reporterUserId: z.number().int().positive(),
+    reason: z.string().trim().min(1).max(2000),
+  }),
 ])
 
 function isAuthorized(req: import('express').Request): boolean {
@@ -174,6 +186,29 @@ router.post('/moderation', async (req, res) => {
     } catch (error) {
       // A notification failure must not interrupt a completed moderation action.
       console.error('Failed to create avatar moderation notification:', error)
+    }
+  } else if (
+    event.type === 'report.resolved' ||
+    event.type === 'report.dismissed'
+  ) {
+    try {
+      await createNotification({
+        recipientId: event.reporterUserId,
+        type:
+          event.type === 'report.resolved'
+            ? 'REPORT_RESOLVED'
+            : 'REPORT_DISMISSED',
+        title:
+          event.type === 'report.resolved'
+            ? 'Your report has been resolved'
+            : 'Your report has been dismissed',
+        message: event.reason,
+        data: {
+          reportId: event.reportId,
+        },
+      })
+    } catch (error) {
+      console.error('Failed to create report moderation notification:', error)
     }
   }
 

@@ -49,6 +49,7 @@ const notificationGroups: {
       },
     ],
   },
+
   {
     title: 'Content moderation',
     description: 'Notifications about moderation decisions on your content.',
@@ -73,8 +74,19 @@ const notificationGroups: {
         label: 'Avatar rejected',
         description: 'When your avatar is rejected.',
       },
+      {
+        type: 'REPORT_RESOLVED',
+        label: 'Report resolved',
+        description: 'When a report you submitted has been resolved.',
+      },
+      {
+        type: 'REPORT_DISMISSED',
+        label: 'Report dismissed',
+        description: 'When a report you submitted has been dismissed.',
+      },
     ],
   },
+
   {
     title: 'Messages and chat',
     description: 'Control notifications from private and group conversations.',
@@ -96,6 +108,7 @@ const notificationGroups: {
       },
     ],
   },
+
   {
     title: 'Other',
     description: 'Important platform notifications.',

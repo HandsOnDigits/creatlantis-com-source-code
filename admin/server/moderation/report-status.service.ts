@@ -1,5 +1,7 @@
 import { db } from '../../src/prisma/db'
 
+import { sendModerationLiveEvent } from './live-event.service'
+
 export type ReportFinalStatus = 'RESOLVED' | 'DISMISSED'
 
 export class ReportStatusError extends Error {
@@ -24,6 +26,7 @@ export interface UpdateReportStatusResult {
   reportId: string
   status: ReportFinalStatus
   adminId: string
+  reporterUserId: number | null
 }
 
 export async function updateReportStatus(
@@ -42,7 +45,7 @@ export async function updateReportStatus(
   const action =
     input.status === 'RESOLVED' ? 'REPORT_RESOLVED' : 'REPORT_DISMISSED'
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const report = await tx.orm.public.Report.whereUnique({
       id: input.reportId,
     })
@@ -81,6 +84,19 @@ export async function updateReportStatus(
       reportId: input.reportId,
       status: input.status,
       adminId: input.adminId,
+      reporterUserId: report.reporterUserId,
     }
   })
+
+  if (result.reporterUserId !== null) {
+    await sendModerationLiveEvent({
+      type:
+        input.status === 'RESOLVED' ? 'report.resolved' : 'report.dismissed',
+      reportId: result.reportId,
+      reporterUserId: result.reporterUserId,
+      reason,
+    })
+  }
+
+  return result
 }

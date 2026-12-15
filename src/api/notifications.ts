@@ -15,6 +15,8 @@ export type NotificationType =
   | 'PRIVATE_MESSAGE'
   | 'CHAT_ROOM_INVITATION'
   | 'CHAT_ROOM_MENTION'
+  | 'REPORT_RESOLVED'
+  | 'REPORT_DISMISSED'
   | 'SYSTEM'
 
 export interface NotificationActor {
