@@ -26,6 +26,20 @@ if (
   throw new Error('REFRESH_TOKEN_TTL_DAYS must be between 1 and 365')
 }
 
+function isAccountBlocked(user: {
+  bannedAt: string | null
+  timeoutUntil: string | null
+}): boolean {
+  if (user.bannedAt !== null) {
+    return true
+  }
+
+  return (
+    user.timeoutUntil !== null &&
+    new Date(user.timeoutUntil).getTime() > Date.now()
+  )
+}
+
 function hashRefreshToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
 }
@@ -111,64 +125,111 @@ export async function registerUser(input: RegisterInput) {
 export async function refreshUserSession(refreshToken: string) {
   const oldHash = hashRefreshToken(refreshToken)
 
-  // Find the existing session.
   const session = await db.orm.public.Session.where({
     refreshTokenHash: oldHash,
   })
-    .select('id', 'userId', 'expiresAt')
+    .select('id', 'userId')
     .first()
 
   if (!session) {
     return null
   }
 
-  // Reject expired sessions.
-  if (new Date(session.expiresAt).getTime() <= Date.now()) {
-    await db.orm.public.Session.where({
+  const result = await db.transaction(async (tx) => {
+    const user = await tx.orm.public.User.where({
+      id: session.userId,
+    })
+      .select(
+        'id',
+        'identityId',
+        'email',
+        'username',
+        'name',
+        'bannedAt',
+        'timeoutUntil',
+      )
+      .forUpdate()
+      .first()
+
+    if (!user) {
+      await tx.orm.public.Session.where({
+        id: session.id,
+        refreshTokenHash: oldHash,
+      }).delete()
+
+      return null
+    }
+
+    if (isAccountBlocked(user)) {
+      await tx.orm.public.Session.where({
+        userId: user.id,
+      }).delete()
+
+      return null
+    }
+
+    const currentSession = await tx.orm.public.Session.where({
       id: session.id,
+      userId: user.id,
       refreshTokenHash: oldHash,
-    }).delete()
+    })
+      .select('id', 'expiresAt')
+      .forUpdate()
+      .first()
 
-    return null
-  }
+    if (!currentSession) {
+      return null
+    }
 
-  // Make sure the associated user still exists.
-  const user = await db.orm.public.User.where({ id: session.userId })
-    .select('id', 'identityId', 'email', 'username', 'name')
-    .first()
+    if (new Date(currentSession.expiresAt).getTime() <= Date.now()) {
+      await tx.orm.public.Session.where({
+        id: currentSession.id,
+        refreshTokenHash: oldHash,
+      }).delete()
 
-  if (!user) {
-    return null
-  }
+      return null
+    }
 
-  // Generate a completely new refresh token.
-  const newRefreshToken = randomBytes(32).toString('base64url')
-  const newHash = hashRefreshToken(newRefreshToken)
+    const newRefreshToken = randomBytes(32).toString('base64url')
+    const newHash = hashRefreshToken(newRefreshToken)
 
-  const expiresAt = new Date(
-    Date.now() + refreshTokenTtlDays * 24 * 60 * 60 * 1000,
-  )
+    const expiresAt = new Date(
+      Date.now() + refreshTokenTtlDays * 24 * 60 * 60 * 1000,
+    )
 
-  // Atomic compare-and-update: only one request can rotate this old token.
-  const updatedSession = await db.orm.public.Session.where({
-    id: session.id,
-    refreshTokenHash: oldHash,
-  }).update({
-    refreshTokenHash: newHash,
-    expiresAt: expiresAt.toISOString(),
+    const updatedSession = await tx.orm.public.Session.where({
+      id: currentSession.id,
+      refreshTokenHash: oldHash,
+    }).update({
+      refreshTokenHash: newHash,
+      expiresAt: expiresAt.toISOString(),
+    })
+
+    if (!updatedSession) {
+      return null
+    }
+
+    return {
+      user,
+      refreshToken: newRefreshToken,
+      expiresAt: expiresAt.toISOString(),
+    }
   })
 
-  if (!updatedSession) {
+  if (!result) {
     return null
   }
 
-  const accessToken = await createAccessToken(user.id, user.identityId)
+  const accessToken = await createAccessToken(
+    result.user.id,
+    result.user.identityId,
+  )
 
   return {
     accessToken,
-    refreshToken: newRefreshToken,
-    expiresAt: expiresAt.toISOString(),
-    user,
+    refreshToken: result.refreshToken,
+    expiresAt: result.expiresAt,
+    user: result.user,
   }
 }
 
@@ -211,43 +272,98 @@ export async function loginUser(input: LoginInput) {
     return null
   }
 
-  if (needsRehash) {
-    const newPasswordHash = await argon2.hash(input.password, {
-      type: argon2.argon2id,
-    })
+  const newPasswordHash = needsRehash
+    ? await argon2.hash(input.password, {
+        type: argon2.argon2id,
+      })
+    : null
 
-    await db.orm.public.User.where({
+  const result = await db.transaction(async (tx) => {
+    const currentUser = await tx.orm.public.User.where({
       id: user.id,
-      passwordHash: user.passwordHash,
-    }).update({
-      passwordHash: newPasswordHash,
     })
-  }
+      .select(
+        'id',
+        'identityId',
+        'email',
+        'username',
+        'name',
+        'passwordHash',
+        'bannedAt',
+        'timeoutUntil',
+      )
+      .forUpdate()
+      .first()
 
-  const refreshToken = randomBytes(32).toString('base64url')
-  const refreshTokenHash = hashRefreshToken(refreshToken)
+    if (!currentUser || currentUser.passwordHash !== user.passwordHash) {
+      return null
+    }
 
-  const expiresAt = new Date(
-    Date.now() + refreshTokenTtlDays * 24 * 60 * 60 * 1000,
-  )
+    if (isAccountBlocked(currentUser)) {
+      await tx.orm.public.Session.where({
+        userId: currentUser.id,
+      }).delete()
 
-  await db.orm.public.Session.create({
-    userId: user.id,
-    refreshTokenHash,
-    expiresAt: expiresAt.toISOString(),
+      return {
+        status: 'blocked' as const,
+        bannedAt: currentUser.bannedAt,
+        timeoutUntil: currentUser.timeoutUntil,
+      }
+    }
+
+    if (newPasswordHash) {
+      await tx.orm.public.User.where({
+        id: currentUser.id,
+        passwordHash: user.passwordHash,
+      }).update({
+        passwordHash: newPasswordHash,
+      })
+    }
+
+    const refreshToken = randomBytes(32).toString('base64url')
+    const refreshTokenHash = hashRefreshToken(refreshToken)
+
+    const expiresAt = new Date(
+      Date.now() + refreshTokenTtlDays * 24 * 60 * 60 * 1000,
+    )
+
+    await tx.orm.public.Session.create({
+      userId: currentUser.id,
+      refreshTokenHash,
+      expiresAt: expiresAt.toISOString(),
+    })
+
+    return {
+      status: 'authenticated' as const,
+      user: currentUser,
+      refreshToken,
+      expiresAt: expiresAt.toISOString(),
+    }
   })
 
-  const accessToken = await createAccessToken(user.id, user.identityId)
+  if (!result) {
+    return null
+  }
+
+  if (result.status === 'blocked') {
+    return result
+  }
+
+  const accessToken = await createAccessToken(
+    result.user.id,
+    result.user.identityId,
+  )
 
   return {
+    status: 'authenticated' as const,
     accessToken,
-    refreshToken,
-    expiresAt: expiresAt.toISOString(),
+    refreshToken: result.refreshToken,
+    expiresAt: result.expiresAt,
     user: {
-      id: user.id,
-      email: user.email,
-      username: user.username,
-      name: user.name,
+      id: result.user.id,
+      email: result.user.email,
+      username: result.user.username,
+      name: result.user.name,
     },
   }
 }

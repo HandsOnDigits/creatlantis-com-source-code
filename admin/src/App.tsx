@@ -9,6 +9,7 @@ import AdminPage from './pages/AdminPage'
 import AvatarsPage from './pages/AvatarsPage'
 import PostsPage from './pages/PostsPage'
 import ReportsPage from './pages/ReportsPage'
+import UsersPage from './pages/UsersPage'
 import CategoriesPage from './pages/CategoriesPage'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
             <Route path="posts" element={<PostsPage />} />
             <Route path="avatars" element={<AvatarsPage />} />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="users" element={<UsersPage />} />
             <Route path="categories" element={<CategoriesPage />} />
           </Route>
         </Route>

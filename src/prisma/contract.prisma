@@ -99,6 +99,12 @@ model User {
 
   passwordHash String?
 
+  // Account moderation
+  bannedAt      TimestamptzString?
+  banReason     String?
+  timeoutUntil  TimestamptzString?
+  timeoutReason String?
+
   posts    Post[]
   sessions Session[]
   folders  Folder[]

@@ -28,6 +28,11 @@ const navigation = [
     path: '/admin/categories',
     icon: '◇',
   },
+  {
+    label: 'Users',
+    path: '/admin/users',
+    icon: '👥',
+  },
 ]
 
 const API_URL = 'http://localhost:3001/api'

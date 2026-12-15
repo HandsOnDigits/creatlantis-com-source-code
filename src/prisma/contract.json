@@ -3678,6 +3678,20 @@
           },
           "User": {
             "fields": {
+              "banReason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "bannedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
               "birthDate": {
                 "nullable": true,
                 "type": {
@@ -3777,6 +3791,20 @@
                   "typeParams": {
                     "length": 160
                   }
+                }
+              },
+              "timeoutReason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "timeoutUntil": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
                 }
               },
               "updatedAt": {
@@ -4206,6 +4234,12 @@
             },
             "storage": {
               "fields": {
+                "banReason": {
+                  "column": "banReason"
+                },
+                "bannedAt": {
+                  "column": "bannedAt"
+                },
                 "birthDate": {
                   "column": "birthDate"
                 },
@@ -4247,6 +4281,12 @@
                 },
                 "tagline": {
                   "column": "tagline"
+                },
+                "timeoutReason": {
+                  "column": "timeoutReason"
+                },
+                "timeoutUntil": {
+                  "column": "timeoutUntil"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -7902,6 +7942,16 @@
             },
             "User": {
               "columns": {
+                "banReason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "bannedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
                 "birthDate": {
                   "codecId": "pg/date-temporal@1",
                   "dataType": "pg/date",
@@ -8002,6 +8052,16 @@
                   "typeParams": {
                     "length": 160
                   }
+                },
+                "timeoutReason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "timeoutUntil": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-string@1",
@@ -8521,7 +8581,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "84e2bb79b7ecef3c811fc53fc28d6f87be38ce949be357787f7ae108beb8c8d2"
+    "storageHash": "50cadffd3d093ab5344463de6e33c2fe067f252936945dee64355cf60b3893a4"
   },
   "execution": {
     "executionHash": "7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc",

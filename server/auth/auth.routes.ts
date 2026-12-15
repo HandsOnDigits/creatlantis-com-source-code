@@ -151,6 +151,25 @@ router.post('/login', authLimiter, async (req, res) => {
     return
   }
 
+  if (result.status === 'blocked') {
+    res.clearCookie('refreshToken', refreshCookieOptions)
+
+    if (result.bannedAt !== null) {
+      res.status(403).json({
+        code: 'ACCOUNT_BANNED',
+        error: 'Your account has been permanently banned.',
+      })
+      return
+    }
+
+    res.status(403).json({
+      code: 'ACCOUNT_TIMEOUT',
+      error: `Your account is temporarily suspended until ${new Date(result.timeoutUntil!).toLocaleString()}.`,
+      timeoutUntil: result.timeoutUntil,
+    })
+    return
+  }
+
   const refreshTokenTtlDays = Number(
     process.env['REFRESH_TOKEN_TTL_DAYS'] ?? 30,
   )

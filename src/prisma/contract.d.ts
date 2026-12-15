@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'84e2bb79b7ecef3c811fc53fc28d6f87be38ce949be357787f7ae108beb8c8d2'>;
+  StorageHashBase<'50cadffd3d093ab5344463de6e33c2fe067f252936945dee64355cf60b3893a4'>;
 export type ExecutionHash =
   ExecutionHashBase<'7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc'>;
 export type ProfileHash =
@@ -926,6 +926,8 @@ export namespace Models {
     readonly [RelationKeys]?: 'folder' | 'user';
   };
   export type public_User = {
+    banReason: FieldOutputTypes['public']['User']['banReason'];
+    bannedAt: FieldOutputTypes['public']['User']['bannedAt'];
     birthDate: FieldOutputTypes['public']['User']['birthDate'];
     birthDateIsPublic: FieldOutputTypes['public']['User']['birthDateIsPublic'];
     canInviteUsers: FieldOutputTypes['public']['User']['canInviteUsers'];
@@ -940,6 +942,8 @@ export namespace Models {
     nameIsPublic: FieldOutputTypes['public']['User']['nameIsPublic'];
     passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     tagline: FieldOutputTypes['public']['User']['tagline'];
+    timeoutReason: FieldOutputTypes['public']['User']['timeoutReason'];
+    timeoutUntil: FieldOutputTypes['public']['User']['timeoutUntil'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     username: FieldOutputTypes['public']['User']['username'];
     avatar: public_UserAvatar | null;
@@ -3584,6 +3588,18 @@ type ContractBase = Omit<
             };
             readonly User: {
               columns: {
+                readonly banReason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly bannedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly birthDate: {
                   readonly dataType: 'pg/date';
                   readonly codecId: 'pg/date-temporal@1';
@@ -3692,6 +3708,18 @@ type ContractBase = Omit<
                   readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
                   readonly typeParams: { readonly length: 160 };
+                  readonly many: false;
+                };
+                readonly timeoutReason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly timeoutUntil: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -6306,6 +6334,17 @@ type ContractBase = Omit<
           };
           readonly User: {
             readonly fields: {
+              readonly banReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly bannedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly birthDate: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-temporal@1' };
@@ -6367,6 +6406,17 @@ type ContractBase = Omit<
                   readonly kind: 'scalar';
                   readonly codecId: 'sql/varchar@1';
                   readonly typeParams: { readonly length: 160 };
+                };
+              };
+              readonly timeoutReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly timeoutUntil: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
                 };
               };
               readonly updatedAt: {
@@ -6684,6 +6734,8 @@ type ContractBase = Omit<
               readonly table: 'User';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly banReason: { readonly column: 'banReason' };
+                readonly bannedAt: { readonly column: 'bannedAt' };
                 readonly birthDate: { readonly column: 'birthDate' };
                 readonly birthDateIsPublic: { readonly column: 'birthDateIsPublic' };
                 readonly canInviteUsers: { readonly column: 'canInviteUsers' };
@@ -6698,6 +6750,8 @@ type ContractBase = Omit<
                 readonly nameIsPublic: { readonly column: 'nameIsPublic' };
                 readonly passwordHash: { readonly column: 'passwordHash' };
                 readonly tagline: { readonly column: 'tagline' };
+                readonly timeoutReason: { readonly column: 'timeoutReason' };
+                readonly timeoutUntil: { readonly column: 'timeoutUntil' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly username: { readonly column: 'username' };
               };

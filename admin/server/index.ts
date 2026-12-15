@@ -19,6 +19,7 @@ import reportRoutes from './moderation/report.routes'
 import postQueueRoutes from './moderation/post-queue.routes'
 import avatarModerationRoutes from './moderation/avatar-moderation.routes'
 import postModerationRoutes from './moderation/post-moderation.routes'
+import userModerationRoutes from './moderation/user-moderation.routes'
 import { closeModerationLockPool } from './db/moderation-lock.pool'
 
 const app = express()
@@ -61,6 +62,7 @@ app.use('/api/moderation', postQueueRoutes)
 app.use('/api/moderation', avatarModerationRoutes)
 app.use('/api/moderation', postModerationRoutes)
 app.use('/api/moderation', reportWatchlistRoutes)
+app.use('/api/moderation/users', userModerationRoutes)
 app.use('/api/categories', categoriesRoutes)
 app.use('/api/notifications', notificationsRoutes)
 app.use('/api/internal/notifications', notificationsInternalRoutes)
