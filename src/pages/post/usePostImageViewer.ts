@@ -20,6 +20,8 @@ export function usePostImageViewer() {
   const [zoom, setZoom] = useState(MIN_ZOOM)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
 
+  const [showZoomIndicator, setShowZoomIndicator] = useState(false)
+
   // Pointer tracking for dragging and pinch zoom
   const pointers = useRef(new Map<number, { x: number; y: number }>())
 
@@ -86,6 +88,22 @@ export function usePostImageViewer() {
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [selectedImage])
+
+  // Show zoom percentage while zooming
+  useEffect(() => {
+    if (!selectedImage) {
+      setShowZoomIndicator(false)
+      return
+    }
+
+    setShowZoomIndicator(true)
+
+    const timeout = window.setTimeout(() => {
+      setShowZoomIndicator(false)
+    }, 1000)
+
+    return () => window.clearTimeout(timeout)
+  }, [zoom, selectedImage])
 
   // Zoom controls
   function changeZoom(amount: number) {
@@ -200,6 +218,7 @@ export function usePostImageViewer() {
   return {
     selectedImage,
     zoom,
+    showZoomIndicator,
     offset,
     pointers,
     minZoom: MIN_ZOOM,

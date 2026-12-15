@@ -106,6 +106,7 @@ function Post() {
   const {
     selectedImage,
     zoom,
+    showZoomIndicator,
     offset,
     pointers,
     minZoom,
@@ -416,6 +417,16 @@ function Post() {
                 willChange: 'transform',
               }}
             />
+          </div>
+
+          {/* Floating zoom indicator */}
+          <div
+            className={`pointer-events-none absolute bottom-14 left-1/2 z-30 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm font-semibold text-white shadow-lg transition-opacity duration-300 ${
+              showZoomIndicator ? 'opacity-100' : 'opacity-0'
+            }`}
+            aria-live="off"
+          >
+            {Math.round(zoom * 100)}%
           </div>
 
           {/* Instructions */}
