@@ -78,7 +78,7 @@ function Login() {
         </div>
 
         {error && (
-          <p role="alert" id="error-feedback">
+          <p role="alert" id="error-feedback" className="text-center">
             {error}
           </p>
         )}
