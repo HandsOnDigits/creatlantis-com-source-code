@@ -20,6 +20,13 @@ router.post('/', requireAuth, async (req, res) => {
 
   const { targetType, targetId, reason, description } = parsed.data
 
+  if (targetType === 'USER' && Number(targetId) === req.auth!.userId) {
+    res.status(403).json({
+      error: 'You cannot report your own profile',
+    })
+    return
+  }
+
   let targetExists = false
 
   if (targetType === 'USER') {

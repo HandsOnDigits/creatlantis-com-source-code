@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { ProfileIcon } from '../../../src/components/ProfileIcon'
+
 interface ReportMediaPreview {
   id: string
   originalFilename: string
@@ -57,6 +59,8 @@ type ReportDetails = AdminReport & {
           username: string
           name: string | null
           createdAt: string
+          avatarUrl: string | null
+          tagline: string | null
         } | null
       }
     | {
@@ -429,17 +433,24 @@ export default function ReportsPage() {
             <h3 className="font-semibold">Reported content</h3>
 
             {selectedReport.targetType === 'USER' && selectedReport.target && (
-              <div className="mt-2 space-y-1 text-sm">
-                <p>
-                  <strong>Username:</strong> {selectedReport.target.username}
-                </p>
-                <p>
-                  <strong>Name:</strong>{' '}
-                  {selectedReport.target.name || 'Not public'}
-                </p>
-                <p>
-                  <strong>User ID:</strong> {selectedReport.target.id}
-                </p>
+              <div className="mt-3 space-y-3">
+                <ProfileIcon
+                  name={
+                    selectedReport.target.name ?? selectedReport.target.username
+                  }
+                  image={selectedReport.target.avatarUrl}
+                  tagline={selectedReport.target.tagline}
+                />
+
+                <div className="space-y-1 text-sm">
+                  <p>
+                    <strong>User ID:</strong> {selectedReport.target.id}
+                  </p>
+                  <p>
+                    <strong>Registered:</strong>{' '}
+                    {new Date(selectedReport.target.createdAt).toLocaleString()}
+                  </p>
+                </div>
               </div>
             )}
 

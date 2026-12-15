@@ -637,15 +637,34 @@ router.get(
           const user = await mainDb.orm.public.User.where({
             id: userId,
           })
-            .select('id', 'username', 'name', 'nameIsPublic', 'createdAt')
+            .select(
+              'id',
+              'username',
+              'name',
+              'nameIsPublic',
+              'tagline',
+              'createdAt',
+            )
             .first()
+
+          const avatar = user
+            ? await mainDb.orm.public.UserAvatar.where({
+                userId: user.id,
+              })
+                .select('publicObjectKey')
+                .first()
+            : null
 
           if (user) {
             target = {
               id: user.id,
               username: user.username,
               name: user.nameIsPublic ? user.name : null,
+              tagline: user.tagline,
               createdAt: user.createdAt,
+              avatarUrl: avatar?.publicObjectKey
+                ? getPublicObjectUrl(avatar.publicObjectKey)
+                : null,
             }
           }
         }

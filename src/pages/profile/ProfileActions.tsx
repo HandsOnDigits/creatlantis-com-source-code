@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { useAuth } from '../../components/AuthContext'
+import ReportButton from '../../components/ReportButton'
 import { usersApi, type PublicProfile } from '../../api'
 import NoteComposer from './NoteComposer'
 
@@ -371,18 +372,26 @@ function ProfileActions({ profile }: Props) {
       )}
 
       {!blockStatusLoading && blockStatus && (
-        <button
-          type="button"
-          onClick={() => void toggleBlock()}
-          disabled={actionLoading}
-          className="bg-background-blend w-fit p-4"
-        >
-          {actionLoading
-            ? 'Please wait...'
-            : blockStatus.blocked
-              ? 'Unblock'
-              : 'Block'}
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={() => void toggleBlock()}
+            disabled={actionLoading}
+            className="bg-background-blend w-fit p-4"
+          >
+            {actionLoading
+              ? 'Please wait...'
+              : blockStatus.blocked
+                ? 'Unblock'
+                : 'Block'}
+          </button>
+
+          <ReportButton
+            targetType="USER"
+            targetId={profile.id}
+            className="bg-background-blend w-fit"
+          />
+        </>
       )}
 
       {blockStatus?.blockedBy && (
