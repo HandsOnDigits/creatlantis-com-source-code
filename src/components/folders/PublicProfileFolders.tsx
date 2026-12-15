@@ -321,7 +321,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
 
                   {media.width && media.height && (
                     <p className="text-xs opacity-50">
-                      {media.width} Ã— {media.height}
+                      {media.width} X {media.height}
                     </p>
                   )}
                 </article>

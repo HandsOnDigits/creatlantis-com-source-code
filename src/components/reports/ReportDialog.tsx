@@ -160,10 +160,14 @@ function ReportDialog({
         )}
 
         {submitted ? (
-          <footer className="bg-drop-down light-to-dark-gradient flex justify-center p-4">
+          <footer className="bg-drop-down light-to-dark-gradient flex justify-center gap-4 p-4">
+            <VerticalHR />
+
             <button type="button" onClick={onClose} className="submit">
               Close
             </button>
+
+            <VerticalHR />
           </footer>
         ) : (
           <footer className="bg-drop-down light-to-dark-gradient flex justify-center gap-3 p-4">

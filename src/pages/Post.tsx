@@ -380,7 +380,7 @@ function Post() {
                 aria-label="Close image viewer"
                 className="ml-2 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-2xl transition-colors hover:bg-white/20"
               >
-                Ã—
+                X
               </button>
             </div>
           </div>

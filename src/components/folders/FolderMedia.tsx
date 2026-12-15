@@ -61,7 +61,7 @@ function FolderMedia({
 
                   {item.width && item.height && (
                     <p className="text-xs opacity-50">
-                      {item.width} Ã— {item.height}
+                      {item.width} X {item.height}
                     </p>
                   )}
                 </article>
