@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9e68f9dcfe9ebe7dc0bd3959b80ea3aa9c6aa7af70d079403ab7dccabe5c6590'>;
+  StorageHashBase<'84e2bb79b7ecef3c811fc53fc28d6f87be38ce949be357787f7ae108beb8c8d2'>;
 export type ExecutionHash =
   ExecutionHashBase<'7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc'>;
 export type ProfileHash =
@@ -318,7 +318,9 @@ type FieldTypeOverrides = {
             | 'PRIVATE_MESSAGE'
             | 'CHAT_ROOM_INVITATION'
             | 'CHAT_ROOM_MENTION'
-            | 'SYSTEM';
+            | 'SYSTEM'
+            | 'REPORT_RESOLVED'
+            | 'REPORT_DISMISSED';
           readonly input:
             | 'FOLLOW'
             | 'FRIEND_REQUEST'
@@ -335,7 +337,9 @@ type FieldTypeOverrides = {
             | 'PRIVATE_MESSAGE'
             | 'CHAT_ROOM_INVITATION'
             | 'CHAT_ROOM_MENTION'
-            | 'SYSTEM';
+            | 'SYSTEM'
+            | 'REPORT_RESOLVED'
+            | 'REPORT_DISMISSED';
         };
       };
       readonly NotificationPreference: {
@@ -356,7 +360,9 @@ type FieldTypeOverrides = {
             | 'PRIVATE_MESSAGE'
             | 'CHAT_ROOM_INVITATION'
             | 'CHAT_ROOM_MENTION'
-            | 'SYSTEM';
+            | 'SYSTEM'
+            | 'REPORT_RESOLVED'
+            | 'REPORT_DISMISSED';
           readonly input:
             | 'FOLLOW'
             | 'FRIEND_REQUEST'
@@ -373,7 +379,9 @@ type FieldTypeOverrides = {
             | 'PRIVATE_MESSAGE'
             | 'CHAT_ROOM_INVITATION'
             | 'CHAT_ROOM_MENTION'
-            | 'SYSTEM';
+            | 'SYSTEM'
+            | 'REPORT_RESOLVED'
+            | 'REPORT_DISMISSED';
         };
       };
       readonly Post: {
@@ -456,7 +464,9 @@ type ColumnTypeOverrides = {
           | 'PRIVATE_MESSAGE'
           | 'CHAT_ROOM_INVITATION'
           | 'CHAT_ROOM_MENTION'
-          | 'SYSTEM';
+          | 'SYSTEM'
+          | 'REPORT_RESOLVED'
+          | 'REPORT_DISMISSED';
         readonly input:
           | 'FOLLOW'
           | 'FRIEND_REQUEST'
@@ -473,7 +483,9 @@ type ColumnTypeOverrides = {
           | 'PRIVATE_MESSAGE'
           | 'CHAT_ROOM_INVITATION'
           | 'CHAT_ROOM_MENTION'
-          | 'SYSTEM';
+          | 'SYSTEM'
+          | 'REPORT_RESOLVED'
+          | 'REPORT_DISMISSED';
       };
     };
     readonly NotificationPreference: {
@@ -494,7 +506,9 @@ type ColumnTypeOverrides = {
           | 'PRIVATE_MESSAGE'
           | 'CHAT_ROOM_INVITATION'
           | 'CHAT_ROOM_MENTION'
-          | 'SYSTEM';
+          | 'SYSTEM'
+          | 'REPORT_RESOLVED'
+          | 'REPORT_DISMISSED';
         readonly input:
           | 'FOLLOW'
           | 'FRIEND_REQUEST'
@@ -511,7 +525,9 @@ type ColumnTypeOverrides = {
           | 'PRIVATE_MESSAGE'
           | 'CHAT_ROOM_INVITATION'
           | 'CHAT_ROOM_MENTION'
-          | 'SYSTEM';
+          | 'SYSTEM'
+          | 'REPORT_RESOLVED'
+          | 'REPORT_DISMISSED';
       };
     };
     readonly Post: {
@@ -4052,6 +4068,8 @@ type ContractBase = Omit<
                 'CHAT_ROOM_INVITATION',
                 'CHAT_ROOM_MENTION',
                 'SYSTEM',
+                'REPORT_RESOLVED',
+                'REPORT_DISMISSED',
               ];
             };
             readonly PostPublicationStatus: {
@@ -6974,6 +6992,8 @@ type ContractBase = Omit<
               { readonly name: 'CHAT_ROOM_INVITATION'; readonly value: 'CHAT_ROOM_INVITATION' },
               { readonly name: 'CHAT_ROOM_MENTION'; readonly value: 'CHAT_ROOM_MENTION' },
               { readonly name: 'SYSTEM'; readonly value: 'SYSTEM' },
+              { readonly name: 'REPORT_RESOLVED'; readonly value: 'REPORT_RESOLVED' },
+              { readonly name: 'REPORT_DISMISSED'; readonly value: 'REPORT_DISMISSED' },
             ];
           };
           readonly PostPublicationStatus: {
@@ -7040,6 +7060,8 @@ type ContractBase = Omit<
             { readonly name: 'CHAT_ROOM_INVITATION'; readonly value: 'CHAT_ROOM_INVITATION' },
             { readonly name: 'CHAT_ROOM_MENTION'; readonly value: 'CHAT_ROOM_MENTION' },
             { readonly name: 'SYSTEM'; readonly value: 'SYSTEM' },
+            { readonly name: 'REPORT_RESOLVED'; readonly value: 'REPORT_RESOLVED' },
+            { readonly name: 'REPORT_DISMISSED'; readonly value: 'REPORT_DISMISSED' },
           ];
           readonly PostPublicationStatus: readonly [
             { readonly name: 'PENDING_APPROVAL'; readonly value: 'PENDING_APPROVAL' },

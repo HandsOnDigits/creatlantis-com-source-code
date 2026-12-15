@@ -1266,6 +1266,13 @@
                   "codecId": "pg/timestamptz-string@1",
                   "kind": "scalar"
                 }
+              },
+              "watchlistedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -1320,6 +1327,9 @@
                 },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "watchlistedAt": {
+                  "column": "watchlistedAt"
                 }
               },
               "namespaceId": "public",
@@ -2221,6 +2231,11 @@
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
                   "nullable": false
+                },
+                "watchlistedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -2374,7 +2389,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9307b037a740ff1ab2ea90f7c241bbb5d9b604abafbf7fe03bf6d821c0c39d17"
+    "storageHash": "20c4f00b4e047626807abea5c332b4e41fe570cbfefd4503ff2ba3d13eb3b4f6"
   },
   "execution": {
     "executionHash": "0d9f3a535feeb7ea290debfbf7d4b03f8a1ef60952e467e551aec7198e737322",

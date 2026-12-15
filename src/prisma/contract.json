@@ -293,6 +293,14 @@
               {
                 "name": "SYSTEM",
                 "value": "SYSTEM"
+              },
+              {
+                "name": "REPORT_RESOLVED",
+                "value": "REPORT_RESOLVED"
+              },
+              {
+                "name": "REPORT_DISMISSED",
+                "value": "REPORT_DISMISSED"
               }
             ]
           },
@@ -6349,8 +6357,8 @@
             "Notification": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'FOLLOWED_USER_POST', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "Notification_type_check_ddd193b2",
+                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'FOLLOWED_USER_POST', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM', 'REPORT_RESOLVED', 'REPORT_DISMISSED')",
+                  "name": "Notification_type_check_9800c8e9",
                   "prefix": "Notification_type_check"
                 }
               ],
@@ -6499,8 +6507,8 @@
             "NotificationPreference": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'FOLLOWED_USER_POST', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM')",
-                  "name": "NotificationPreference_type_check_ddd193b2",
+                  "expression": "\"type\" IN ('FOLLOW', 'FRIEND_REQUEST', 'POST_LIKE', 'POST_COMMENT', 'POST_MENTION', 'PROFILE_COMMENT', 'COMMENT_REPLY', 'POST_APPROVED', 'POST_REJECTED', 'FOLLOWED_USER_POST', 'AVATAR_APPROVED', 'AVATAR_REJECTED', 'PRIVATE_MESSAGE', 'CHAT_ROOM_INVITATION', 'CHAT_ROOM_MENTION', 'SYSTEM', 'REPORT_RESOLVED', 'REPORT_DISMISSED')",
+                  "name": "NotificationPreference_type_check_9800c8e9",
                   "prefix": "NotificationPreference_type_check"
                 }
               ],
@@ -8486,7 +8494,9 @@
                 "PRIVATE_MESSAGE",
                 "CHAT_ROOM_INVITATION",
                 "CHAT_ROOM_MENTION",
-                "SYSTEM"
+                "SYSTEM",
+                "REPORT_RESOLVED",
+                "REPORT_DISMISSED"
               ]
             },
             "PostPublicationStatus": {
@@ -8511,7 +8521,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9e68f9dcfe9ebe7dc0bd3959b80ea3aa9c6aa7af70d079403ab7dccabe5c6590"
+    "storageHash": "84e2bb79b7ecef3c811fc53fc28d6f87be38ce949be357787f7ae108beb8c8d2"
   },
   "execution": {
     "executionHash": "7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc",

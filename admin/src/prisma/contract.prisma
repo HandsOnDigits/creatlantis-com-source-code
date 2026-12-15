@@ -180,8 +180,9 @@ model Report {
 
   assignedTo AdminAccount? @relation("ReportAssignee", fields: [assignedToAdminId], references: [id], onDelete: SetNull)
 
-  createdAt TimestamptzString @default(now())
-  updatedAt temporal.UpdatedAtString
+  createdAt     TimestamptzString  @default(now())
+  updatedAt     temporal.UpdatedAtString
+  watchlistedAt TimestamptzString?
 
   @@index([status, createdAt])
   @@index([targetType, targetId])

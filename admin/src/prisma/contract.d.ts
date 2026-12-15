@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9307b037a740ff1ab2ea90f7c241bbb5d9b604abafbf7fe03bf6d821c0c39d17'>;
+  StorageHashBase<'20c4f00b4e047626807abea5c332b4e41fe570cbfefd4503ff2ba3d13eb3b4f6'>;
 export type ExecutionHash =
   ExecutionHashBase<'0d9f3a535feeb7ea290debfbf7d4b03f8a1ef60952e467e551aec7198e737322'>;
 export type ProfileHash =
@@ -524,6 +524,7 @@ export namespace Models {
     targetId: FieldOutputTypes['public']['Report']['targetId'];
     targetType: FieldOutputTypes['public']['Report']['targetType'];
     updatedAt: FieldOutputTypes['public']['Report']['updatedAt'];
+    watchlistedAt: FieldOutputTypes['public']['Report']['watchlistedAt'];
     assignedTo: public_AdminAccount | null;
     readonly [RelationKeys]?: 'assignedTo';
   };
@@ -1253,6 +1254,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly watchlistedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
               };
@@ -2092,6 +2099,13 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                 };
               };
+              readonly watchlistedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
             };
             readonly relations: {
               readonly assignedTo: {
@@ -2122,6 +2136,7 @@ type ContractBase = Omit<
                 readonly targetId: { readonly column: 'targetId' };
                 readonly targetType: { readonly column: 'targetType' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly watchlistedAt: { readonly column: 'watchlistedAt' };
               };
             };
           };
