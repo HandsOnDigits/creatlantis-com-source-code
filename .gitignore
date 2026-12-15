@@ -28,6 +28,7 @@ dist/
 .env.*
 !.env.example
 migrations/
+.migration-recovery/
 contract-test**
 
 migration-backups/

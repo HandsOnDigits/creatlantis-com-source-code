@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'20c4f00b4e047626807abea5c332b4e41fe570cbfefd4503ff2ba3d13eb3b4f6'>;
+  StorageHashBase<'82b8536f1b4cc348fd3b1efdc78670788cbbdc04f67e92855e74f00ab2dd9bf2'>;
 export type ExecutionHash =
   ExecutionHashBase<'0d9f3a535feeb7ea290debfbf7d4b03f8a1ef60952e467e551aec7198e737322'>;
 export type ProfileHash =
@@ -1277,6 +1277,13 @@ type ContractBase = Omit<
                   readonly prefix: 'Report_assignedToAdminId_status_idx';
                   readonly columns: readonly ['assignedToAdminId', 'status'];
                   readonly unique: false;
+                },
+                {
+                  readonly name: 'Report_one_active_per_reporter_target_b447229e';
+                  readonly prefix: 'Report_one_active_per_reporter_target';
+                  readonly columns: readonly ['reporterUserId', 'targetType', 'targetId'];
+                  readonly where: '"reporterUserId" IS NOT NULL AND "status" IN (\'PENDING\', \'REVIEWING\')';
+                  readonly unique: true;
                 },
                 {
                   readonly name: 'Report_reporterUserId_createdAt_idx_ab6195fa';

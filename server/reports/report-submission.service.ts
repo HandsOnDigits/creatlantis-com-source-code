@@ -29,6 +29,13 @@ const reportsPool = new Pool({
   application_name: 'creatlantis-public-api-reports',
 })
 
+export class DuplicateReportError extends Error {
+  constructor() {
+    super('You have already reported this item.')
+    this.name = 'DuplicateReportError'
+  }
+}
+
 export interface SubmitReportInput {
   reporterUserId: number
   targetType: 'USER' | 'POST' | 'COMMENT' | 'MEDIA'
@@ -46,34 +53,49 @@ export interface SubmitReportInput {
 }
 
 export async function submitReport(input: SubmitReportInput): Promise<string> {
-  const result = await reportsPool.query<{ id: string }>(
-    `
-      SELECT public.submit_report(
-        $1::integer,
-        $2::text,
-        $3::text,
-        $4::text,
-        $5::text,
-        $6::json
-      ) AS id
-    `,
-    [
-      input.reporterUserId,
-      input.targetType,
-      input.targetId,
-      input.reason,
-      input.description,
-      null,
-    ],
-  )
+  try {
+    const result = await reportsPool.query<{ id: string }>(
+      `
+        SELECT public.submit_report(
+          $1::integer,
+          $2::text,
+          $3::text,
+          $4::text,
+          $5::text,
+          $6::json
+        ) AS id
+      `,
+      [
+        input.reporterUserId,
+        input.targetType,
+        input.targetId,
+        input.reason,
+        input.description,
+        null,
+      ],
+    )
 
-  const reportId = result.rows[0]?.id
+    const reportId = result.rows[0]?.id
 
-  if (!reportId) {
-    throw new Error('Report submission did not return an ID')
+    if (!reportId) {
+      throw new Error('Report submission did not return an ID')
+    }
+
+    return reportId
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === '23505' &&
+      'constraint' in error &&
+      error.constraint === 'Report_one_active_per_reporter_target_b447229e'
+    ) {
+      throw new DuplicateReportError()
+    }
+
+    throw error
   }
-
-  return reportId
 }
 
 export async function closeReportSubmissionPool(): Promise<void> {

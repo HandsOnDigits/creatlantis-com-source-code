@@ -2,12 +2,12 @@ import { Router } from 'express'
 
 import { db } from '../../src/prisma/db'
 import { requireAuth } from '../auth/auth.middleware'
-import { submitReport } from './report-submission.service'
+import { DuplicateReportError, submitReport } from './report-submission.service'
 import { createReportSchema } from './reports.validation'
 
 const router = Router()
 
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, async (req, res, next) => {
   const parsed = createReportSchema.safeParse(req.body)
 
   if (!parsed.success) {
@@ -94,20 +94,31 @@ router.post('/', requireAuth, async (req, res) => {
     return
   }
 
-  const reportId = await submitReport({
-    reporterUserId: req.auth!.userId,
-    targetType,
-    targetId,
-    reason,
-    description,
-  })
+  try {
+    const reportId = await submitReport({
+      reporterUserId: req.auth!.userId,
+      targetType,
+      targetId,
+      reason,
+      description,
+    })
 
-  res.status(201).json({
-    data: {
-      id: reportId,
-      status: 'PENDING',
-    },
-  })
+    return res.status(201).json({
+      data: {
+        id: reportId,
+        status: 'PENDING',
+      },
+    })
+  } catch (error) {
+    if (error instanceof DuplicateReportError) {
+      return res.status(409).json({
+        code: 'DUPLICATE_REPORT',
+        error: error.message,
+      })
+    }
+
+    return next(error)
+  }
 })
 
 export default router

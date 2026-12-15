@@ -184,6 +184,13 @@ model Report {
   updatedAt     temporal.UpdatedAtString
   watchlistedAt TimestamptzString?
 
+  @@index(
+  [reporterUserId, targetType, targetId],
+  unique: true,
+  where: sql`"reporterUserId" IS NOT NULL AND "status" IN ('PENDING', 'REVIEWING')`,
+  name: "Report_one_active_per_reporter_target"
+  )
+
   @@index([status, createdAt])
   @@index([targetType, targetId])
   @@index([reporterUserId, createdAt])
