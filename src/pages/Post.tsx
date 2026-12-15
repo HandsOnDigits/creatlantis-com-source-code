@@ -352,7 +352,7 @@ function Post() {
                 aria-label="Zoom out"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl transition-colors hover:bg-white/20 disabled:opacity-30"
               >
-                ˆ’
+                -
               </button>
 
               <button
