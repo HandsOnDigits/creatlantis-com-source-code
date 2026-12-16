@@ -262,7 +262,7 @@ function FolderThumbnailPicker({
                         {journal.title || 'Untitled journal'}
                       </span>
 
-                      <span className="line-clamp-4 text-xs wrap-break-word whitespace-pre-wrap opacity-70">
+                      <span className="line-clamp-8 text-[9px] leading-tight wrap-break-word whitespace-pre-wrap opacity-70">
                         {journal.content || 'Empty journal'}
                       </span>
 

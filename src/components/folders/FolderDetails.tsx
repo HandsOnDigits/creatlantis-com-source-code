@@ -263,10 +263,33 @@ function FolderDetails({
       )}
 
       <div className="flex flex-col gap-3">
-        <div className="bg-background-blend relative flex aspect-video w-full items-center overflow-hidden rounded-lg">
+        <div
+          className={`bg-background-blend relative flex w-full items-start overflow-hidden rounded-lg ${
+            selectedFolder.thumbnailJournalHtml ? 'min-h-80' : 'aspect-video'
+          }`}
+        >
           {selectedFolder.thumbnailJournalHtml ? (
-            <div className="absolute inset-0 overflow-hidden p-3 text-xs">
-              <RichContent html={selectedFolder.thumbnailJournalHtml} />
+            <div className="min-h-80 w-full overflow-y-auto p-3">
+              <RichContent
+                html={selectedFolder.thumbnailJournalHtml}
+                customCss={`
+                  * {
+                    font-size: 8px !important;
+                    line-height: 1.15 !important;
+                  }
+          
+                  p, h1, h2, h3, h4, ul, ol, blockquote, pre {
+                    margin-top: 0 !important;
+                    margin-bottom: 3px !important;
+                  }
+          
+                  img {
+                    max-height: 45px;
+                    width: auto;
+                    object-fit: contain;
+                  }
+                `}
+              />
             </div>
           ) : selectedFolder.thumbnail ? (
             <Image
