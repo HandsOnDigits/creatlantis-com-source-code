@@ -10,6 +10,8 @@ import {
 
 import FolderTree from './FolderTree'
 
+import RichContent from '../RichContent'
+
 interface FolderThumbnailPickerProps {
   folders: Folder[]
   selectedMediaId: string | null
@@ -238,7 +240,7 @@ function FolderThumbnailPicker({
             <div className="mb-4 flex flex-col gap-2">
               <p className="text-sm font-semibold">Journal thumbnails</p>
 
-              <div className="grid max-h-48 grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3">
+              <div className="grid max-h-96 min-h-64 grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
                 {journals.map((journal) => {
                   const selected = selectedPostId === journal.id
 
@@ -254,17 +256,30 @@ function FolderThumbnailPicker({
                         setReferenceSuccess(false)
                       }}
                       aria-pressed={selected}
-                      className={`flex min-w-0 flex-col gap-2 rounded-lg border p-3 text-left ${
+                      className={`flex h-32 w-full flex-col gap-2 rounded-lg border p-3 text-left ${
                         selected ? 'border-primary' : 'border-white/10'
                       }`}
                     >
-                      <span className="line-clamp-2 text-sm font-semibold">
+                      <span className="line-clamp-2 truncate text-sm font-semibold">
                         {journal.title || 'Untitled journal'}
                       </span>
 
-                      <span className="line-clamp-8 text-[9px] leading-tight wrap-break-word whitespace-pre-wrap opacity-70">
-                        {journal.content || 'Empty journal'}
-                      </span>
+                      <div className="relative min-h-0 flex-1 overflow-hidden opacity-70">
+                        <div className="origin-top-left scale-[0.8]">
+                          {journal.contentHtml ? (
+                            <RichContent
+                              html={journal.contentHtml}
+                              customCss={`
+                                * {
+                                    white-space: nowrap;
+                                  }
+                              `}
+                            />
+                          ) : (
+                            'Empty journal'
+                          )}
+                        </div>
+                      </div>
 
                       <span className="text-xs opacity-60">
                         {selected ? 'Selected' : 'Use journal'}
