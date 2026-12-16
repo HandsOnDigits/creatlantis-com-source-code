@@ -176,7 +176,7 @@ router.post('/:id/view', optionalAuth, async (req, res) => {
 
   const post = await mainQueryPool.query(
     `
-    SELECT 1
+    SELECT "authorId"
     FROM public."Post"
     WHERE "id" = $1
       AND "publicationStatus" = 'APPROVED'
@@ -187,6 +187,11 @@ router.post('/:id/view', optionalAuth, async (req, res) => {
 
   if (post.rowCount === 0) {
     return res.status(404).json({ error: 'Post not found' })
+  }
+
+  // Don't count the author's own views.
+  if (req.auth && post.rows[0].authorId === req.auth.userId) {
+    return res.json({ data: { counted: false } })
   }
 
   if (!req.auth) {
@@ -251,6 +256,11 @@ router.get('/:id/feedback', optionalAuth, async (req, res) => {
         SELECT COUNT(*)::text
         FROM public."PostView"
         WHERE "postId" = $1
+          AND "userId" IS DISTINCT FROM (
+            SELECT "authorId"
+            FROM public."Post"
+            WHERE "id" = $1
+          )
       ) AS "viewCount",
       (
         SELECT "rating"
