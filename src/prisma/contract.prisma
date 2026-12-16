@@ -119,6 +119,9 @@ model User {
   blocksMade             UserBlock[]     @relation("UserBlocksMade")
   blocksReceived         UserBlock[]     @relation("UserBlocksReceived")
 
+  profileViewsReceived ProfileView[] @relation("ProfileViewsReceived")
+  profileViewsGiven    ProfileView[] @relation("ProfileViewsGiven")
+
   // Post feedback
   favoritesArePublic Boolean @default(false)
 
@@ -534,6 +537,25 @@ model PostFavorite {
 
   @@id([postId, userId])
   @@index([userId, createdAt])
+}
+
+model ProfileView {
+  id String @id @onCreate(uuid())
+
+  profile   User @relation("ProfileViewsReceived", fields: [profileId], references: [id], onDelete: Cascade)
+  profileId Int
+
+  viewer   User @relation("ProfileViewsGiven", fields: [viewerId], references: [id], onDelete: Cascade)
+  viewerId Int
+
+  // Supports authenticated and future anonymous viewers.
+  // Never store raw anonymous browser identifiers.
+  viewerKey String
+
+  createdAt TimestamptzString @default(now())
+
+  @@unique([profileId, viewerKey])
+  @@index([profileId, createdAt])
 }
 
 model PostView {

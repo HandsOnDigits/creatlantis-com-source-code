@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import { db } from '../../src/prisma/db'
 
@@ -42,7 +43,7 @@ async function resolvePublicBackgroundImageUrl(
 }
 
 // Get all public user information by username
-router.get('/username/:username', async (req, res) => {
+router.get('/username/:username', optionalAuth, async (req, res) => {
   const username = req.params.username
 
   if (typeof username !== 'string' || !/^[a-zA-Z0-9_]+$/.test(username)) {
@@ -71,6 +72,35 @@ router.get('/username/:username', async (req, res) => {
     res.status(404).json({ error: 'User not found' })
     return
   }
+
+  const viewerId = req.auth?.userId
+
+  if (viewerId !== undefined && viewerId !== user.id) {
+    await mainQueryPool.query(
+      `
+      INSERT INTO public."ProfileView" (
+        "id",
+        "profileId",
+        "viewerId",
+        "viewerKey"
+      )
+      VALUES ($1, $2, $3, $4)
+      ON CONFLICT ("profileId", "viewerKey") DO NOTHING
+      `,
+      [randomUUID(), user.id, viewerId, `user:${viewerId}`],
+    )
+  }
+
+  const viewCountResult = await mainQueryPool.query<{ count: number }>(
+    `
+    SELECT COUNT(*)::int AS "count"
+    FROM public."ProfileView"
+    WHERE "profileId" = $1
+    `,
+    [user.id],
+  )
+
+  const viewCount = viewCountResult.rows[0]?.count ?? 0
 
   // Load public profile information in parallel
   const [customization, savedLayout, avatar] = await Promise.all([
@@ -108,6 +138,7 @@ router.get('/username/:username', async (req, res) => {
       id: user.id,
       identityId: user.identityId,
       username: user.username,
+      viewCount,
       favoritesArePublic: user.favoritesArePublic,
       ...(user.nameIsPublic && user.name !== null ? { name: user.name } : {}),
       ...(user.birthDateIsPublic && user.birthDate !== null

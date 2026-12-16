@@ -61,7 +61,9 @@ function ProfileTabs({
           Member for {getMemberDuration(profileInfo.createdAt)}{' '}
           {watchersCount !== null && (
             <> / {watchersCount.toLocaleString()} Watchers</>
-          )}{' '}
+          )}
+          {' / '}
+          {profileInfo.viewCount.toLocaleString()} Views{' '}
           {profileInfo.birthDate && (
             <>
               / Date of birth:{' '}

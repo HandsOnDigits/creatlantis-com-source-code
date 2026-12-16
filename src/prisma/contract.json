@@ -92,6 +92,10 @@
       "model": "ProfileLayout",
       "namespace": "public"
     },
+    "ProfileView": {
+      "model": "ProfileView",
+      "namespace": "public"
+    },
     "PushSubscription": {
       "model": "PushSubscription",
       "namespace": "public"
@@ -3299,6 +3303,100 @@
               "table": "ProfileLayout"
             }
           },
+          "ProfileView": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "profileId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "viewerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "viewerKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "profile": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "profileId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "viewer": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "viewerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "profileId": {
+                  "column": "profileId"
+                },
+                "viewerId": {
+                  "column": "viewerId"
+                },
+                "viewerKey": {
+                  "column": "viewerKey"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ProfileView"
+            }
+          },
           "PushSubscription": {
             "fields": {
               "auth": {
@@ -4183,6 +4281,36 @@
                 },
                 "to": {
                   "model": "ProfileLayout",
+                  "namespace": "public"
+                }
+              },
+              "profileViewsGiven": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "viewerId"
+                  ]
+                },
+                "to": {
+                  "model": "ProfileView",
+                  "namespace": "public"
+                }
+              },
+              "profileViewsReceived": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "profileId"
+                  ]
+                },
+                "to": {
+                  "model": "ProfileView",
                   "namespace": "public"
                 }
               },
@@ -7583,6 +7711,121 @@
                 }
               ]
             },
+            "ProfileView": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "profileId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "viewerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "viewerKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ProfileView_profileId_idx_d9cdfcaf"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "profileId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProfileView"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ProfileView_viewerId_idx_11cd1fa3"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "viewerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProfileView"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "profileId",
+                    "createdAt"
+                  ],
+                  "name": "ProfileView_profileId_createdAt_idx_38b1bc1b",
+                  "prefix": "ProfileView_profileId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "profileId"
+                  ],
+                  "name": "ProfileView_profileId_idx_d9cdfcaf",
+                  "prefix": "ProfileView_profileId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "viewerId"
+                  ],
+                  "name": "ProfileView_viewerId_idx_11cd1fa3",
+                  "prefix": "ProfileView_viewerId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "profileId",
+                    "viewerKey"
+                  ]
+                }
+              ]
+            },
             "PushSubscription": {
               "columns": {
                 "auth": {
@@ -8581,10 +8824,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "50cadffd3d093ab5344463de6e33c2fe067f252936945dee64355cf60b3893a4"
+    "storageHash": "17640f9c08a5fc95804619243672abeeba28bbc752496de1cd3331f0f6b0c7ef"
   },
   "execution": {
-    "executionHash": "7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc",
+    "executionHash": "97cf80489c1e66eb312c2640eafc0157abfe4ae0dd13fadfedef92c9cc009749",
     "mutations": {
       "defaults": [
         {
@@ -8866,6 +9109,17 @@
           "ref": {
             "entry": "ProfileLayout",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "ProfileView",
+            "field": "id",
             "namespace": "public"
           }
         },

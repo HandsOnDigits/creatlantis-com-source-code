@@ -58,6 +58,7 @@ export interface PublicProfile {
   birthDate?: string
   gender?: string
   tagline: string | null
+  viewCount: number
   createdAt: string
   avatarUrl: string | null
   customization: PublicProfileCustomization
@@ -198,7 +199,7 @@ export const profilesApi = {
   getByUsername(username: string) {
     return api.get<ApiResponse<PublicProfile>>(
       `/api/profiles/username/${encodeURIComponent(username)}`,
-      { authenticated: false },
+      { authenticated: true },
     )
   },
 

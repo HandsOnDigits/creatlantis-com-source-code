@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'50cadffd3d093ab5344463de6e33c2fe067f252936945dee64355cf60b3893a4'>;
+  StorageHashBase<'17640f9c08a5fc95804619243672abeeba28bbc752496de1cd3331f0f6b0c7ef'>;
 export type ExecutionHash =
-  ExecutionHashBase<'7241a146620212f75e11d92739e7e898bea4c41f7d15a083e2ef0abf65c052fc'>;
+  ExecutionHashBase<'97cf80489c1e66eb312c2640eafc0157abfe4ae0dd13fadfedef92c9cc009749'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -883,6 +883,16 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_ProfileView = {
+    createdAt: FieldOutputTypes['public']['ProfileView']['createdAt'];
+    id: FieldOutputTypes['public']['ProfileView']['id'];
+    profileId: FieldOutputTypes['public']['ProfileView']['profileId'];
+    viewerId: FieldOutputTypes['public']['ProfileView']['viewerId'];
+    viewerKey: FieldOutputTypes['public']['ProfileView']['viewerKey'];
+    profile: public_User;
+    viewer: public_User;
+    readonly [RelationKeys]?: 'profile' | 'viewer';
+  };
   export type public_PushSubscription = {
     auth: FieldOutputTypes['public']['PushSubscription']['auth'];
     createdAt: FieldOutputTypes['public']['PushSubscription']['createdAt'];
@@ -970,6 +980,8 @@ export namespace Models {
     profileCommentsReceived: public_Comment[];
     profileCustomization: public_ProfileCustomization | null;
     profileLayout: public_ProfileLayout | null;
+    profileViewsGiven: public_ProfileView[];
+    profileViewsReceived: public_ProfileView[];
     pushSubscriptions: public_PushSubscription[];
     sessions: public_Session[];
     uploadReservations: public_UploadReservation[];
@@ -998,6 +1010,8 @@ export namespace Models {
       | 'profileCommentsReceived'
       | 'profileCustomization'
       | 'profileLayout'
+      | 'profileViewsGiven'
+      | 'profileViewsReceived'
       | 'pushSubscriptions'
       | 'sessions'
       | 'uploadReservations';
@@ -1067,6 +1081,7 @@ export declare const models: {
     PostView: Models.public_PostView;
     ProfileCustomization: Models.public_ProfileCustomization;
     ProfileLayout: Models.public_ProfileLayout;
+    ProfileView: Models.public_ProfileView;
     PushSubscription: Models.public_PushSubscription;
     Session: Models.public_Session;
     Tag: Models.public_Tag;
@@ -3303,6 +3318,89 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly ProfileView: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly profileId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly viewerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly viewerKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['profileId', 'viewerKey'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'ProfileView_profileId_createdAt_idx_38b1bc1b';
+                  readonly prefix: 'ProfileView_profileId_createdAt_idx';
+                  readonly columns: readonly ['profileId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ProfileView_profileId_idx_d9cdfcaf';
+                  readonly prefix: 'ProfileView_profileId_idx';
+                  readonly columns: readonly ['profileId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ProfileView_viewerId_idx_11cd1fa3';
+                  readonly prefix: 'ProfileView_viewerId_idx';
+                  readonly columns: readonly ['viewerId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProfileView';
+                    readonly columns: readonly ['profileId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProfileView';
+                    readonly columns: readonly ['viewerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly PushSubscription: {
               columns: {
                 readonly auth: {
@@ -4179,6 +4277,10 @@ type ContractBase = Omit<
     readonly ProfileLayout: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ProfileLayout';
+    };
+    readonly ProfileView: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ProfileView';
     };
     readonly PushSubscription: {
       readonly namespace: 'public' & NamespaceId;
@@ -6088,6 +6190,64 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ProfileView: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly profileId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly viewerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly viewerKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly profile: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['profileId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly viewer: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['viewerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ProfileView';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly profileId: { readonly column: 'profileId' };
+                readonly viewerId: { readonly column: 'viewerId' };
+                readonly viewerKey: { readonly column: 'viewerKey' };
+              };
+            };
+          };
           readonly PushSubscription: {
             readonly fields: {
               readonly auth: {
@@ -6694,6 +6854,28 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly profileViewsGiven: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ProfileView';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['viewerId'];
+                };
+              };
+              readonly profileViewsReceived: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ProfileView';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['profileId'];
                 };
               };
               readonly pushSubscriptions: {
@@ -7346,6 +7528,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'ProfileLayout';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ProfileView';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },
