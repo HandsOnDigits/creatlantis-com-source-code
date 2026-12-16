@@ -19,9 +19,10 @@ type FriendRequest = {
 
 type Props = {
   profile: PublicProfile
+  onFollowChange: () => void
 }
 
-function ProfileActions({ profile }: Props) {
+function ProfileActions({ profile, onFollowChange }: Props) {
   const { user } = useAuth()
 
   const [blockStatus, setBlockStatus] = useState<{
@@ -151,6 +152,8 @@ function ProfileActions({ profile }: Props) {
         await usersApi.follow(profile.id)
         setFollowing(true)
       }
+
+      onFollowChange()
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to update follow status.',

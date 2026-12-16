@@ -63,6 +63,8 @@ function Profile() {
   const [watchersLoading, setWatchersLoading] = useState(false)
   const [watchersHasMore, setWatchersHasMore] = useState(false)
   const [watchersMoreLoading, setWatchersMoreLoading] = useState(false)
+  const [watchersCount, setWatchersCount] = useState<number | null>(null)
+  const [watchersCountRefreshKey, setWatchersCountRefreshKey] = useState(0)
 
   const isOwnProfile = user?.identityId === profile?.identityId
 
@@ -222,6 +224,34 @@ function Profile() {
       cancelled = true
     }
   }, [username])
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadWatchersCount() {
+      setWatchersCount(null)
+
+      if (!profile) return
+
+      try {
+        const response = await usersApi.getFollowCounts(profile.id)
+
+        if (!cancelled) {
+          setWatchersCount(response.data.followersCount)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Failed to load profile watcher count:', err)
+        }
+      }
+    }
+
+    void loadWatchersCount()
+
+    return () => {
+      cancelled = true
+    }
+  }, [profile?.id, watchersCountRefreshKey])
 
   useEffect(() => {
     let cancelled = false
@@ -398,7 +428,12 @@ function Profile() {
       {/* Profile actions */}
       <div className="bg-bg absolute right-0 m-4 flex flex-wrap items-start gap-2">
         {user && profile.identityId !== user.identityId && (
-          <ProfileActions profile={profile} />
+          <ProfileActions
+            profile={profile}
+            onFollowChange={() =>
+              setWatchersCountRefreshKey((current) => current + 1)
+            }
+          />
         )}
 
         {user && profile.identityId === user.identityId && (
@@ -420,6 +455,7 @@ function Profile() {
         profileInfo={profile}
         showFaves={showFaves}
         showReferences={isOwnProfile}
+        watchersCount={watchersCount}
       />
 
       <SpotlightEditor
