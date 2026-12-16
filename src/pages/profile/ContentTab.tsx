@@ -324,82 +324,88 @@ function ContentTab({
 
                 <HorizontalHR />
 
-                {imagePosts.length === 0 ? (
-                  <p className="text-sm opacity-60">No images published yet.</p>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    {imagePosts.map((post) => {
-                      const firstImage = post.images?.[0]
+                <div className="p-4">
+                  {imagePosts.length === 0 ? (
+                    <p className="text-sm opacity-60">
+                      No images published yet.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                      {imagePosts.map((post) => {
+                        const firstImage = post.images?.[0]
 
-                      if (
-                        !firstImage ||
-                        (firstImage.variants.length === 0 &&
-                          !firstImage.originalUrl)
-                      ) {
-                        return null
-                      }
+                        if (
+                          !firstImage ||
+                          (firstImage.variants.length === 0 &&
+                            !firstImage.originalUrl)
+                        ) {
+                          return null
+                        }
 
-                      return (
-                        <DraggablePost
-                          key={post.id}
-                          postId={post.id}
-                          disabled={!showFolders}
-                        >
-                          <div className="flex flex-col gap-2">
-                            <Link
-                              to={`/posts/${post.publicId}`}
-                              className={`group flex flex-col justify-center overflow-hidden rounded border border-current/10 ${
-                                showFolders
-                                  ? 'cursor-grab active:cursor-grabbing'
-                                  : ''
-                              }`}
-                            >
-                              <Image
-                                variants={firstImage.variants}
-                                originalUrl={firstImage.originalUrl}
-                                width={firstImage.width}
-                                height={firstImage.height}
-                                alt={post.title}
-                                className="transition-transform duration-300 group-hover:scale-105"
-                              />
+                        return (
+                          <DraggablePost
+                            key={post.id}
+                            postId={post.id}
+                            disabled={!showFolders}
+                          >
+                            <div className="flex flex-col gap-2">
+                              <Link
+                                to={`/posts/${post.publicId}`}
+                                className={`group flex flex-col justify-center overflow-hidden rounded border border-current/10 ${
+                                  showFolders
+                                    ? 'cursor-grab active:cursor-grabbing'
+                                    : ''
+                                }`}
+                              >
+                                <Image
+                                  variants={firstImage.variants}
+                                  originalUrl={firstImage.originalUrl}
+                                  width={firstImage.width}
+                                  height={firstImage.height}
+                                  alt={post.title}
+                                  className="transition-transform duration-300 group-hover:scale-105"
+                                />
 
-                              <div className="p-2">
-                                <p className="truncate text-sm font-medium">
-                                  {post.title}
-                                </p>
-                              </div>
-                            </Link>
+                                <div className="p-2">
+                                  <p className="truncate text-sm font-medium">
+                                    {post.title}
+                                  </p>
+                                </div>
+                              </Link>
 
-                            {showFolders && (
-                              <div className="flex items-center justify-between gap-2">
-                                <OriginalDownloadLink mediaId={firstImage.id} />
+                              {showFolders && (
+                                <div className="flex items-center justify-between gap-2">
+                                  <OriginalDownloadLink
+                                    mediaId={firstImage.id}
+                                  />
 
-                                <button
-                                  type="button"
-                                  onPointerDown={(event) =>
-                                    event.stopPropagation()
-                                  }
-                                  onClick={(event) => {
-                                    event.stopPropagation()
-                                    void handleDeletePost(post)
-                                  }}
-                                  disabled={
-                                    deletingPostId !== null || movingPost
-                                  }
-                                  className="delete"
-                                >
-                                  {deletingPostId === post.id
-                                    ? 'Deleting...'
-                                    : 'Delete'}
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </DraggablePost>
-                      )
-                    })}
-                  </div>
-                )}
+                                  <button
+                                    type="button"
+                                    onPointerDown={(event) =>
+                                      event.stopPropagation()
+                                    }
+                                    onClick={(event) => {
+                                      event.stopPropagation()
+                                      void handleDeletePost(post)
+                                    }}
+                                    disabled={
+                                      deletingPostId !== null || movingPost
+                                    }
+                                    className="delete"
+                                  >
+                                    {deletingPostId === post.id
+                                      ? 'Deleting...'
+                                      : 'Delete'}
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </DraggablePost>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </section>
 
@@ -410,71 +416,73 @@ function ContentTab({
 
                 <HorizontalHR />
 
-                {journalPosts.length === 0 ? (
-                  <p className="text-sm opacity-60">
-                    No journal entries published yet.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {journalPosts.map((post) => (
-                      <DraggablePost
-                        key={post.id}
-                        postId={post.id}
-                        disabled={!showFolders}
-                        className="flex flex-col"
-                      >
-                        <article
-                          className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${
-                            showFolders
-                              ? 'cursor-grab active:cursor-grabbing'
-                              : ''
-                          }`}
+                <div className="p-4">
+                  {journalPosts.length === 0 ? (
+                    <p className="text-sm opacity-60">
+                      No journal entries published yet.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {journalPosts.map((post) => (
+                        <DraggablePost
+                          key={post.id}
+                          postId={post.id}
+                          disabled={!showFolders}
+                          className="flex flex-col"
                         >
-                          <header className="mb-3">
+                          <article
+                            className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${
+                              showFolders
+                                ? 'cursor-grab active:cursor-grabbing'
+                                : ''
+                            }`}
+                          >
+                            <header className="mb-3">
+                              <Link
+                                to={`/posts/${post.publicId}`}
+                                className="text-lg font-bold transition-opacity hover:opacity-60"
+                              >
+                                {post.title}
+                              </Link>
+
+                              <p className="mt-1 text-xs opacity-50">
+                                {new Date(post.createdAt).toLocaleDateString()}
+                              </p>
+                            </header>
+
+                            {post.content && (
+                              <Journal contentHtml={post.contentHtml ?? ''} />
+                            )}
+
                             <Link
                               to={`/posts/${post.publicId}`}
-                              className="text-lg font-bold transition-opacity hover:opacity-60"
+                              className="mt-3 inline-block text-sm underline transition-opacity hover:opacity-60"
                             >
-                              {post.title}
+                              Read journal
                             </Link>
+                          </article>
 
-                            <p className="mt-1 text-xs opacity-50">
-                              {new Date(post.createdAt).toLocaleDateString()}
-                            </p>
-                          </header>
-
-                          {post.content && (
-                            <Journal contentHtml={post.contentHtml ?? ''} />
+                          {showFolders && (
+                            <button
+                              type="button"
+                              onPointerDown={(event) => event.stopPropagation()}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                void handleDeletePost(post)
+                              }}
+                              disabled={deletingPostId !== null || movingPost}
+                              className="delete"
+                            >
+                              {deletingPostId === post.id
+                                ? 'Deleting...'
+                                : 'Delete'}
+                            </button>
                           )}
-
-                          <Link
-                            to={`/posts/${post.publicId}`}
-                            className="mt-3 inline-block text-sm underline transition-opacity hover:opacity-60"
-                          >
-                            Read journal
-                          </Link>
-                        </article>
-
-                        {showFolders && (
-                          <button
-                            type="button"
-                            onPointerDown={(event) => event.stopPropagation()}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              void handleDeletePost(post)
-                            }}
-                            disabled={deletingPostId !== null || movingPost}
-                            className="delete"
-                          >
-                            {deletingPostId === post.id
-                              ? 'Deleting...'
-                              : 'Delete'}
-                          </button>
-                        )}
-                      </DraggablePost>
-                    ))}
-                  </div>
-                )}
+                        </DraggablePost>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </section>
           </>
