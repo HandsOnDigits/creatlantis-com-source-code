@@ -185,7 +185,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
     if (childFolders.length === 0) return null
 
     return (
-      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-3 p-8 sm:grid-cols-2 lg:grid-cols-3">
         {childFolders.map((folder) => (
           <div
             key={folder.id}
