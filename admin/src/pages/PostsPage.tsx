@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import RichContent from '../../../src/components/RichContent'
+
 interface PendingMedia {
   id: string
   originalFilename: string
@@ -195,10 +197,12 @@ export default function PostsPage() {
               </div>
 
               {post.contentHtml && (
-                <div
-                  className="post-content mb-5 text-sm text-white/80"
-                  dangerouslySetInnerHTML={{ __html: post.contentHtml }}
-                />
+                <div className="post-content mb-5 text-sm text-white/80">
+                  <RichContent
+                    html={post.contentHtml}
+                    externalLinkBehavior="new-tab"
+                  />
+                </div>
               )}
 
               {post.media.length > 0 && (

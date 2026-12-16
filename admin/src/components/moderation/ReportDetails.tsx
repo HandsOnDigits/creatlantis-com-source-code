@@ -1,4 +1,5 @@
 import { ProfileIcon } from '../../../../src/components/ProfileIcon'
+import RichContent from '../../../../src/components/RichContent'
 
 import MediaPreview, { type ReportMediaPreview } from './MediaPreview'
 
@@ -266,12 +267,12 @@ export default function ReportDetailsPanel({
             </div>
 
             {report.target.contentHtml ? (
-              <div
-                className="prose prose-invert max-w-none overflow-hidden rounded-lg border border-white/10 bg-white/5 p-4 text-sm"
-                dangerouslySetInnerHTML={{
-                  __html: report.target.contentHtml,
-                }}
-              />
+              <div className="prose prose-invert mt-3 max-w-none overflow-hidden rounded-lg border border-white/10 bg-white/5 p-4 text-sm">
+                <RichContent
+                  html={report.target.contentHtml}
+                  externalLinkBehavior="new-tab"
+                />
+              </div>
             ) : report.target.content ? (
               <div className="rounded-lg border border-white/10 bg-white/5 p-4 text-sm wrap-break-word whitespace-pre-wrap">
                 {report.target.content}
@@ -469,12 +470,12 @@ export default function ReportDetailsPanel({
                 </p>
 
                 {report.target.post.contentHtml ? (
-                  <div
-                    className="prose prose-invert mt-3 max-w-none overflow-hidden rounded-lg border border-white/10 bg-white/5 p-4 text-sm"
-                    dangerouslySetInnerHTML={{
-                      __html: report.target.post.contentHtml,
-                    }}
-                  />
+                  <div className="prose prose-invert mt-3 max-w-none overflow-hidden rounded-lg border border-white/10 bg-white/5 p-4 text-sm">
+                    <RichContent
+                      html={report.target.post.contentHtml}
+                      externalLinkBehavior="new-tab"
+                    />
+                  </div>
                 ) : report.target.post.content ? (
                   <p className="mt-3 rounded-lg border border-white/10 bg-white/5 p-3 text-sm wrap-break-word whitespace-pre-wrap">
                     {report.target.post.content}
