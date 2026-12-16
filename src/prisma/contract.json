@@ -974,6 +974,13 @@
                   "kind": "scalar"
                 }
               },
+              "thumbnailPostId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "thumbnailReferenceId": {
                 "nullable": true,
                 "type": {
@@ -1096,6 +1103,22 @@
                   "namespace": "public"
                 }
               },
+              "thumbnailPost": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "thumbnailPostId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Post",
+                  "namespace": "public"
+                }
+              },
               "thumbnailReference": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -1156,6 +1179,9 @@
                 },
                 "thumbnailMediaId": {
                   "column": "thumbnailMediaId"
+                },
+                "thumbnailPostId": {
+                  "column": "thumbnailPostId"
                 },
                 "thumbnailReferenceId": {
                   "column": "thumbnailReferenceId"
@@ -2580,6 +2606,21 @@
                 },
                 "to": {
                   "model": "PostTag",
+                  "namespace": "public"
+                }
+              },
+              "thumbnailForFolders": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "thumbnailPostId"
+                  ]
+                },
+                "to": {
+                  "model": "Folder",
                   "namespace": "public"
                 }
               },
@@ -5482,6 +5523,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "thumbnailPostId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "thumbnailReferenceId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5588,6 +5634,26 @@
                     "namespaceId": "public",
                     "tableName": "MediaReference"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Folder_thumbnailPostId_idx_c25e1687"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "thumbnailPostId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Folder"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Post"
+                  }
                 }
               ],
               "indexes": [
@@ -5623,6 +5689,14 @@
                   ],
                   "name": "Folder_thumbnailMediaId_idx_60206f05",
                   "prefix": "Folder_thumbnailMediaId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "thumbnailPostId"
+                  ],
+                  "name": "Folder_thumbnailPostId_idx_c25e1687",
+                  "prefix": "Folder_thumbnailPostId_idx",
                   "unique": false
                 },
                 {
@@ -8824,7 +8898,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "17640f9c08a5fc95804619243672abeeba28bbc752496de1cd3331f0f6b0c7ef"
+    "storageHash": "246e0a2bdef8f36dc518379c64e8bde3452bdf2363ef027c082bfccbebaf7fe7"
   },
   "execution": {
     "executionHash": "97cf80489c1e66eb312c2640eafc0157abfe4ae0dd13fadfedef92c9cc009749",

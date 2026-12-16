@@ -15,6 +15,9 @@ export interface Folder {
   thumbnail: PostImage | null
   thumbnailMediaId: string | null
   thumbnailReferenceId: string | null
+  thumbnailPostId: number | null
+  thumbnailJournalHtml?: string | null
+  systemType: string | null
   createdAt: string
   updatedAt: string
 }
@@ -32,6 +35,7 @@ export interface UpdateFolderInput {
   visibility?: FolderVisibility
   thumbnailMediaId?: string | null
   thumbnailReferenceId?: string | null
+  thumbnailPostId?: number | null
 }
 
 export interface FolderPost {

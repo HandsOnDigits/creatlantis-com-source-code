@@ -1,8 +1,10 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
+
 import {
   foldersApi,
   referencesApi,
   type Folder,
+  type FolderPost,
   type PostImage,
 } from '../../api/index'
 
@@ -14,33 +16,49 @@ interface FolderThumbnailPickerProps {
   onSelect: (mediaId: string | null) => void
   selectedReferenceId: string | null
   onSelectReference: (referenceId: string | null) => void
+  selectedPostId: number | null
+  onSelectPost: (postId: number | null) => void
 }
 
 function FolderThumbnailPicker({
   folders,
   selectedMediaId,
   onSelect,
-  selectedReferenceId,
   onSelectReference,
+  selectedPostId,
+  onSelectPost,
 }: FolderThumbnailPickerProps) {
   const [sourceFolderId, setSourceFolderId] = useState<string | null>(
-    folders[0]?.id ?? null,
+    folders.find((folder) => folder.systemType !== 'PRIVATE_REFERENCES')?.id ??
+      null,
   )
   const [images, setImages] = useState<PostImage[]>([])
+  const [journals, setJournals] = useState<FolderPost[]>([])
   const [loading, setLoading] = useState(false)
+
   const [error, setError] = useState<string | null>(null)
-  const [creatingReferenceForMediaId, setCreatingReferenceForMediaId] =
-    useState<string | null>(null)
+
+  const [referenceUrl, setReferenceUrl] = useState('')
+  const [resolvingReference, setResolvingReference] = useState(false)
+  const [referenceError, setReferenceError] = useState<string | null>(null)
+  const [referenceSuccess, setReferenceSuccess] = useState(false)
+
+  const selectableFolders = useMemo(
+    () =>
+      folders.filter((folder) => folder.systemType !== 'PRIVATE_REFERENCES'),
+    [folders],
+  )
 
   useEffect(() => {
-    if (!folders.some((folder) => folder.id === sourceFolderId)) {
-      setSourceFolderId(folders[0]?.id ?? null)
+    if (!selectableFolders.some((folder) => folder.id === sourceFolderId)) {
+      setSourceFolderId(selectableFolders[0]?.id ?? null)
     }
-  }, [folders, sourceFolderId])
+  }, [selectableFolders, sourceFolderId])
 
   useEffect(() => {
     if (!sourceFolderId) {
       setImages([])
+      setJournals([])
       return
     }
 
@@ -53,8 +71,10 @@ function FolderThumbnailPicker({
         setLoading(true)
         setError(null)
         setImages([])
+        setJournals([])
 
         const collected = new Map<string, PostImage>()
+        const collectedJournals = new Map<number, FolderPost>()
         let postsPage = 1
         let mediaPage = 1
         let postsHasMore = true
@@ -86,6 +106,10 @@ function FolderThumbnailPicker({
           }
 
           for (const post of response.data.posts) {
+            if (post.type === 'JOURNAL') {
+              collectedJournals.set(post.id, post)
+            }
+
             for (const image of post.images ?? []) {
               collected.set(image.id, image)
             }
@@ -100,6 +124,7 @@ function FolderThumbnailPicker({
 
         if (!cancelled) {
           setImages(Array.from(collected.values()))
+          setJournals(Array.from(collectedJournals.values()))
         }
       } catch (err) {
         console.error('Failed to load thumbnail images:', err)
@@ -118,49 +143,90 @@ function FolderThumbnailPicker({
     }
   }, [sourceFolderId])
 
-  async function handleCreateReference(mediaId: string) {
-    const image = images.find((item) => item.id === mediaId)
+  async function handleUseReferenceUrl() {
+    const url = referenceUrl.trim()
 
-    if (
-      !image ||
-      image.isPubliclyEligible ||
-      creatingReferenceForMediaId !== null
-    ) {
-      return
-    }
-
-    const confirmed = window.confirm(
-      'This image is private. Creating a public reference will allow visitors to see it as this folder&apos;s thumbnail. The reference remains active until you revoke it. Do you want to continue?',
-    )
-
-    if (!confirmed) return
+    if (!url || resolvingReference) return
 
     try {
-      setCreatingReferenceForMediaId(mediaId)
-      setError(null)
+      setResolvingReference(true)
+      setReferenceError(null)
+      setReferenceSuccess(false)
 
-      const response = await referencesApi.create(mediaId)
-      onSelect(mediaId)
+      const response = await referencesApi.resolve(url)
+
+      onSelect(response.data.mediaId)
+      onSelectPost(null)
       onSelectReference(response.data.id)
+
+      setReferenceSuccess(true)
     } catch (err) {
-      console.error('Failed to create thumbnail reference:', err)
-      setError('Unable to make this image available as a public thumbnail.')
+      console.error('Failed to resolve thumbnail reference:', err)
+      setReferenceError(
+        'Unable to use this reference URL. Make sure it is a valid, permanent CreAtlantis media reference.',
+      )
     } finally {
-      setCreatingReferenceForMediaId(null)
+      setResolvingReference(false)
     }
   }
 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm opacity-70">
-        Choose an image from any of your folders, including Private References.
+        Choose an image or journal from any of your folders, or paste a
+        reference URL.
       </p>
+
+      <div className="flex flex-col gap-2">
+        <label
+          htmlFor="folder-thumbnail-reference-url"
+          className="text-sm font-semibold"
+        >
+          Use a reference URL
+        </label>
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="folder-thumbnail-reference-url"
+            type="url"
+            value={referenceUrl}
+            onChange={(event) => {
+              setReferenceUrl(event.target.value)
+              setReferenceError(null)
+              setReferenceSuccess(false)
+            }}
+            placeholder="Paste a permanent CreAtlantis media-reference URL"
+            className="border-hr-line bg-background min-w-0 flex-1 rounded-lg border p-3"
+          />
+
+          <button
+            type="button"
+            onClick={() => void handleUseReferenceUrl()}
+            disabled={!referenceUrl.trim() || resolvingReference}
+            className="submit"
+          >
+            {resolvingReference ? 'Checking...' : 'Use URL'}
+          </button>
+        </div>
+
+        {referenceError && (
+          <p role="alert" className="error-feedback text-sm">
+            {referenceError}
+          </p>
+        )}
+
+        {referenceSuccess && (
+          <p className="text-sm text-green-500">
+            Reference selected. Save the folder to apply it.
+          </p>
+        )}
+      </div>
 
       <div className="grid min-h-48 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <aside className="bg-background-blend max-h-64 overflow-y-auto rounded-lg border border-white/10 p-2">
           <ol>
             <FolderTree
-              folders={folders}
+              folders={selectableFolders}
               selectedFolderId={sourceFolderId}
               onSelectFolder={setSourceFolderId}
             />
@@ -168,14 +234,58 @@ function FolderThumbnailPicker({
         </aside>
 
         <div className="min-w-0">
+          {journals.length > 0 && (
+            <div className="mb-4 flex flex-col gap-2">
+              <p className="text-sm font-semibold">Journal thumbnails</p>
+
+              <div className="grid max-h-48 grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3">
+                {journals.map((journal) => {
+                  const selected = selectedPostId === journal.id
+
+                  return (
+                    <button
+                      key={journal.id}
+                      type="button"
+                      onClick={() => {
+                        onSelect(null)
+                        onSelectReference(null)
+                        onSelectPost(selected ? null : journal.id)
+                        setReferenceError(null)
+                        setReferenceSuccess(false)
+                      }}
+                      aria-pressed={selected}
+                      className={`flex min-w-0 flex-col gap-2 rounded-lg border p-3 text-left ${
+                        selected ? 'border-primary' : 'border-white/10'
+                      }`}
+                    >
+                      <span className="line-clamp-2 text-sm font-semibold">
+                        {journal.title || 'Untitled journal'}
+                      </span>
+
+                      <span className="line-clamp-4 text-xs wrap-break-word whitespace-pre-wrap opacity-70">
+                        {journal.content || 'Empty journal'}
+                      </span>
+
+                      <span className="text-xs opacity-60">
+                        {selected ? 'Selected' : 'Use journal'}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           {loading ? (
-            <p className="p-3 text-sm opacity-60">Loading images...</p>
+            <p className="p-3 text-sm opacity-60">Loading posts...</p>
           ) : error ? (
             <p role="alert" className="error-feedback p-3">
               {error}
             </p>
           ) : images.length === 0 ? (
-            <p className="p-3 text-sm opacity-60">No images in this folder.</p>
+            <p className="p-3 text-sm opacity-60">
+              No images or journals in this folder.
+            </p>
           ) : (
             <div className="grid max-h-64 grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3">
               {images.map((image) => {
@@ -194,8 +304,11 @@ function FolderThumbnailPicker({
                       type="button"
                       onClick={() => {
                         if (selectedMediaId !== image.id) {
+                          onSelectPost(null)
                           onSelect(image.id)
                           onSelectReference(null)
+                          setReferenceError(null)
+                          setReferenceSuccess(false)
                         }
                       }}
                       aria-pressed={selectedMediaId === image.id}
@@ -220,25 +333,6 @@ function FolderThumbnailPicker({
                           : 'Use this image'}
                       </span>
                     </button>
-
-                    {!image.isPubliclyEligible &&
-                      selectedMediaId === image.id && (
-                        <button
-                          type="button"
-                          onClick={() => void handleCreateReference(image.id)}
-                          disabled={
-                            creatingReferenceForMediaId !== null ||
-                            selectedReferenceId !== null
-                          }
-                          className="cancel text-xs"
-                        >
-                          {creatingReferenceForMediaId === image.id
-                            ? 'Creating reference...'
-                            : selectedReferenceId
-                              ? 'Public reference enabled'
-                              : 'Allow public thumbnail'}
-                        </button>
-                      )}
                   </div>
                 )
               })}
@@ -252,10 +346,13 @@ function FolderThumbnailPicker({
         onClick={() => {
           onSelect(null)
           onSelectReference(null)
+          onSelectPost(null)
+          setReferenceError(null)
+          setReferenceSuccess(false)
         }}
-        aria-pressed={selectedMediaId === null}
+        aria-pressed={selectedMediaId === null && selectedPostId === null}
         className={`self-start rounded-lg border px-3 py-2 text-sm ${
-          selectedMediaId === null
+          selectedMediaId === null && selectedPostId === null
             ? 'border-primary text-primary'
             : 'border-white/10'
         }`}

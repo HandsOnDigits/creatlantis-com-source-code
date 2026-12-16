@@ -125,14 +125,30 @@ router.get('/:id/contents', async (req, res) => {
 
       const images = await Promise.all(
         postMedia.map(async (postMediaItem) => {
-          const image = await db.orm.public.Media.where({
-            id: postMediaItem.mediaId,
-            userId,
-            folderId,
-            status: 'READY',
-          })
-            .select('id', 'width', 'height', 'originalKey', 'publicOriginalKey')
-            .first()
+          const imageResult = await mainQueryPool.query<{
+            id: string
+            width: number | null
+            height: number | null
+            originalKey: string
+            publicOriginalKey: string | null
+          }>(
+            `
+              SELECT
+                "id",
+                "width",
+                "height",
+                "originalKey",
+                "publicOriginalKey"
+              FROM public."Media"
+              WHERE "id" = $1
+                AND "userId" = $2
+                AND "status" = 'READY'
+              LIMIT 1
+            `,
+            [postMediaItem.mediaId, userId],
+          )
+
+          const image = imageResult.rows[0] ?? null
 
           if (!image) return null
 

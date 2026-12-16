@@ -52,6 +52,9 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
   >(null)
   const [editFolderThumbnailReferenceId, setEditFolderThumbnailReferenceId] =
     useState<string | null>(null)
+  const [editFolderThumbnailPostId, setEditFolderThumbnailPostId] = useState<
+    number | null
+  >(null)
   const [savingFolder, setSavingFolder] = useState(false)
   const [deletingFolder, setDeletingFolder] = useState(false)
 
@@ -198,6 +201,7 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
         visibility: editFolderVisibility,
         thumbnailMediaId: editFolderThumbnailMediaId,
         thumbnailReferenceId: editFolderThumbnailReferenceId,
+        thumbnailPostId: editFolderThumbnailPostId,
       })
 
       const foldersResponse = await foldersApi.list()
@@ -478,12 +482,17 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
                     setEditFolderDescription(selectedFolder.description ?? '')
                     setEditFolderVisibility(selectedFolder.visibility)
                     setEditFolderThumbnailMediaId(
-                      selectedFolder.thumbnail?.id ?? null,
+                      selectedFolder.thumbnailPostId
+                        ? null
+                        : (selectedFolder.thumbnail?.id ?? null),
                     )
                     setEditFolderThumbnailReferenceId(
                       selectedFolder.thumbnailReferenceId ?? null,
                     )
                   }
+                  setEditFolderThumbnailPostId(
+                    selectedFolder.thumbnailPostId ?? null,
+                  )
                   setEditingFolder((current) => !current)
                 }}
                 onDelete={() => void handleDeleteFolder()}
@@ -503,6 +512,8 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
                 onEditFolderThumbnailReferenceChange={
                   setEditFolderThumbnailReferenceId
                 }
+                editFolderThumbnailPostId={editFolderThumbnailPostId}
+                onEditFolderThumbnailPostChange={setEditFolderThumbnailPostId}
               />
             )}
           </div>

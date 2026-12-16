@@ -10,6 +10,8 @@ import {
 import { Image, Journal } from '../PostElements'
 import { HorizontalHR } from '../HRLines'
 
+import RichContent from '../RichContent'
+
 // Images
 import folderIcon from '../../assets/images/icons/folderContentIcon.webp'
 
@@ -193,7 +195,11 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
             onClick={() => setSelectedFolderId(folder.id)}
           >
             <div className="relative aspect-video w-full overflow-hidden rounded-lg">
-              {folder.thumbnail ? (
+              {folder.thumbnailJournalHtml ? (
+                <div className="absolute inset-0 overflow-hidden p-3 text-xs">
+                  <RichContent html={folder.thumbnailJournalHtml} />
+                </div>
+              ) : folder.thumbnail ? (
                 <Image
                   variants={folder.thumbnail.variants}
                   originalUrl={folder.thumbnail.originalUrl}

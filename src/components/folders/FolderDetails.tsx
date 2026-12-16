@@ -2,6 +2,7 @@
 import type { Folder } from '../../api/index'
 
 import { Image } from '../PostElements'
+import RichContent from '../RichContent'
 import FolderThumbnailPicker from './FolderThumbnailPicker'
 
 // Images
@@ -39,6 +40,8 @@ interface FolderDetailsProps {
   onEditFolderThumbnailChange: (value: string | null) => void
   editFolderThumbnailReferenceId: string | null
   onEditFolderThumbnailReferenceChange: (value: string | null) => void
+  editFolderThumbnailPostId: number | null
+  onEditFolderThumbnailPostChange: (value: number | null) => void
 }
 
 function FolderDetails({
@@ -66,6 +69,8 @@ function FolderDetails({
   onEditFolderThumbnailChange,
   editFolderThumbnailReferenceId,
   onEditFolderThumbnailReferenceChange,
+  editFolderThumbnailPostId,
+  onEditFolderThumbnailPostChange,
 }: FolderDetailsProps) {
   const descendantFolderIds = useMemo(() => {
     const descendants = new Set<string>()
@@ -229,6 +234,8 @@ function FolderDetails({
                   onSelect={onEditFolderThumbnailChange}
                   selectedReferenceId={editFolderThumbnailReferenceId}
                   onSelectReference={onEditFolderThumbnailReferenceChange}
+                  selectedPostId={editFolderThumbnailPostId}
+                  onSelectPost={onEditFolderThumbnailPostChange}
                 />
               </div>
             </div>
@@ -256,8 +263,12 @@ function FolderDetails({
       )}
 
       <div className="flex flex-col gap-3">
-        <div className="bg-background-blend flex aspect-video w-100 items-center rounded-lg">
-          {selectedFolder.thumbnail ? (
+        <div className="bg-background-blend relative flex aspect-video w-full items-center overflow-hidden rounded-lg">
+          {selectedFolder.thumbnailJournalHtml ? (
+            <div className="absolute inset-0 overflow-hidden p-3 text-xs">
+              <RichContent html={selectedFolder.thumbnailJournalHtml} />
+            </div>
+          ) : selectedFolder.thumbnail ? (
             <Image
               variants={selectedFolder.thumbnail.variants}
               originalUrl={selectedFolder.thumbnail.originalUrl}
@@ -267,7 +278,11 @@ function FolderDetails({
               className="h-full w-full object-cover"
             />
           ) : (
-            <img src={defaultImage} alt="" className="w-full object-cover" />
+            <img
+              src={defaultImage}
+              alt=""
+              className="h-full w-full object-cover"
+            />
           )}
         </div>
       </div>

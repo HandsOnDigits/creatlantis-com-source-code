@@ -14,10 +14,21 @@ const updateFolderSchema = z
     visibility: z.enum(['PRIVATE', 'PUBLIC']).optional(),
     thumbnailMediaId: z.string().uuid().nullable().optional(),
     thumbnailReferenceId: z.string().uuid().nullable().optional(),
+    thumbnailPostId: z.number().int().positive().nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided.',
   })
+  .refine(
+    (data) =>
+      !(
+        data.thumbnailPostId != null &&
+        (data.thumbnailMediaId != null || data.thumbnailReferenceId != null)
+      ),
+    {
+      message: 'Select either a journal or media thumbnail, not both.',
+    },
+  )
 
 router.patch('/:id', async (req, res) => {
   const folderId = req.params.id
@@ -56,12 +67,18 @@ router.patch('/:id', async (req, res) => {
       visibility: 'PRIVATE' | 'PUBLIC'
       systemType: 'PRIVATE_REFERENCES' | null
       thumbnailMediaId: string | null
+      thumbnailPostId: number | null
     }>(
       `
-      SELECT "id", "visibility", "systemType", "thumbnailMediaId"
-        FROM public."Folder"
-          WHERE "id" = $1 AND "ownerId" = $2
-        FOR UPDATE
+      SELECT
+        "id",
+        "visibility",
+        "systemType",
+        "thumbnailMediaId",
+        "thumbnailPostId"
+      FROM public."Folder"
+      WHERE "id" = $1 AND "ownerId" = $2
+      FOR UPDATE
       `,
       [folderId, userId],
     )
@@ -99,6 +116,27 @@ router.patch('/:id', async (req, res) => {
         transactionStarted = false
         return res.status(400).json({
           error: 'Thumbnail must be ready media owned by you.',
+        })
+      }
+    }
+
+    if (parsed.data.thumbnailPostId) {
+      const thumbnailPostResult = await client.query(
+        `
+        SELECT "id"
+        FROM public."Post"
+        WHERE "id" = $1
+          AND "authorId" = $2
+          AND "type" = 'JOURNAL'
+        `,
+        [parsed.data.thumbnailPostId, userId],
+      )
+
+      if (thumbnailPostResult.rowCount === 0) {
+        await client.query('ROLLBACK')
+        transactionStarted = false
+        return res.status(400).json({
+          error: 'Thumbnail must be a journal owned by you.',
         })
       }
     }
@@ -160,18 +198,36 @@ router.patch('/:id', async (req, res) => {
       updates.push(`"visibility" = $${values.length}`)
     }
 
-    if (parsed.data.thumbnailMediaId !== undefined) {
-      values.push(parsed.data.thumbnailMediaId)
-      updates.push(`"thumbnailMediaId" = $${values.length}`)
+    const selectingJournal =
+      parsed.data.thumbnailPostId !== null &&
+      parsed.data.thumbnailPostId !== undefined
+
+    if (parsed.data.thumbnailPostId !== undefined) {
+      values.push(parsed.data.thumbnailPostId)
+      updates.push(`"thumbnailPostId" = $${values.length}`)
+    } else if (parsed.data.thumbnailMediaId !== undefined) {
+      // Selecting or clearing media removes the journal selection.
+      updates.push('"thumbnailPostId" = NULL')
     }
 
-    if (
-      parsed.data.thumbnailReferenceId !== undefined ||
-      (parsed.data.thumbnailMediaId !== undefined &&
-        parsed.data.thumbnailMediaId !== existingFolder.thumbnailMediaId)
-    ) {
-      values.push(parsed.data.thumbnailReferenceId ?? null)
-      updates.push(`"thumbnailReferenceId" = $${values.length}`)
+    if (selectingJournal) {
+      // A journal thumbnail replaces any existing media thumbnail.
+      updates.push('"thumbnailMediaId" = NULL')
+      updates.push('"thumbnailReferenceId" = NULL')
+    } else {
+      if (parsed.data.thumbnailMediaId !== undefined) {
+        values.push(parsed.data.thumbnailMediaId)
+        updates.push(`"thumbnailMediaId" = $${values.length}`)
+      }
+
+      if (
+        parsed.data.thumbnailReferenceId !== undefined ||
+        (parsed.data.thumbnailMediaId !== undefined &&
+          parsed.data.thumbnailMediaId !== existingFolder.thumbnailMediaId)
+      ) {
+        values.push(parsed.data.thumbnailReferenceId ?? null)
+        updates.push(`"thumbnailReferenceId" = $${values.length}`)
+      }
     }
 
     if (updates.length > 0) {
@@ -239,6 +295,7 @@ router.patch('/:id', async (req, res) => {
         'systemType',
         'sortOrder',
         'thumbnailMediaId',
+        'thumbnailPostId',
         'createdAt',
         'updatedAt',
       )

@@ -401,8 +401,9 @@ model Post {
   views     PostView[]
   comments  Comment[]
 
-  folder   Folder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
-  folderId String?
+  folder              Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  folderId            String?
+  thumbnailForFolders Folder[] @relation("FolderThumbnailPost")
 }
 
 model PostMedia {
@@ -705,6 +706,8 @@ model Folder {
   thumbnailMedia       Media?            @relation("FolderThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
   thumbnailReferenceId String?
   thumbnailReference   MediaReference?   @relation("FolderThumbnailReference", fields: [thumbnailReferenceId], references: [id], onDelete: SetNull)
+  thumbnailPostId      Int?
+  thumbnailPost        Post?             @relation("FolderThumbnailPost", fields: [thumbnailPostId], references: [id], onDelete: SetNull)
   systemType           FolderSystemType?
 
   posts              Post[]
@@ -720,6 +723,7 @@ model Folder {
   @@index([visibility])
   @@index([thumbnailMediaId])
   @@index([thumbnailReferenceId])
+  @@index([thumbnailPostId])
 }
 
 model UserFollow {

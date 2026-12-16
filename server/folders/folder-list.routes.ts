@@ -11,6 +11,8 @@ import {
 import { isMediaPubliclyEligible } from '../storage/content-visibility.service'
 import { PRIVATE_REFERENCES_FOLDER } from './private-references.service'
 
+import { renderContent } from '../utils/rendering'
+
 const router = Router()
 router.get('/', async (req, res) => {
   const userId = req.auth!.userId
@@ -49,18 +51,46 @@ router.get('/', async (req, res) => {
       'updatedAt',
       'thumbnailMediaId',
       'thumbnailReferenceId',
+      'thumbnailPostId',
     )
     .orderBy((folder) => folder.sortOrder.asc())
     .all()
 
   const foldersWithThumbnails = await Promise.all(
     folders.map(async (folder) => {
-      if (!folder.thumbnailMediaId) {
-        return { ...folder, thumbnail: null }
+      // A selected journal takes precedence over an image thumbnail.
+      if (folder.thumbnailPostId !== null) {
+        const journal = await db.orm.public.Post.where({
+          id: folder.thumbnailPostId,
+          authorId: userId,
+          type: 'JOURNAL',
+        })
+          .select('id', 'content')
+          .first()
+
+        if (journal) {
+          return {
+            ...folder,
+            thumbnail: null,
+            thumbnailJournalHtml: journal.content
+              ? renderContent(journal.content, { context: 'post' })
+              : '',
+          }
+        }
+      }
+
+      const thumbnailMediaId = folder.thumbnailMediaId
+
+      if (!thumbnailMediaId) {
+        return {
+          ...folder,
+          thumbnail: null,
+          thumbnailJournalHtml: null,
+        }
       }
 
       const image = await db.orm.public.Media.where({
-        id: folder.thumbnailMediaId,
+        id: thumbnailMediaId,
         userId,
         status: 'READY',
       })
@@ -68,7 +98,11 @@ router.get('/', async (req, res) => {
         .first()
 
       if (!image) {
-        return { ...folder, thumbnail: null }
+        return {
+          ...folder,
+          thumbnail: null,
+          thumbnailJournalHtml: null,
+        }
       }
 
       const isPublic = await isMediaPubliclyEligible(db, image.id)
@@ -117,6 +151,7 @@ router.get('/', async (req, res) => {
           originalUrl,
           variants: variantData.filter((variant) => variant !== null),
         },
+        thumbnailJournalHtml: null,
       }
     }),
   )
@@ -283,6 +318,4 @@ router.post('/', async (req, res) => {
   }
 })
 
-
 export default router
-

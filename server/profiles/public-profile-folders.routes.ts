@@ -2,6 +2,8 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { db } from '../../src/prisma/db'
 
+import { downloadOriginalBuffer } from '../storage/b2.client'
+
 import { renderContent } from '../utils/rendering'
 import { mainQueryPool } from '../db/main-query.pool'
 
@@ -86,20 +88,22 @@ router.get('/folders/:folderId/thumbnail', async (req, res) => {
         mediaId: folder.thumbnailMediaId,
         format: 'WEBP',
       })
-        .select('publicObjectKey', 'size')
+        .select('objectKey', 'publicObjectKey', 'size')
         .first(),
     ])
 
-    if (!media || !variant?.publicObjectKey) {
+    if (!media || !variant) {
       return res.status(404).end()
     }
 
-    const buffer = await downloadPublicObjectBuffer(
-      variant.publicObjectKey,
-      Number(variant.size),
-      'image/webp',
-      MAX_THUMBNAIL_SIZE,
-    )
+    const buffer = variant.publicObjectKey
+      ? await downloadPublicObjectBuffer(
+          variant.publicObjectKey,
+          Number(variant.size),
+          'image/webp',
+          MAX_THUMBNAIL_SIZE,
+        )
+      : await downloadOriginalBuffer(variant.objectKey, MAX_THUMBNAIL_SIZE)
 
     res.setHeader('Content-Type', 'image/webp')
     res.setHeader('Content-Length', buffer.byteLength)
@@ -139,6 +143,7 @@ router.get('/username/:username/folders', async (req, res) => {
       'sortOrder',
       'thumbnailMediaId',
       'thumbnailReferenceId',
+      'thumbnailPostId',
       'createdAt',
       'updatedAt',
     )
@@ -151,19 +156,32 @@ router.get('/username/:username/folders', async (req, res) => {
         return null
       }
 
-      const thumbnail = await getPublicFolderThumbnail(
+      const thumbnailResult = await getPublicFolderThumbnail(
         folder.thumbnailMediaId,
         folder.thumbnailReferenceId,
+        folder.thumbnailPostId,
         folder.id,
         user.id,
       )
 
-      const { thumbnailReferenceId: _thumbnailReferenceId, ...publicFolder } =
-        folder
+      const isJournalThumbnail =
+        thumbnailResult !== null && 'contentHtml' in thumbnailResult
+
+      const thumbnail = isJournalThumbnail ? null : thumbnailResult
+      const thumbnailJournalHtml = isJournalThumbnail
+        ? thumbnailResult.contentHtml
+        : null
+
+      const {
+        thumbnailReferenceId: _thumbnailReferenceId,
+        thumbnailPostId: _thumbnailPostId,
+        ...publicFolder
+      } = folder
 
       return {
         ...publicFolder,
         thumbnail,
+        thumbnailJournalHtml,
       }
     }),
   )
@@ -220,6 +238,7 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
       'sortOrder',
       'thumbnailMediaId',
       'thumbnailReferenceId',
+      'thumbnailPostId',
       'createdAt',
       'updatedAt',
     )
@@ -229,19 +248,32 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
     return res.status(404).json({ error: 'Folder not found.' })
   }
 
-  const thumbnail = await getPublicFolderThumbnail(
+  const thumbnailResult = await getPublicFolderThumbnail(
     folder.thumbnailMediaId,
     folder.thumbnailReferenceId,
+    folder.thumbnailPostId,
     folder.id,
     user.id,
   )
 
-  const { thumbnailReferenceId: _thumbnailReferenceId, ...publicFolderData } =
-    folder
+  const isJournalThumbnail =
+    thumbnailResult !== null && 'contentHtml' in thumbnailResult
+
+  const thumbnail = isJournalThumbnail ? null : thumbnailResult
+  const thumbnailJournalHtml = isJournalThumbnail
+    ? thumbnailResult.contentHtml
+    : null
+
+  const {
+    thumbnailReferenceId: _thumbnailReferenceId,
+    thumbnailPostId: _thumbnailPostId,
+    ...publicFolderData
+  } = folder
 
   const publicFolder = {
     ...publicFolderData,
     thumbnail,
+    thumbnailJournalHtml,
   }
 
   // Fetch candidate IDs first. Public eligibility is checked before pagination.

@@ -6,6 +6,8 @@ import {
   isPostPubliclyEligible,
 } from '../storage/content-visibility.service'
 
+import { renderContent } from '../utils/rendering'
+
 export async function getPublicMediaImage(mediaId: string) {
   const image = await db.orm.public.Media.where({
     id: mediaId,
@@ -46,10 +48,33 @@ export async function getPublicMediaImage(mediaId: string) {
 export async function getPublicFolderThumbnail(
   thumbnailMediaId: string | null,
   thumbnailReferenceId: string | null,
+  thumbnailPostId: number | null,
   folderId: string,
   ownerId: number,
 ) {
-  // Prefer the explicitly selected thumbnail.
+  // Prefer the explicitly selected journal itself.
+  if (thumbnailPostId !== null) {
+    const journal = await db.orm.public.Post.where({
+      id: thumbnailPostId,
+      authorId: ownerId,
+      type: 'JOURNAL',
+      publicationStatus: 'APPROVED',
+    })
+      .select('id', 'content')
+      .first()
+
+    if (!journal || !(await isPostPubliclyEligible(db, journal.id))) {
+      return null
+    }
+
+    return {
+      contentHtml: journal.content
+        ? renderContent(journal.content, { context: 'post' })
+        : '',
+    }
+  }
+
+  // Prefer the explicitly selected media thumbnail.
   if (thumbnailMediaId) {
     const selectedImage = await getPublicMediaImage(thumbnailMediaId)
 
@@ -145,4 +170,3 @@ export async function getPublicFolderThumbnail(
 
   return null
 }
-
