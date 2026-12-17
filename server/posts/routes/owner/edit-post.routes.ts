@@ -34,6 +34,8 @@ router.get('/:id/edit', requireAuth, async (req, res) => {
       'content',
       'createdAt',
       'publicationStatus',
+      'thumbnailMediaId',
+      'showTitleOnThumbnail',
     )
     .first()
 

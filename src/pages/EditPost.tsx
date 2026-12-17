@@ -2,10 +2,14 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   categoriesApi,
+  foldersApi,
   postsApi,
   type Category,
   type EditablePost,
+  type Folder,
 } from '../api/index'
+
+import JournalThumbnailPicker from '../components/posts/JournalThumbnailPicker'
 
 import { VerticalHR } from '../components/HRLines'
 
@@ -20,6 +24,10 @@ function EditPost() {
   const [tagsInput, setTagsInput] = useState('')
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([])
   const [categorySearch, setCategorySearch] = useState('')
+
+  const [folders, setFolders] = useState<Folder[]>([])
+  const [thumbnailMediaId, setThumbnailMediaId] = useState<string | null>(null)
+  const [showTitleOnThumbnail, setShowTitleOnThumbnail] = useState(false)
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -37,10 +45,12 @@ function EditPost() {
       }
 
       try {
-        const [postResponse, categoryResponse] = await Promise.all([
-          postsApi.getForEdit(id),
-          categoriesApi.list(),
-        ])
+        const [postResponse, categoryResponse, folderResponse] =
+          await Promise.all([
+            postsApi.getForEdit(id),
+            categoriesApi.list(),
+            foldersApi.list(),
+          ])
 
         if (cancelled) return
 
@@ -48,6 +58,9 @@ function EditPost() {
 
         setPost(loadedPost)
         setCategories(categoryResponse.data)
+        setFolders(folderResponse.data)
+        setThumbnailMediaId(loadedPost.thumbnailMediaId)
+        setShowTitleOnThumbnail(loadedPost.showTitleOnThumbnail)
         setTitle(loadedPost.title)
         setContent(loadedPost.content ?? '')
         setTagsInput(loadedPost.tags?.map((tag) => tag.name).join(', ') ?? '')
@@ -90,6 +103,11 @@ function EditPost() {
           .map((tag) => tag.trim())
           .filter(Boolean),
         categoryIds: selectedCategoryIds,
+        thumbnailMediaId: post.type === 'JOURNAL' ? thumbnailMediaId : null,
+        showTitleOnThumbnail:
+          post.type === 'JOURNAL' && thumbnailMediaId
+            ? showTitleOnThumbnail
+            : false,
       })
 
       setStatus('Post updated successfully.')
@@ -147,6 +165,35 @@ function EditPost() {
               />
             </div>
           </div>
+
+          {post.type === 'JOURNAL' && (
+            <div className="submit-input item w-full flex-col">
+              <JournalThumbnailPicker
+                folders={folders}
+                selectedMediaId={thumbnailMediaId}
+                onSelect={(mediaId) => {
+                  setThumbnailMediaId(mediaId)
+
+                  if (!mediaId) {
+                    setShowTitleOnThumbnail(false)
+                  }
+                }}
+              />
+
+              {thumbnailMediaId && (
+                <label className="flex cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={showTitleOnThumbnail}
+                    onChange={(event) =>
+                      setShowTitleOnThumbnail(event.target.checked)
+                    }
+                  />
+                  Show title on thumbnail
+                </label>
+              )}
+            </div>
+          )}
 
           <div className="submit-input item flex-col">
             <h2>Categories</h2>

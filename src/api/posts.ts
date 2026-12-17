@@ -87,6 +87,7 @@ export interface UpdatePostInput {
 
 export interface EditablePost extends Post {
   publicationStatus: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'
+  thumbnailMediaId: string | null
   categories: {
     id: number
     name: string
