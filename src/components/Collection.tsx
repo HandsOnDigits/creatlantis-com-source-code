@@ -265,7 +265,10 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
 
                   {post.type === 'JOURNAL' &&
                     (post.thumbnail ? (
-                      <Link to={`/posts/${post.publicId}`} className="block">
+                      <Link
+                        to={`/posts/${post.publicId}`}
+                        className="relative block justify-center overflow-hidden rounded"
+                      >
                         <Image
                           variants={post.thumbnail.variants}
                           originalUrl={post.thumbnail.originalUrl}
@@ -274,6 +277,12 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
                           alt={`${post.title} thumbnail`}
                           className="w-full rounded object-cover"
                         />
+
+                        {post.showTitleOnThumbnail && (
+                          <span className="big-text absolute inset-0 top-60 flex h-0 items-center justify-center bg-black/40 p-6 font-bold text-white drop-shadow-lg text-shadow-lg/100">
+                            {post.title}
+                          </span>
+                        )}
                       </Link>
                     ) : (
                       <Journal contentHtml={post.contentHtml ?? ''} />

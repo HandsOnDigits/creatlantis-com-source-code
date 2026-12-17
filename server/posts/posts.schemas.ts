@@ -15,6 +15,7 @@ export const createPostSchema = z
     content: z.string().max(50000).nullable().optional(),
     mediaIds: z.array(z.string().uuid()).max(20).default([]),
     thumbnailMediaId: z.string().uuid().nullable().optional(),
+    showTitleOnThumbnail: z.boolean().optional(),
     categoryIds: z.array(z.number().int().positive()).max(50).default([]),
     folderId: z.string().uuid().nullable().optional(),
     tags: z
@@ -58,6 +59,21 @@ export const createPostSchema = z
     message: 'Only journal posts can have a thumbnail',
     path: ['thumbnailMediaId'],
   })
+  .refine(
+    (data) => data.type === 'JOURNAL' || data.showTitleOnThumbnail !== true,
+    {
+      message: 'Only journal posts can show a title on the thumbnail',
+      path: ['showTitleOnThumbnail'],
+    },
+  )
+  .refine(
+    (data) =>
+      data.showTitleOnThumbnail !== true || data.thumbnailMediaId != null,
+    {
+      message: 'A thumbnail is required to show the title on it',
+      path: ['showTitleOnThumbnail'],
+    },
+  )
 
 export type CreatePostInput = z.infer<typeof createPostSchema>
 
@@ -68,6 +84,8 @@ export const updatePostSchema = z
     content: z.string().max(50000).nullable().optional(),
 
     thumbnailMediaId: z.string().uuid().nullable().optional(),
+
+    showTitleOnThumbnail: z.boolean().optional(),
 
     tags: z
       .array(

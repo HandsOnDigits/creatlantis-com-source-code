@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'805d92ee6c1b87fafe5756324045819120858bf9746421f4e16bd37c80f83389'>;
+  StorageHashBase<'710ab2606d347d9cccd0eda6e2e0fc60b832654bfeac376f9f930fdfa554f316'>;
 export type ExecutionHash =
   ExecutionHashBase<'97cf80489c1e66eb312c2640eafc0157abfe4ae0dd13fadfedef92c9cc009749'>;
 export type ProfileHash =
@@ -795,6 +795,7 @@ export namespace Models {
     rejectionReason: FieldOutputTypes['public']['Post']['rejectionReason'];
     reviewedAt: FieldOutputTypes['public']['Post']['reviewedAt'];
     reviewedByAdminId: FieldOutputTypes['public']['Post']['reviewedByAdminId'];
+    showTitleOnThumbnail: FieldOutputTypes['public']['Post']['showTitleOnThumbnail'];
     thumbnailMediaId: FieldOutputTypes['public']['Post']['thumbnailMediaId'];
     title: FieldOutputTypes['public']['Post']['title'];
     type: FieldOutputTypes['public']['Post']['type'];
@@ -2705,6 +2706,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly showTitleOnThumbnail: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                   readonly many: false;
                 };
                 readonly thumbnailMediaId: {
@@ -5713,6 +5724,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly showTitleOnThumbnail: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly thumbnailMediaId: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -5870,6 +5885,7 @@ type ContractBase = Omit<
                 readonly rejectionReason: { readonly column: 'rejectionReason' };
                 readonly reviewedAt: { readonly column: 'reviewedAt' };
                 readonly reviewedByAdminId: { readonly column: 'reviewedByAdminId' };
+                readonly showTitleOnThumbnail: { readonly column: 'showTitleOnThumbnail' };
                 readonly thumbnailMediaId: { readonly column: 'thumbnailMediaId' };
                 readonly title: { readonly column: 'title' };
                 readonly type: { readonly column: 'type' };

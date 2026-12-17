@@ -15,6 +15,7 @@ export async function createPost(userId: number, data: CreatePostInput) {
     content,
     mediaIds,
     thumbnailMediaId,
+    showTitleOnThumbnail,
     categoryIds,
     tags,
     folderId,
@@ -27,7 +28,7 @@ export async function createPost(userId: number, data: CreatePostInput) {
   let destroyLockClient = false
 
   try {
-    if (thumbnailMediaId && type !== 'JOURNAL') {
+    if (showTitleOnThumbnail && (type !== 'JOURNAL' || !thumbnailMediaId)) {
       throw new InvalidPostThumbnailError()
     }
 
@@ -112,6 +113,7 @@ export async function createPost(userId: number, data: CreatePostInput) {
         authorId: userId,
         folderId: folderId ?? null,
         thumbnailMediaId: thumbnailMediaId ?? null,
+        showTitleOnThumbnail: showTitleOnThumbnail ?? false,
         publicationStatus: 'PENDING_APPROVAL',
       })
 

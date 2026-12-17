@@ -451,14 +451,22 @@ function ContentTab({
                             </header>
 
                             {post.thumbnail ? (
-                              <Image
-                                variants={post.thumbnail.variants}
-                                originalUrl={post.thumbnail.originalUrl}
-                                width={post.thumbnail.width}
-                                height={post.thumbnail.height}
-                                alt={`${post.title} thumbnail`}
-                                className="mb-3 w-full rounded object-cover"
-                              />
+                              <div className="relative mb-3 overflow-hidden rounded">
+                                <Image
+                                  variants={post.thumbnail.variants}
+                                  originalUrl={post.thumbnail.originalUrl}
+                                  width={post.thumbnail.width}
+                                  height={post.thumbnail.height}
+                                  alt={`${post.title} thumbnail`}
+                                  className="w-full rounded object-cover"
+                                />
+
+                                {post.showTitleOnThumbnail && (
+                                  <span className="big-text absolute inset-0 top-60 flex h-0 items-center justify-center bg-black/40 p-6 font-bold text-white drop-shadow-lg text-shadow-lg/100">
+                                    {post.title}
+                                  </span>
+                                )}
+                              </div>
                             ) : (
                               post.content && (
                                 <Journal contentHtml={post.contentHtml ?? ''} />
@@ -722,14 +730,22 @@ function ContentTab({
                   </header>
 
                   {activePost.thumbnail && (
-                    <Image
-                      variants={activePost.thumbnail.variants}
-                      originalUrl={activePost.thumbnail.originalUrl}
-                      width={activePost.thumbnail.width}
-                      height={activePost.thumbnail.height}
-                      alt={`${activePost.title} thumbnail`}
-                      className="mb-3 w-full rounded object-cover"
-                    />
+                    <div className="relative mb-3 overflow-hidden rounded">
+                      <Image
+                        variants={activePost.thumbnail.variants}
+                        originalUrl={activePost.thumbnail.originalUrl}
+                        width={activePost.thumbnail.width}
+                        height={activePost.thumbnail.height}
+                        alt={`${activePost.title} thumbnail`}
+                        className="w-full rounded object-cover"
+                      />
+
+                      {activePost.showTitleOnThumbnail && (
+                        <span className="big-text absolute inset-0 top-60 flex h-0 items-center justify-center bg-black/40 p-6 font-bold text-white drop-shadow-lg text-shadow-lg/100">
+                          {activePost.title}
+                        </span>
+                      )}
+                    </div>
                   )}
 
                   {activePost.content && (

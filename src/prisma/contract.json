@@ -2473,6 +2473,13 @@
                   "kind": "scalar"
                 }
               },
+              "showTitleOnThumbnail": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "thumbnailMediaId": {
                 "nullable": true,
                 "type": {
@@ -2709,6 +2716,9 @@
                 },
                 "reviewedByAdminId": {
                   "column": "reviewedByAdminId"
+                },
+                "showTitleOnThumbnail": {
+                  "column": "showTitleOnThumbnail"
                 },
                 "thumbnailMediaId": {
                   "column": "thumbnailMediaId"
@@ -6958,6 +6968,15 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "showTitleOnThumbnail": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "thumbnailMediaId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -8972,7 +8991,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "805d92ee6c1b87fafe5756324045819120858bf9746421f4e16bd37c80f83389"
+    "storageHash": "710ab2606d347d9cccd0eda6e2e0fc60b832654bfeac376f9f930fdfa554f316"
   },
   "execution": {
     "executionHash": "97cf80489c1e66eb312c2640eafc0157abfe4ae0dd13fadfedef92c9cc009749",

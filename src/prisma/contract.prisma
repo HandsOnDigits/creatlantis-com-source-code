@@ -406,8 +406,9 @@ model Post {
   folderId            String?
   thumbnailForFolders Folder[] @relation("FolderThumbnailPost")
 
-  thumbnailMediaId String?
-  thumbnailMedia   Media?  @relation("PostThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  thumbnailMediaId     String?
+  thumbnailMedia       Media?  @relation("PostThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  showTitleOnThumbnail Boolean @default(false)
 
   @@index([thumbnailMediaId])
 }

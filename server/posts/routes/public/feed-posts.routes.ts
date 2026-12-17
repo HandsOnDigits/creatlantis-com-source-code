@@ -212,6 +212,7 @@ router.get('/', optionalAuth, async (req, res) => {
             'createdAt',
             'authorId',
             'thumbnailMediaId',
+            'showTitleOnThumbnail',
           )
           .first(),
       ),

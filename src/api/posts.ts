@@ -51,6 +51,7 @@ export interface Post {
   author?: PostAuthor | null
   images?: PostImage[]
   thumbnail?: PostImage | null
+  showTitleOnThumbnail: boolean
 }
 
 export interface PostFeedback {
@@ -69,6 +70,7 @@ export interface CreatePostInput {
   content?: string | null
   mediaIds?: string[]
   thumbnailMediaId?: string | null
+  showTitleOnThumbnail?: boolean
   categoryIds?: number[]
   folderId?: string | null
 }
@@ -79,6 +81,7 @@ export interface UpdatePostInput {
   tags?: string[]
   folderId?: string | null
   thumbnailMediaId?: string | null
+  showTitleOnThumbnail?: boolean
   categoryIds?: number[]
 }
 

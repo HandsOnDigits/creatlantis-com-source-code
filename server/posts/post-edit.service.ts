@@ -48,6 +48,7 @@ export async function updatePost(
           'publicationStatus',
           'folderId',
           'thumbnailMediaId',
+          'showTitleOnThumbnail',
         )
         .first()
 
@@ -83,6 +84,17 @@ export async function updatePost(
           .first()
 
         if (!thumbnail) {
+          throw new InvalidPostThumbnailError()
+        }
+      }
+
+      if (data.showTitleOnThumbnail === true) {
+        if (
+          existingPost.type !== 'JOURNAL' ||
+          (data.thumbnailMediaId !== undefined
+            ? data.thumbnailMediaId === null
+            : existingPost.thumbnailMediaId === null)
+        ) {
           throw new InvalidPostThumbnailError()
         }
       }
@@ -126,6 +138,7 @@ export async function updatePost(
         content?: string | null
         folderId?: string | null
         thumbnailMediaId?: string | null
+        showTitleOnThumbnail?: boolean
       } = {}
 
       if (data.title !== undefined) {
@@ -142,6 +155,14 @@ export async function updatePost(
 
       if (data.thumbnailMediaId !== undefined) {
         postUpdate.thumbnailMediaId = data.thumbnailMediaId
+
+        if (data.thumbnailMediaId === null) {
+          postUpdate.showTitleOnThumbnail = false
+        }
+      }
+
+      if (data.showTitleOnThumbnail !== undefined) {
+        postUpdate.showTitleOnThumbnail = data.showTitleOnThumbnail
       }
 
       if (Object.keys(postUpdate).length > 0) {
@@ -256,6 +277,7 @@ export async function updatePost(
           'publicationStatus',
           'folderId',
           'thumbnailMediaId',
+          'showTitleOnThumbnail',
         )
         .first()
 

@@ -68,6 +68,7 @@ function Upload() {
   const [selectedFolderId, setSelectedFolderId] = useState('')
 
   const [thumbnailMediaId, setThumbnailMediaId] = useState<string | null>(null)
+  const [showTitleOnThumbnail, setShowTitleOnThumbnail] = useState(false)
 
   useEffect(() => {
     if (!file) {
@@ -141,6 +142,7 @@ function Upload() {
   useEffect(() => {
     if (type !== PostType.Journal) {
       setThumbnailMediaId(null)
+      setShowTitleOnThumbnail(false)
     }
   }, [type])
 
@@ -197,6 +199,10 @@ function Upload() {
         folderId: selectedFolderId || null,
         thumbnailMediaId:
           postType === PostType.Journal ? thumbnailMediaId : null,
+        showTitleOnThumbnail:
+          postType === PostType.Journal && thumbnailMediaId
+            ? showTitleOnThumbnail
+            : false,
       })
 
       setStatus('Post created successfully.')
@@ -208,6 +214,7 @@ function Upload() {
       setContent('')
       setFile(null)
       setThumbnailMediaId(null)
+      setShowTitleOnThumbnail(false)
 
       const fileInput = document.getElementById(
         'post-file',
@@ -376,8 +383,27 @@ function Upload() {
               <JournalThumbnailPicker
                 folders={folders}
                 selectedMediaId={thumbnailMediaId}
-                onSelect={setThumbnailMediaId}
+                onSelect={(mediaId) => {
+                  setThumbnailMediaId(mediaId)
+
+                  if (!mediaId) {
+                    setShowTitleOnThumbnail(false)
+                  }
+                }}
               />
+
+              {thumbnailMediaId && (
+                <label className="flex cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={showTitleOnThumbnail}
+                    onChange={(event) =>
+                      setShowTitleOnThumbnail(event.target.checked)
+                    }
+                  />
+                  Show title on thumbnail
+                </label>
+              )}
             </div>
           )}
 

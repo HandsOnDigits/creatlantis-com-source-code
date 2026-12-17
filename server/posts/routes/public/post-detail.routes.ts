@@ -31,6 +31,7 @@ router.get('/:id', async (req, res) => {
       'createdAt',
       'authorId',
       'thumbnailMediaId',
+      'showTitleOnThumbnail',
     )
     .first()
 
