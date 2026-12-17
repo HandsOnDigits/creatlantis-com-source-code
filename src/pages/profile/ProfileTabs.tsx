@@ -18,6 +18,7 @@ interface ProfileTabsProps {
   showFaves: boolean
   showReferences: boolean
   watchersCount: number | null
+  creationsCount: number | null
 }
 
 function ProfileTabs({
@@ -27,6 +28,7 @@ function ProfileTabs({
   showFaves,
   showReferences,
   watchersCount,
+  creationsCount,
 }: ProfileTabsProps) {
   const tabs: NavTab<ProfileTabType>[] = [
     { id: 'profile', label: 'Profile', icon: infoIcon },
@@ -57,8 +59,11 @@ function ProfileTabs({
       </NavTabs>
 
       <div className="bg-bg">
-        <p className="light-to-dark-gradient text-sm">
+        <p className="light-to-dark-gradient text-lg">
           Member for {getMemberDuration(profileInfo.createdAt)}{' '}
+          {creationsCount !== null && (
+            <> / {creationsCount.toLocaleString()} Creations</>
+          )}
           {watchersCount !== null && (
             <> / {watchersCount.toLocaleString()} Watchers</>
           )}

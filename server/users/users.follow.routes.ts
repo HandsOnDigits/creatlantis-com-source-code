@@ -158,7 +158,10 @@ router.get('/:id/follow-counts', async (req, res) => {
          WHERE "followedId" = $1) AS "followersCount",
         (SELECT COUNT(*)::int
          FROM public."UserFollow"
-         WHERE "followerId" = $1) AS "followingCount"
+         WHERE "followerId" = $1) AS "followingCount",
+        (SELECT COUNT(*)::int
+         FROM public."Post"
+         WHERE "authorId" = $1) AS "creationsCount"
     `,
     [userId],
   )
@@ -167,6 +170,7 @@ router.get('/:id/follow-counts', async (req, res) => {
     data: {
       followersCount: result.rows[0].followersCount,
       followingCount: result.rows[0].followingCount,
+      creationsCount: result.rows[0].creationsCount,
     },
   })
 })

@@ -66,6 +66,8 @@ function Profile() {
   const [watchersCount, setWatchersCount] = useState<number | null>(null)
   const [watchersCountRefreshKey, setWatchersCountRefreshKey] = useState(0)
 
+  const [creationsCount, setCreationsCount] = useState<number | null>(null)
+
   const isOwnProfile = user?.identityId === profile?.identityId
 
   const showFaves =
@@ -238,6 +240,7 @@ function Profile() {
 
         if (!cancelled) {
           setWatchersCount(response.data.followersCount)
+          setCreationsCount(response.data.creationsCount)
         }
       } catch (err) {
         if (!cancelled) {
@@ -456,6 +459,7 @@ function Profile() {
         showFaves={showFaves}
         showReferences={isOwnProfile}
         watchersCount={watchersCount}
+        creationsCount={creationsCount}
       />
 
       <SpotlightEditor

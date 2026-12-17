@@ -83,6 +83,7 @@ export const usersApi = {
       ApiResponse<{
         followersCount: number
         followingCount: number
+        creationsCount: number
       }>
     >(`/api/users/${id}/follow-counts`, {
       authenticated: false,
