@@ -258,14 +258,26 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
                       </div>
                     )}
 
-                    {post.type === 'JOURNAL' && (
-                      <Journal contentHtml={post.contentHtml ?? ''} />
-                    )}
-
                     {post.type === 'MODEL' && (
                       <p>Model posts are not available yet.</p>
                     )}
                   </Link>
+
+                  {post.type === 'JOURNAL' &&
+                    (post.thumbnail ? (
+                      <Link to={`/posts/${post.publicId}`} className="block">
+                        <Image
+                          variants={post.thumbnail.variants}
+                          originalUrl={post.thumbnail.originalUrl}
+                          width={post.thumbnail.width}
+                          height={post.thumbnail.height}
+                          alt={`${post.title} thumbnail`}
+                          className="w-full rounded object-cover"
+                        />
+                      </Link>
+                    ) : (
+                      <Journal contentHtml={post.contentHtml ?? ''} />
+                    ))}
                 </article>
               ))}
             </div>

@@ -19,7 +19,10 @@ import {
   isPostPubliclyEligible,
 } from '../storage/content-visibility.service'
 
-import { getPublicFolderThumbnail } from './public-profile-folders.service'
+import {
+  getPublicFolderThumbnail,
+  getPublicMediaImage,
+} from './public-profile-folders.service'
 
 const router = Router()
 
@@ -349,6 +352,7 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
           'rejectionReason',
           'createdAt',
           'updatedAt',
+          'thumbnailMediaId',
         )
         .first()
 
@@ -403,12 +407,17 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
         }),
       )
 
+      const thumbnail = post.thumbnailMediaId
+        ? await getPublicMediaImage(post.thumbnailMediaId)
+        : null
+
       return {
         ...post,
         contentHtml: post.content
           ? renderContent(post.content, { context: 'post' })
           : '',
         images: images.filter((image) => image !== null),
+        thumbnail,
       }
     }),
   )

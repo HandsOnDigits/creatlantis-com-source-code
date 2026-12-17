@@ -290,6 +290,7 @@ model Media {
   thumbnailForFolders Folder[] @relation("FolderThumbnail")
 
   profileBackgrounds ProfileCustomization[] @relation("ProfileBackgroundMedia")
+  thumbnailForPosts  Post[]                 @relation("PostThumbnail")
 
   @@index([userId, createdAt])
   @@index([status, nextAttemptAt])
@@ -404,6 +405,11 @@ model Post {
   folder              Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
   folderId            String?
   thumbnailForFolders Folder[] @relation("FolderThumbnailPost")
+
+  thumbnailMediaId String?
+  thumbnailMedia   Media?  @relation("PostThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+
+  @@index([thumbnailMediaId])
 }
 
 model PostMedia {

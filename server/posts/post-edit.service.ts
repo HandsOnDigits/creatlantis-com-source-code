@@ -6,6 +6,7 @@ import { normalizeTags } from './posts.helpers'
 import {
   InvalidPostCategoryError,
   InvalidPostFolderError,
+  InvalidPostThumbnailError,
   PostAlreadyInFolderError,
   type UpdatePostInput,
 } from './posts.schemas'
@@ -20,7 +21,7 @@ export async function updatePost(
   const lockClient = await mainQueryPool.connect()
   let advisoryLockAcquired = false
   let destroyLockClient = false
-  let movedMediaIds: string[] = []
+  let mediaIdsToReconcile = new Set<string>()
 
   try {
     await lockClient.query('SELECT pg_advisory_lock($1, $2)', [
@@ -46,6 +47,7 @@ export async function updatePost(
           'createdAt',
           'publicationStatus',
           'folderId',
+          'thumbnailMediaId',
         )
         .first()
 
@@ -62,6 +64,27 @@ export async function updatePost(
         Object.keys(data).every((key) => key === 'folderId')
       ) {
         throw new PostAlreadyInFolderError()
+      }
+
+      if (
+        data.thumbnailMediaId !== undefined &&
+        data.thumbnailMediaId !== null
+      ) {
+        if (existingPost.type !== 'JOURNAL') {
+          throw new InvalidPostThumbnailError()
+        }
+
+        const thumbnail = await tx.orm.public.Media.where({
+          id: data.thumbnailMediaId,
+          userId,
+          status: 'READY',
+        })
+          .select('id')
+          .first()
+
+        if (!thumbnail) {
+          throw new InvalidPostThumbnailError()
+        }
       }
 
       // Validate the destination folder before changing the post.
@@ -85,13 +108,24 @@ export async function updatePost(
         ? await tx.orm.public.PostMedia.where({ postId }).all()
         : []
 
-      movedMediaIds = postMedia.map((item) => item.mediaId)
+      for (const item of postMedia) {
+        mediaIdsToReconcile.add(item.mediaId)
+      }
+
+      if (existingPost.thumbnailMediaId) {
+        mediaIdsToReconcile.add(existingPost.thumbnailMediaId)
+      }
+
+      if (data.thumbnailMediaId) {
+        mediaIdsToReconcile.add(data.thumbnailMediaId)
+      }
 
       // Update only explicitly supplied scalar fields.
       const postUpdate: {
         title?: string
         content?: string | null
         folderId?: string | null
+        thumbnailMediaId?: string | null
       } = {}
 
       if (data.title !== undefined) {
@@ -104,6 +138,10 @@ export async function updatePost(
 
       if (data.folderId !== undefined) {
         postUpdate.folderId = data.folderId
+      }
+
+      if (data.thumbnailMediaId !== undefined) {
+        postUpdate.thumbnailMediaId = data.thumbnailMediaId
       }
 
       if (Object.keys(postUpdate).length > 0) {
@@ -217,6 +255,7 @@ export async function updatePost(
           'createdAt',
           'publicationStatus',
           'folderId',
+          'thumbnailMediaId',
         )
         .first()
 
@@ -295,7 +334,7 @@ export async function updatePost(
     }
 
     // Synchronize public storage after the database transaction commits.
-    for (const mediaId of movedMediaIds) {
+    for (const mediaId of mediaIdsToReconcile) {
       try {
         await reconcileMediaPublication(db, mediaId)
       } catch (publicationError) {

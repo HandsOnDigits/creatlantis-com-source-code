@@ -15,6 +15,7 @@ const folderContentsQuerySchema = z.object({
   postsPage: z.coerce.number().int().min(1).default(1),
   mediaPage: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
+  includeAttachedMedia: z.coerce.boolean().default(false),
 })
 
 router.get('/:id/contents', async (req, res) => {
@@ -38,7 +39,7 @@ router.get('/:id/contents', async (req, res) => {
 
   const userId = req.auth!.userId
 
-  const { postsPage, mediaPage, limit } = parsed.data
+  const { postsPage, mediaPage, limit, includeAttachedMedia } = parsed.data
 
   const folder = await db.orm.public.Folder.where({
     id: folderId,
@@ -82,16 +83,25 @@ router.get('/:id/contents', async (req, res) => {
         WHERE m."userId" = $1
           AND m."folderId" = $2
           AND m."status" = 'READY'
-          AND NOT EXISTS (
-            SELECT 1
-            FROM public."PostMedia" pm
-            WHERE pm."mediaId" = m."id"
+          AND (
+            $5::boolean = TRUE
+            OR NOT EXISTS (
+              SELECT 1
+              FROM public."PostMedia" pm
+              WHERE pm."mediaId" = m."id"
+            )
           )
         ORDER BY m."createdAt" DESC, m."id" DESC
         LIMIT $3
         OFFSET $4
       `,
-      [userId, folderId, limit + 1, (mediaPage - 1) * limit],
+      [
+        userId,
+        folderId,
+        limit + 1,
+        (mediaPage - 1) * limit,
+        includeAttachedMedia,
+      ],
     ),
   ])
 

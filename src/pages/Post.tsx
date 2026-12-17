@@ -178,7 +178,9 @@ function Post() {
               to={'/profile/' + post.author.username}
               className="mt-4 inline-block underline"
             >
-              <ProfileIcon name={name} image={post.author.avatarUrl} />
+              <div className="bg-bg">
+                <ProfileIcon name={name} image={post.author.avatarUrl} />
+              </div>
             </Link>
           )}
         </header>
@@ -211,8 +213,21 @@ function Post() {
             </div>
           )}
 
-          {post.type === 'JOURNAL' && post.content && (
-            <Journal contentHtml={post.contentHtml ?? ''} />
+          {post.type === 'JOURNAL' && (
+            <div className="flex w-full flex-col gap-4">
+              {post.thumbnail && (
+                <Image
+                  variants={post.thumbnail.variants}
+                  originalUrl={post.thumbnail.originalUrl}
+                  width={post.thumbnail.width}
+                  height={post.thumbnail.height}
+                  alt={`${post.title ?? 'Journal'} thumbnail`}
+                  className="absolute top-0 right-0 -z-1 object-cover"
+                />
+              )}
+
+              {post.content && <Journal contentHtml={post.contentHtml ?? ''} />}
+            </div>
           )}
 
           {/* Metadata */}

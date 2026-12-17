@@ -30,6 +30,7 @@ router.get('/:id', async (req, res) => {
       'content',
       'createdAt',
       'authorId',
+      'thumbnailMediaId',
     )
     .first()
 
@@ -106,6 +107,43 @@ router.get('/:id', async (req, res) => {
     }),
   )
 
+  const thumbnailMedia = post.thumbnailMediaId
+    ? await db.orm.public.Media.where({
+        id: post.thumbnailMediaId,
+        status: 'READY',
+      })
+        .select('id', 'width', 'height', 'publicOriginalKey')
+        .first()
+    : null
+
+  let thumbnail = null
+
+  if (thumbnailMedia) {
+    const variants = await db.orm.public.MediaVariant.where({
+      mediaId: thumbnailMedia.id,
+    })
+      .orderBy((variant) => variant.width.asc())
+      .select('width', 'height', 'format', 'publicObjectKey')
+      .all()
+
+    thumbnail = {
+      id: thumbnailMedia.id,
+      width: thumbnailMedia.width,
+      height: thumbnailMedia.height,
+      originalUrl: thumbnailMedia.publicOriginalKey
+        ? getPublicObjectUrl(thumbnailMedia.publicOriginalKey)
+        : null,
+      variants: variants
+        .filter((variant) => variant.publicObjectKey !== null)
+        .map((variant) => ({
+          width: variant.width,
+          height: variant.height,
+          format: variant.format,
+          url: getMediaVariantUrl(variant.publicObjectKey!),
+        })),
+    }
+  }
+
   return res.json({
     data: {
       ...post,
@@ -124,6 +162,7 @@ router.get('/:id', async (req, res) => {
           }
         : null,
       images: images.filter((image) => image !== null),
+      thumbnail,
     },
   })
 })

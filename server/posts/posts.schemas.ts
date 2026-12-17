@@ -14,6 +14,7 @@ export const createPostSchema = z
     title: z.string().trim().min(1).max(200),
     content: z.string().max(50000).nullable().optional(),
     mediaIds: z.array(z.string().uuid()).max(20).default([]),
+    thumbnailMediaId: z.string().uuid().nullable().optional(),
     categoryIds: z.array(z.number().int().positive()).max(50).default([]),
     folderId: z.string().uuid().nullable().optional(),
     tags: z
@@ -53,6 +54,10 @@ export const createPostSchema = z
     message: 'Duplicate media IDs are not allowed',
     path: ['mediaIds'],
   })
+  .refine((data) => data.type === 'JOURNAL' || data.thumbnailMediaId == null, {
+    message: 'Only journal posts can have a thumbnail',
+    path: ['thumbnailMediaId'],
+  })
 
 export type CreatePostInput = z.infer<typeof createPostSchema>
 
@@ -61,6 +66,8 @@ export const updatePostSchema = z
     title: z.string().trim().min(1).max(200).optional(),
 
     content: z.string().max(50000).nullable().optional(),
+
+    thumbnailMediaId: z.string().uuid().nullable().optional(),
 
     tags: z
       .array(
@@ -108,5 +115,12 @@ export class PostAlreadyInFolderError extends Error {
   constructor() {
     super('This post is already in that folder.')
     this.name = 'PostAlreadyInFolderError'
+  }
+}
+
+export class InvalidPostThumbnailError extends Error {
+  constructor() {
+    super('Invalid thumbnail media ID.')
+    this.name = 'InvalidPostThumbnailError'
   }
 }

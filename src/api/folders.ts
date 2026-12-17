@@ -50,6 +50,7 @@ export interface FolderPost {
   updatedAt: string
   contentHtml: string
   images: PostImage[]
+  thumbnail?: PostImage | null
 }
 
 export interface FolderMedia {
@@ -95,6 +96,7 @@ export const foldersApi = {
       postsPage?: number
       mediaPage?: number
       limit?: number
+      includeAttachedMedia?: boolean
     },
   ) {
     const query = new URLSearchParams()
@@ -109,6 +111,10 @@ export const foldersApi = {
 
     if (params?.limit !== undefined) {
       query.set('limit', String(params.limit))
+    }
+
+    if (params?.includeAttachedMedia !== undefined) {
+      query.set('includeAttachedMedia', String(params.includeAttachedMedia))
     }
 
     const search = query.toString()

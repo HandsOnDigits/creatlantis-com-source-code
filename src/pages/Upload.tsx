@@ -13,6 +13,8 @@ import {
 
 import { VerticalHR } from '../components/HRLines'
 
+import JournalThumbnailPicker from '../components/posts/JournalThumbnailPicker'
+
 /* Images */
 import upload_icon from '../assets/images/icons/uploadIcon.webp'
 
@@ -64,6 +66,8 @@ function Upload() {
   const [folders, setFolders] = useState<Folder[]>([])
   const [foldersLoading, setFoldersLoading] = useState(true)
   const [selectedFolderId, setSelectedFolderId] = useState('')
+
+  const [thumbnailMediaId, setThumbnailMediaId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!file) {
@@ -134,6 +138,12 @@ function Upload() {
     }
   }, [])
 
+  useEffect(() => {
+    if (type !== PostType.Journal) {
+      setThumbnailMediaId(null)
+    }
+  }, [type])
+
   if (!isPostType(type) || type === PostType.Model) {
     return <div>Post type is unavailable.</div>
   }
@@ -185,6 +195,8 @@ function Upload() {
         content: content || null,
         mediaIds,
         folderId: selectedFolderId || null,
+        thumbnailMediaId:
+          postType === PostType.Journal ? thumbnailMediaId : null,
       })
 
       setStatus('Post created successfully.')
@@ -195,6 +207,7 @@ function Upload() {
       setSelectedCategoryIds([])
       setContent('')
       setFile(null)
+      setThumbnailMediaId(null)
 
       const fileInput = document.getElementById(
         'post-file',
@@ -358,6 +371,16 @@ function Upload() {
             </select>
           </div>
 
+          {postType === PostType.Journal && (
+            <div className="submit-input item w-full flex-col">
+              <JournalThumbnailPicker
+                folders={folders}
+                selectedMediaId={thumbnailMediaId}
+                onSelect={setThumbnailMediaId}
+              />
+            </div>
+          )}
+
           {/* File inputs */}
           {postType === PostType.Image && (
             <div className="flex w-[90vw] flex-col justify-center">
@@ -383,7 +406,11 @@ function Upload() {
         <div className="light-to-dark-gradient flex items-center justify-center gap-4">
           <VerticalHR />
 
-          <button type="submit" disabled={loading} className="submit">
+          <button
+            type="submit"
+            disabled={loading || foldersLoading}
+            className="submit"
+          >
             {loading ? 'Creating...' : 'Submit'}
           </button>
 

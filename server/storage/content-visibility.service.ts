@@ -32,7 +32,7 @@ export async function isPostPubliclyEligible(
   const post = await database.orm.public.Post.where({
     id: postId,
   })
-    .select('publicationStatus', 'folderId')
+    .select('publicationStatus', 'folderId', 'thumbnailMediaId')
     .first()
 
   if (!post || post.publicationStatus !== 'APPROVED') {
@@ -63,6 +63,22 @@ export async function isPostPubliclyEligible(
     }
   }
 
+  if (post.thumbnailMediaId) {
+    const thumbnail = await database.orm.public.Media.where({
+      id: post.thumbnailMediaId,
+    })
+      .select('folderId', 'status')
+      .first()
+
+    if (
+      !thumbnail ||
+      thumbnail.status !== 'READY' ||
+      !(await isFolderPublicOrRoot(database, thumbnail.folderId))
+    ) {
+      return false
+    }
+  }
+
   return true
 }
 
@@ -86,10 +102,32 @@ export async function isMediaPubliclyEligible(
 
   const postMedia = await database.orm.public.PostMedia.where({
     mediaId,
-  }).first()
+  }).all()
 
-  if (postMedia) {
-    return isPostPubliclyEligible(database, postMedia.postId)
+  const thumbnailPosts = await database.orm.public.Post.where({
+    thumbnailMediaId: mediaId,
+  })
+    .select('id')
+    .all()
+
+  const referencingPostIds = new Set<number>()
+
+  for (const item of postMedia) {
+    referencingPostIds.add(item.postId)
+  }
+
+  for (const post of thumbnailPosts) {
+    referencingPostIds.add(post.id)
+  }
+
+  if (referencingPostIds.size > 0) {
+    for (const postId of referencingPostIds) {
+      if (await isPostPubliclyEligible(database, postId)) {
+        return true
+      }
+    }
+
+    return false
   }
 
   // Standalone media is public only when explicitly placed in a public folder.
@@ -101,7 +139,7 @@ export async function arePostFoldersPubliclyEligible(
   postId: number,
 ): Promise<boolean> {
   const post = await database.orm.public.Post.where({ id: postId })
-    .select('folderId')
+    .select('folderId', 'thumbnailMediaId')
     .first()
 
   if (!post || !(await isFolderPublicOrRoot(database, post.folderId))) {
@@ -120,6 +158,22 @@ export async function arePostFoldersPubliclyEligible(
       .first()
 
     if (!media || !(await isFolderPublicOrRoot(database, media.folderId))) {
+      return false
+    }
+  }
+
+  if (post.thumbnailMediaId) {
+    const thumbnail = await database.orm.public.Media.where({
+      id: post.thumbnailMediaId,
+    })
+      .select('folderId', 'status')
+      .first()
+
+    if (
+      !thumbnail ||
+      thumbnail.status !== 'READY' ||
+      !(await isFolderPublicOrRoot(database, thumbnail.folderId))
+    ) {
       return false
     }
   }
@@ -168,7 +222,7 @@ export async function getFolderAffectedMediaIds(
   const postsInFolders = await database.orm.public.Post.where((post) =>
     post.folderId.isNotNull(),
   )
-    .select('id', 'folderId')
+    .select('id', 'folderId', 'thumbnailMediaId')
     .all()
 
   const mediaIds = new Set(
@@ -183,6 +237,10 @@ export async function getFolderAffectedMediaIds(
   for (const post of postsInFolders) {
     if (post.folderId === null || !affectedFolderIds.has(post.folderId)) {
       continue
+    }
+
+    if (post.thumbnailMediaId) {
+      mediaIds.add(post.thumbnailMediaId)
     }
 
     const postMedia = await database.orm.public.PostMedia.where({

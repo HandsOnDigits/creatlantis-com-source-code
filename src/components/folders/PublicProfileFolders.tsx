@@ -284,10 +284,30 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
                       </Link>
                     )}
 
-                    {post.type === 'JOURNAL' && post.content && (
-                      <div className="line-clamp-5">
-                        <Journal contentHtml={post.contentHtml ?? ''} />
-                      </div>
+                    {post.type === 'JOURNAL' && (
+                      <>
+                        {post.thumbnail && (
+                          <Link
+                            to={`/posts/${post.publicId}`}
+                            className="block overflow-hidden rounded border border-current/10"
+                          >
+                            <Image
+                              variants={post.thumbnail.variants}
+                              originalUrl={post.thumbnail.originalUrl}
+                              width={post.thumbnail.width}
+                              height={post.thumbnail.height}
+                              alt={`${post.title || 'Journal'} thumbnail`}
+                              className="w-full object-cover"
+                            />
+                          </Link>
+                        )}
+
+                        {post.content && (
+                          <div className="line-clamp-5">
+                            <Journal contentHtml={post.contentHtml ?? ''} />
+                          </div>
+                        )}
+                      </>
                     )}
                   </article>
                 )

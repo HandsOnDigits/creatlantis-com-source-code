@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'246e0a2bdef8f36dc518379c64e8bde3452bdf2363ef027c082bfccbebaf7fe7'>;
+  StorageHashBase<'805d92ee6c1b87fafe5756324045819120858bf9746421f4e16bd37c80f83389'>;
 export type ExecutionHash =
   ExecutionHashBase<'97cf80489c1e66eb312c2640eafc0157abfe4ae0dd13fadfedef92c9cc009749'>;
 export type ProfileHash =
@@ -702,6 +702,7 @@ export namespace Models {
     profileBackgrounds: public_ProfileCustomization[];
     references: public_MediaReference[];
     thumbnailForFolders: public_Folder[];
+    thumbnailForPosts: public_Post[];
     user: public_User;
     variants: public_MediaVariant[];
     readonly [RelationKeys]?:
@@ -710,6 +711,7 @@ export namespace Models {
       | 'profileBackgrounds'
       | 'references'
       | 'thumbnailForFolders'
+      | 'thumbnailForPosts'
       | 'user'
       | 'variants';
   };
@@ -793,6 +795,7 @@ export namespace Models {
     rejectionReason: FieldOutputTypes['public']['Post']['rejectionReason'];
     reviewedAt: FieldOutputTypes['public']['Post']['reviewedAt'];
     reviewedByAdminId: FieldOutputTypes['public']['Post']['reviewedByAdminId'];
+    thumbnailMediaId: FieldOutputTypes['public']['Post']['thumbnailMediaId'];
     title: FieldOutputTypes['public']['Post']['title'];
     type: FieldOutputTypes['public']['Post']['type'];
     updatedAt: FieldOutputTypes['public']['Post']['updatedAt'];
@@ -805,6 +808,7 @@ export namespace Models {
     ratings: public_PostRating[];
     tags: public_PostTag[];
     thumbnailForFolders: public_Folder[];
+    thumbnailMedia: public_Media | null;
     views: public_PostView[];
     readonly [RelationKeys]?:
       | 'author'
@@ -816,6 +820,7 @@ export namespace Models {
       | 'ratings'
       | 'tags'
       | 'thumbnailForFolders'
+      | 'thumbnailMedia'
       | 'views';
   };
   export type public_PostFavorite = {
@@ -2702,6 +2707,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly thumbnailMediaId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly title: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2740,6 +2751,12 @@ type ContractBase = Omit<
                   readonly columns: readonly ['folderId'];
                   readonly unique: false;
                 },
+                {
+                  readonly name: 'Post_thumbnailMediaId_idx_60206f05';
+                  readonly prefix: 'Post_thumbnailMediaId_idx';
+                  readonly columns: readonly ['thumbnailMediaId'];
+                  readonly unique: false;
+                },
               ];
               foreignKeys: readonly [
                 {
@@ -2763,6 +2780,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Folder';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Post';
+                    readonly columns: readonly ['thumbnailMediaId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Media';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -5156,6 +5185,14 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['thumbnailMediaId'];
                 };
               };
+              readonly thumbnailForPosts: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['thumbnailMediaId'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -5676,6 +5713,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly thumbnailMediaId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly title: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -5791,6 +5832,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['thumbnailPostId'];
                 };
               };
+              readonly thumbnailMedia: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Media';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['thumbnailMediaId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly views: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5817,6 +5870,7 @@ type ContractBase = Omit<
                 readonly rejectionReason: { readonly column: 'rejectionReason' };
                 readonly reviewedAt: { readonly column: 'reviewedAt' };
                 readonly reviewedByAdminId: { readonly column: 'reviewedByAdminId' };
+                readonly thumbnailMediaId: { readonly column: 'thumbnailMediaId' };
                 readonly title: { readonly column: 'title' };
                 readonly type: { readonly column: 'type' };
                 readonly updatedAt: { readonly column: 'updatedAt' };

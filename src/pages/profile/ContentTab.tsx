@@ -450,8 +450,19 @@ function ContentTab({
                               </p>
                             </header>
 
-                            {post.content && (
-                              <Journal contentHtml={post.contentHtml ?? ''} />
+                            {post.thumbnail ? (
+                              <Image
+                                variants={post.thumbnail.variants}
+                                originalUrl={post.thumbnail.originalUrl}
+                                width={post.thumbnail.width}
+                                height={post.thumbnail.height}
+                                alt={`${post.title} thumbnail`}
+                                className="mb-3 w-full rounded object-cover"
+                              />
+                            ) : (
+                              post.content && (
+                                <Journal contentHtml={post.contentHtml ?? ''} />
+                              )
                             )}
 
                             <Link
@@ -709,6 +720,17 @@ function ContentTab({
                       {new Date(activePost.createdAt).toLocaleDateString()}
                     </p>
                   </header>
+
+                  {activePost.thumbnail && (
+                    <Image
+                      variants={activePost.thumbnail.variants}
+                      originalUrl={activePost.thumbnail.originalUrl}
+                      width={activePost.thumbnail.width}
+                      height={activePost.thumbnail.height}
+                      alt={`${activePost.title} thumbnail`}
+                      className="mb-3 w-full rounded object-cover"
+                    />
+                  )}
 
                   {activePost.content && (
                     <Journal contentHtml={activePost.contentHtml ?? ''} />

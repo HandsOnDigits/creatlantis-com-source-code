@@ -1,12 +1,24 @@
 import { db } from '../../src/prisma/db'
 import { mainQueryPool } from '../db/main-query.pool'
 import { generatePostPublicId, normalizeTags } from './posts.helpers'
-import type { CreatePostInput } from './posts.schemas'
+import {
+  InvalidPostThumbnailError,
+  type CreatePostInput,
+} from './posts.schemas'
 
 const POST_CONTENT_LOCK_KEY = 124657902
 
 export async function createPost(userId: number, data: CreatePostInput) {
-  const { type, title, content, mediaIds, categoryIds, tags, folderId } = data
+  const {
+    type,
+    title,
+    content,
+    mediaIds,
+    thumbnailMediaId,
+    categoryIds,
+    tags,
+    folderId,
+  } = data
 
   const uniqueTags = normalizeTags(tags)
 
@@ -15,6 +27,10 @@ export async function createPost(userId: number, data: CreatePostInput) {
   let destroyLockClient = false
 
   try {
+    if (thumbnailMediaId && type !== 'JOURNAL') {
+      throw new InvalidPostThumbnailError()
+    }
+
     await lockClient.query('SELECT pg_advisory_lock($1, $2)', [
       POST_CONTENT_LOCK_KEY,
       userId,
@@ -51,6 +67,21 @@ export async function createPost(userId: number, data: CreatePostInput) {
         }
       }
 
+      // Validate the optional journal thumbnail.
+      if (thumbnailMediaId) {
+        const thumbnail = await tx.orm.public.Media.where({
+          id: thumbnailMediaId,
+          userId,
+          status: 'READY',
+        })
+          .select('id')
+          .first()
+
+        if (!thumbnail) {
+          return null
+        }
+      }
+
       // Validate that every category exists.
       for (const categoryId of categoryIds) {
         const category = await tx.orm.public.Category.where({ id: categoryId })
@@ -80,6 +111,7 @@ export async function createPost(userId: number, data: CreatePostInput) {
         content: content ?? null,
         authorId: userId,
         folderId: folderId ?? null,
+        thumbnailMediaId: thumbnailMediaId ?? null,
         publicationStatus: 'PENDING_APPROVAL',
       })
 

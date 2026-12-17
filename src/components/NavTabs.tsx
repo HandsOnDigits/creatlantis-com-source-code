@@ -27,9 +27,11 @@ function NavTabs<T extends string>({
       {children}
 
       {tabs.map((tab) => (
-        <div className="nav-tabs bg-bg mr-1 flex h-fit self-end rounded-t-xl">
+        <div
+          key={tab.id}
+          className="nav-tabs bg-bg mr-1 flex h-fit self-end rounded-t-xl"
+        >
           <button
-            key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
             aria-current={activeTab === tab.id ? 'page' : undefined}
