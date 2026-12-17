@@ -1,6 +1,7 @@
 ﻿import NavTabs, { type NavTab } from '../../components/NavTabs'
 import { ProfileIcon } from '../../components/ProfileIcon'
 import { getMemberDuration } from '../../utils/member-duration'
+import NumberDisplay from '../../components/NumberDisplay'
 
 import { type PublicProfile } from '../../api/index'
 
@@ -62,13 +63,19 @@ function ProfileTabs({
         <p className="light-to-dark-gradient text-lg">
           Member for {getMemberDuration(profileInfo.createdAt)}{' '}
           {creationsCount !== null && (
-            <> / {creationsCount.toLocaleString()} Creations</>
+            <>
+              {' '}
+              / <NumberDisplay value={creationsCount} /> Creations
+            </>
           )}
           {watchersCount !== null && (
-            <> / {watchersCount.toLocaleString()} Watchers</>
+            <>
+              {' '}
+              / <NumberDisplay value={watchersCount} /> Watchers
+            </>
           )}
           {' / '}
-          {profileInfo.viewCount.toLocaleString()} Views{' '}
+          <NumberDisplay value={profileInfo.viewCount} /> Views{' '}
           {profileInfo.birthDate && (
             <>
               / Date of birth:{' '}
