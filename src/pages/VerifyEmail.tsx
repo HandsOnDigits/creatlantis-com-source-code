@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { HorizontalHR } from '../components/HRLines'
 
 type VerificationState = 'loading' | 'success' | 'error'
 
@@ -72,9 +73,11 @@ function VerifyEmail() {
   }, [token])
 
   return (
-    <main className="mt-12 flex justify-center">
-      <section className="text-center">
+    <main className="mt-12 flex justify-center pb-4">
+      <section className="bg-drop-down border-style h-60 w-160 space-y-4 p-4">
         <h1 className="extra-big-text">Email verification</h1>
+
+        <HorizontalHR />
 
         <p role={state === 'error' ? 'alert' : 'status'}>{message}</p>
 
