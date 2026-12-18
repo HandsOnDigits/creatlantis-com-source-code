@@ -80,9 +80,7 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0)
 
   if (posts.length === 0) {
-    return (
-      <p className="text-sm opacity-60">No posts selected for Spotlight yet.</p>
-    )
+    return <p className="p-4">No posts selected for Spotlight yet.</p>
   }
 
   const post = posts[currentIndex]
@@ -418,7 +416,7 @@ export default function ProfileWidget({
       const title = widget.config?.title ?? ''
 
       return (
-        <section className="ca-profile-widget ca-widget--featured bg-bg max-200 mb-6 self-center">
+        <section className="ca-profile-widget ca-widget--featured bg-bg mb-6 w-200 self-center">
           <div className="bg-background-blend h-200">
             {canEditWidgets && (
               <div className="mb-3 flex justify-end">
