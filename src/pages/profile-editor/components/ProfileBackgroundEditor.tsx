@@ -99,6 +99,10 @@ function ProfileBackgroundEditor() {
       try {
         const response = await referencesApi.resolve(url)
 
+        if (!('mediaId' in response.data)) {
+          throw new Error('This URL is not a media reference.')
+        }
+
         setBackgroundMediaId(response.data.mediaId)
         setBackgroundReferenceId(response.data.id)
         setBackgroundImageUrl(response.data.url)

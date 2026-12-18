@@ -157,6 +157,10 @@ function FolderThumbnailPicker({
 
       const response = await referencesApi.resolve(url)
 
+      if (!('mediaId' in response.data)) {
+        throw new Error('This URL is not a media reference.')
+      }
+
       onSelect(response.data.mediaId)
       onSelectPost(null)
       onSelectReference(response.data.id)

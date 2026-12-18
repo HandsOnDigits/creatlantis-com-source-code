@@ -7,6 +7,8 @@ import { getOrCreateReferenceThumbnail } from './reference-thumbnail.service'
 import { withMediaPublicationLock } from '../storage/media-publication-lock'
 import { encryptDownloadToken } from './download-token-crypto'
 
+import { isPostPubliclyEligible } from '../storage/content-visibility.service'
+
 const router = Router()
 
 const expiryDurations = {
@@ -166,6 +168,83 @@ router.post('/downloads/media/:mediaId', async (req, res) => {
 
     return res.status(500).json({
       error: 'Failed to create media download reference.',
+    })
+  }
+})
+
+router.post('/journals/:postId', async (req, res) => {
+  const parsed = createReferenceSchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Invalid journal reference settings.',
+      details: parsed.error.flatten(),
+    })
+  }
+
+  const userId = req.auth!.userId
+  const postId = Number(req.params.postId)
+
+  if (!Number.isSafeInteger(postId) || postId <= 0) {
+    return res.status(400).json({
+      error: 'Invalid journal ID.',
+    })
+  }
+
+  const apiPublicUrl = process.env['API_PUBLIC_URL']?.replace(/\/+$/, '')
+
+  if (!apiPublicUrl) {
+    return res.status(500).json({
+      error: 'API_PUBLIC_URL is not configured.',
+    })
+  }
+
+  try {
+    const post = await db.orm.public.Post.where({
+      id: postId,
+      authorId: userId,
+      type: 'JOURNAL',
+      publicationStatus: 'APPROVED',
+    })
+      .select('id')
+      .first()
+
+    if (!post || !(await isPostPubliclyEligible(db, post.id))) {
+      return res.status(404).json({
+        error: 'Eligible journal not found.',
+      })
+    }
+
+    const { token, tokenHash } = createReferenceToken()
+
+    const expiresAt = parsed.data.expiresIn
+      ? new Date(
+          Date.now() + expiryDurations[parsed.data.expiresIn],
+        ).toISOString()
+      : null
+
+    const reference = await db.orm.public.JournalReference.create({
+      ownerId: userId,
+      postId: post.id,
+      tokenHash,
+      tokenCiphertext: encryptDownloadToken(token),
+      expiresAt,
+    })
+
+    return res.status(201).json({
+      data: {
+        id: reference.id,
+        postId: post.id,
+        url: `${apiPublicUrl}/api/references/journal/${token}`,
+        expiresAt,
+        createdAt: reference.createdAt,
+      },
+    })
+  } catch (error) {
+    console.error('Failed to create journal reference:', error)
+
+    return res.status(500).json({
+      error: 'Failed to create journal reference.',
     })
   }
 })

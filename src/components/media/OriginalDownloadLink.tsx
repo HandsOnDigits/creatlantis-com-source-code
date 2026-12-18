@@ -72,7 +72,7 @@ function OriginalDownloadLink({ mediaId }: OriginalDownloadLinkProps) {
         type="button"
         onClick={() => void createLink()}
         disabled={loading}
-        className="cancel"
+        className="edit"
       >
         {loading ? 'Creating link...' : 'Create link'}
       </button>

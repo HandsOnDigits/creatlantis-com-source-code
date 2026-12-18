@@ -42,6 +42,39 @@ export interface ResolveMediaReferenceResponse {
   url: string
 }
 
+export interface CreateJournalReferenceResponse {
+  id: string
+  postId: number
+  url: string
+  expiresAt: string | null
+  createdAt: string
+}
+
+export interface JournalReference {
+  id: string
+  postId: number
+  title: string
+  url: string | null
+  expiresAt: string | null
+  revokedAt: string | null
+  createdAt: string
+}
+
+export interface ResolveMediaReferenceResponse {
+  id: string
+  mediaId: string
+  url: string
+}
+
+export interface ResolveJournalReferenceResponse {
+  id: string
+  postId: number
+  url: string
+}
+
+export type ResolveReferenceResponse =
+  ResolveMediaReferenceResponse | ResolveJournalReferenceResponse
+
 export type MediaReferenceExpiry = '1h' | '24h' | '7d' | null
 
 export const referencesApi = {
@@ -108,9 +141,36 @@ export const referencesApi = {
     )
   },
 
+  // POST /api/references/journals/:postId
+  createJournal(postId: number, expiresIn: MediaReferenceExpiry = null) {
+    return api.post<ApiResponse<CreateJournalReferenceResponse>>(
+      `/api/references/journals/${encodeURIComponent(String(postId))}`,
+      { expiresIn },
+    )
+  },
+
+  // GET /api/references/journals
+  listJournals() {
+    return api.get<ApiResponse<JournalReference[]>>('/api/references/journals')
+  },
+
+  // POST /api/references/journals/:id/revoke
+  revokeJournal(referenceId: string) {
+    return api.post<ApiResponse<{ id: string; revoked: boolean }>>(
+      `/api/references/journals/${encodeURIComponent(referenceId)}/revoke`,
+    )
+  },
+
+  // DELETE /api/references/journals/:id
+  deleteJournal(referenceId: string) {
+    return api.delete<ApiResponse<{ id: string; deleted: boolean }>>(
+      `/api/references/journals/${encodeURIComponent(referenceId)}`,
+    )
+  },
+
   // POST /api/references/resolve
   resolve(url: string) {
-    return api.post<ApiResponse<ResolveMediaReferenceResponse>>(
+    return api.post<ApiResponse<ResolveReferenceResponse>>(
       '/api/references/resolve',
       { url },
     )

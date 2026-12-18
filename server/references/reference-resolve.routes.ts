@@ -9,6 +9,7 @@ import {
 } from './download-token-crypto'
 import { getOrCreateReferenceThumbnail } from './reference-thumbnail.service'
 import { withMediaPublicationLock } from '../storage/media-publication-lock'
+import { isPostPubliclyEligible } from '../storage/content-visibility.service'
 
 const router = Router()
 
@@ -52,7 +53,7 @@ router.post('/resolve', async (req, res) => {
     }
 
     const match = suppliedUrl.pathname.match(
-      /^\/api\/references\/(public|download)\/([A-Za-z0-9_-]{43})$/,
+      /^\/api\/references\/(public|download|journal)\/([A-Za-z0-9_-]{43})$/,
     )
 
     if (!match) {
@@ -112,6 +113,63 @@ router.post('/resolve', async (req, res) => {
           id: reference.id,
           mediaId: reference.mediaId,
           url: `${apiPublicUrl}/api/references/public/${token}`,
+        },
+      })
+    }
+
+    if (referenceType === 'journal') {
+      const journalReference = await db.orm.public.JournalReference.where({
+        tokenHash,
+        ownerId: userId,
+        revokedAt: null,
+        expiresAt: null,
+      }).first()
+
+      if (!journalReference?.tokenCiphertext) {
+        return res.status(404).json({
+          error: 'Permanent active journal reference not found.',
+        })
+      }
+
+      const storedToken = decryptDownloadToken(journalReference.tokenCiphertext)
+
+      if (storedToken !== token) {
+        return res.status(404).json({
+          error: 'Journal reference not found.',
+        })
+      }
+
+      const post = await db.orm.public.Post.where({
+        id: journalReference.postId,
+        authorId: userId,
+        type: 'JOURNAL',
+        publicationStatus: 'APPROVED',
+      })
+        .select('id')
+        .first()
+
+      if (!post || !(await isPostPubliclyEligible(db, post.id))) {
+        return res.status(404).json({
+          error: 'Referenced journal is not available.',
+        })
+      }
+
+      const { token: newToken, tokenHash: newTokenHash } =
+        createReferenceToken()
+
+      const newReference = await db.orm.public.JournalReference.create({
+        ownerId: userId,
+        postId: post.id,
+        tokenHash: newTokenHash,
+        tokenCiphertext: encryptDownloadToken(newToken),
+        expiresAt: null,
+      })
+
+      return res.json({
+        data: {
+          id: newReference.id,
+          postId: post.id,
+          url: `${apiPublicUrl}/api/references/journal/${newToken}`,
         },
       })
     }

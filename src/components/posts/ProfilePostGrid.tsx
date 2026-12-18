@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import OriginalDownloadLink from '../media/OriginalDownloadLink'
-import { referencesApi } from '../../api/references'
+import { referencesApi, type MediaReferenceExpiry } from '../../api/references'
 
 import type { Post } from '../../api/index'
 import { Image, Journal } from '../../components/PostElements'
@@ -26,29 +26,34 @@ function ProfilePostGrid({
   movingPost,
   onDeletePost,
 }: ProfilePostGridProps) {
-  const [creatingReferenceMediaId, setCreatingReferenceMediaId] = useState<
+  const [creatingReferenceKey, setCreatingReferenceKey] = useState<
     string | null
   >(null)
   const [createdReferences, setCreatedReferences] = useState<
     Record<string, string>
   >({})
   const [referenceError, setReferenceError] = useState<string | null>(null)
-  const [copiedReferenceMediaId, setCopiedReferenceMediaId] = useState<
-    string | null
-  >(null)
+  const [copiedReferenceKey, setCopiedReferenceKey] = useState<string | null>(
+    null,
+  )
+  const [journalReferenceExpiry, setJournalReferenceExpiry] =
+    useState<MediaReferenceExpiry>(null)
 
-  async function handleCreateReference(mediaId: string) {
-    if (creatingReferenceMediaId !== null) return
+  async function handleCreateReference(
+    key: string,
+    create: () => Promise<{ data: { url: string } }>,
+  ) {
+    if (creatingReferenceKey !== null) return
 
-    setCreatingReferenceMediaId(mediaId)
+    setCreatingReferenceKey(key)
     setReferenceError(null)
 
     try {
-      const response = await referencesApi.create(mediaId)
+      const response = await create()
 
       setCreatedReferences((current) => ({
         ...current,
-        [mediaId]: response.data.url,
+        [key]: response.data.url,
       }))
     } catch (error) {
       console.error('Failed to create reference:', error)
@@ -56,18 +61,18 @@ function ProfilePostGrid({
         error instanceof Error ? error.message : 'Could not create reference.',
       )
     } finally {
-      setCreatingReferenceMediaId(null)
+      setCreatingReferenceKey(null)
     }
   }
 
-  async function handleCopyReference(mediaId: string) {
-    const url = createdReferences[mediaId]
+  async function handleCopyReference(key: string) {
+    const url = createdReferences[key]
 
     if (!url) return
 
     try {
       await navigator.clipboard.writeText(url)
-      setCopiedReferenceMediaId(mediaId)
+      setCopiedReferenceKey(key)
     } catch (error) {
       console.error('Failed to copy reference:', error)
       setReferenceError('Could not copy the reference link.')
@@ -100,7 +105,8 @@ function ProfilePostGrid({
                     return null
                   }
 
-                  const referenceUrl = createdReferences[firstImage.id]
+                  const referenceKey = `media:${firstImage.id}`
+                  const referenceUrl = createdReferences[referenceKey]
 
                   return (
                     <DraggablePost
@@ -148,16 +154,18 @@ function ProfilePostGrid({
                                 }
                                 onClick={(event) => {
                                   event.stopPropagation()
-                                  void handleCreateReference(firstImage.id)
+                                  void handleCreateReference(referenceKey, () =>
+                                    referencesApi.create(firstImage.id),
+                                  )
                                 }}
                                 disabled={
-                                  creatingReferenceMediaId !== null ||
+                                  creatingReferenceKey !== null ||
                                   Boolean(referenceUrl) ||
                                   movingPost
                                 }
-                                className="rounded border border-current/20 px-2 py-1 text-xs transition-opacity hover:opacity-60 disabled:opacity-40"
+                                className="edit"
                               >
-                                {creatingReferenceMediaId === firstImage.id
+                                {creatingReferenceKey === referenceKey
                                   ? 'Creating...'
                                   : referenceUrl
                                     ? 'Reference created'
@@ -191,7 +199,7 @@ function ProfilePostGrid({
                                 value={referenceUrl}
                                 aria-label="Created reference URL"
                                 onClick={(event) => event.stopPropagation()}
-                                className="w-full min-w-0 rounded border border-current/20 bg-transparent px-2 py-1 text-xs"
+                                className="bg-background-blend border-style"
                               />
 
                               <button
@@ -201,11 +209,11 @@ function ProfilePostGrid({
                                 }
                                 onClick={(event) => {
                                   event.stopPropagation()
-                                  void handleCopyReference(firstImage.id)
+                                  void handleCopyReference(referenceKey)
                                 }}
                                 className="self-start text-xs underline transition-opacity hover:opacity-60"
                               >
-                                {copiedReferenceMediaId === firstImage.id
+                                {copiedReferenceKey === referenceKey
                                   ? 'Copied!'
                                   : 'Copy reference link'}
                               </button>
@@ -242,89 +250,179 @@ function ProfilePostGrid({
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {journalPosts.map((post) => (
-                  <DraggablePost
-                    key={post.id}
-                    postId={post.id}
-                    disabled={!showFolders}
-                    className="flex flex-col"
-                  >
-                    <PostReveal
-                      contentWarningEnabled={post.contentWarningEnabled}
-                      contentWarningText={post.contentWarningText}
-                      contentBlurEnabled={post.contentBlurEnabled}
-                      triggerWarningCategories={
-                        post.triggerWarningCategories ?? []
-                      }
+                {journalPosts.map((post) => {
+                  const referenceKey = `journal:${post.id}`
+                  const referenceUrl = createdReferences[referenceKey]
+
+                  return (
+                    <DraggablePost
+                      key={post.id}
+                      postId={post.id}
+                      disabled={!showFolders}
+                      className="flex flex-col"
                     >
-                      <article
-                        className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${
-                          showFolders
-                            ? 'cursor-grab active:cursor-grabbing'
-                            : ''
-                        }`}
+                      <PostReveal
+                        contentWarningEnabled={post.contentWarningEnabled}
+                        contentWarningText={post.contentWarningText}
+                        contentBlurEnabled={post.contentBlurEnabled}
+                        triggerWarningCategories={
+                          post.triggerWarningCategories ?? []
+                        }
                       >
-                        <header className="mb-3">
+                        <article
+                          className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${
+                            showFolders
+                              ? 'cursor-grab active:cursor-grabbing'
+                              : ''
+                          }`}
+                        >
+                          <header className="mb-3">
+                            <Link
+                              to={`/posts/${post.publicId}`}
+                              className="text-lg font-bold transition-opacity hover:opacity-60"
+                            >
+                              {post.title}
+                            </Link>
+
+                            <p className="mt-1 text-xs opacity-50">
+                              {new Date(post.createdAt).toLocaleDateString()}
+                            </p>
+                          </header>
+
+                          {post.thumbnail ? (
+                            <div className="relative mb-3 overflow-hidden rounded">
+                              <Image
+                                variants={post.thumbnail.variants}
+                                originalUrl={post.thumbnail.originalUrl}
+                                width={post.thumbnail.width}
+                                height={post.thumbnail.height}
+                                alt={`${post.title} thumbnail`}
+                                className="w-full rounded object-cover"
+                              />
+
+                              {post.showTitleOnThumbnail && (
+                                <span className="big-text absolute inset-0 top-60 flex h-0 items-center justify-center bg-black/40 p-6 font-bold text-white drop-shadow-lg text-shadow-lg/100">
+                                  {post.title}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            post.content && (
+                              <Journal contentHtml={post.contentHtml ?? ''} />
+                            )
+                          )}
+
                           <Link
                             to={`/posts/${post.publicId}`}
-                            className="text-lg font-bold transition-opacity hover:opacity-60"
+                            className="mt-3 inline-block text-sm underline transition-opacity hover:opacity-60"
                           >
-                            {post.title}
+                            Read journal
                           </Link>
 
-                          <p className="mt-1 text-xs opacity-50">
-                            {new Date(post.createdAt).toLocaleDateString()}
-                          </p>
-                        </header>
+                          {showFolders && (
+                            <div className="mt-4 flex flex-wrap items-center gap-2">
+                              <select
+                                value={journalReferenceExpiry ?? '7d'}
+                                onChange={(event) =>
+                                  setJournalReferenceExpiry(
+                                    (event.target.value ||
+                                      null) as MediaReferenceExpiry,
+                                  )
+                                }
+                                disabled={Boolean(referenceUrl) || movingPost}
+                                aria-label="Journal reference expiration"
+                                className="bg-background-blend"
+                              >
+                                <option value="1h">1 hour</option>
+                                <option value="24h">24 hours</option>
+                                <option value="7d">7 days</option>
+                                <option value="">Never expires</option>
+                              </select>
 
-                        {post.thumbnail ? (
-                          <div className="relative mb-3 overflow-hidden rounded">
-                            <Image
-                              variants={post.thumbnail.variants}
-                              originalUrl={post.thumbnail.originalUrl}
-                              width={post.thumbnail.width}
-                              height={post.thumbnail.height}
-                              alt={`${post.title} thumbnail`}
-                              className="w-full rounded object-cover"
-                            />
+                              <button
+                                type="button"
+                                onPointerDown={(event) =>
+                                  event.stopPropagation()
+                                }
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  void handleCreateReference(referenceKey, () =>
+                                    referencesApi.createJournal(
+                                      post.id,
+                                      journalReferenceExpiry,
+                                    ),
+                                  )
+                                }}
+                                disabled={
+                                  creatingReferenceKey !== null ||
+                                  Boolean(referenceUrl) ||
+                                  movingPost
+                                }
+                                className="edit"
+                              >
+                                {creatingReferenceKey === referenceKey
+                                  ? 'Creating...'
+                                  : referenceUrl
+                                    ? 'Reference created'
+                                    : 'Create reference'}
+                              </button>
 
-                            {post.showTitleOnThumbnail && (
-                              <span className="big-text absolute inset-0 top-60 flex h-0 items-center justify-center bg-black/40 p-6 font-bold text-white drop-shadow-lg text-shadow-lg/100">
-                                {post.title}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          post.content && (
-                            <Journal contentHtml={post.contentHtml ?? ''} />
-                          )
-                        )}
+                              {showFolders && (
+                                <button
+                                  type="button"
+                                  onPointerDown={(event) =>
+                                    event.stopPropagation()
+                                  }
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    onDeletePost(post)
+                                  }}
+                                  disabled={
+                                    deletingPostId !== null || movingPost
+                                  }
+                                  className="delete"
+                                >
+                                  {deletingPostId === post.id
+                                    ? 'Deleting...'
+                                    : 'Delete'}
+                                </button>
+                              )}
+                            </div>
+                          )}
 
-                        <Link
-                          to={`/posts/${post.publicId}`}
-                          className="mt-3 inline-block text-sm underline transition-opacity hover:opacity-60"
-                        >
-                          Read journal
-                        </Link>
-                      </article>
-                    </PostReveal>
+                          {referenceUrl && (
+                            <div className="mt-2 flex flex-col gap-2">
+                              <input
+                                type="text"
+                                readOnly
+                                value={referenceUrl}
+                                aria-label="Created journal reference URL"
+                                onClick={(event) => event.stopPropagation()}
+                                className="bg-background-blend border-style"
+                              />
 
-                    {showFolders && (
-                      <button
-                        type="button"
-                        onPointerDown={(event) => event.stopPropagation()}
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          onDeletePost(post)
-                        }}
-                        disabled={deletingPostId !== null || movingPost}
-                        className="delete"
-                      >
-                        {deletingPostId === post.id ? 'Deleting...' : 'Delete'}
-                      </button>
-                    )}
-                  </DraggablePost>
-                ))}
+                              <button
+                                type="button"
+                                onPointerDown={(event) =>
+                                  event.stopPropagation()
+                                }
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  void handleCopyReference(referenceKey)
+                                }}
+                                className="self-start text-xs underline transition-opacity hover:opacity-60"
+                              >
+                                {copiedReferenceKey === referenceKey
+                                  ? 'Copied!'
+                                  : 'Copy reference link'}
+                              </button>
+                            </div>
+                          )}
+                        </article>
+                      </PostReveal>
+                    </DraggablePost>
+                  )
+                })}
               </div>
             )}
           </div>

@@ -151,9 +151,12 @@ model User {
   profileCustomization ProfileCustomization?
   profileLayout        ProfileLayout?
 
-  media                    Media[]
-  mediaReferences          MediaReference[]
-  mediaDownloadReferences  MediaDownloadReference[]
+  media Media[]
+
+  mediaReferences         MediaReference[]
+  mediaDownloadReferences MediaDownloadReference[]
+  journalReferences       JournalReference[]
+
   uploadReservations       UploadReservation[]
   avatarUploadReservations AvatarUploadReservation[]
 
@@ -416,6 +419,32 @@ model MediaDownloadReference {
   @@index([expiresAt])
 }
 
+model JournalReference {
+  id String @id @onCreate(uuid())
+
+  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId Int
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId Int
+
+  // SHA-256 hash of the unguessable public token
+  tokenHash String @unique
+
+  // AES-256-GCM encrypted token, recoverable only by the API
+  tokenCiphertext String?
+
+  // Null means permanent; otherwise the reference expires at this time
+  expiresAt TimestamptzString?
+  revokedAt TimestamptzString?
+
+  createdAt TimestamptzString @default(now())
+
+  @@index([ownerId, createdAt])
+  @@index([postId])
+  @@index([expiresAt])
+}
+
 model Post {
   id       Int    @id @default(autoincrement())
   publicId String @unique
@@ -442,6 +471,8 @@ model Post {
   rejectionReason   String?
 
   media PostMedia[]
+
+  journalReferences JournalReference[]
 
   categories CategoryPost[]
   tags       PostTag[]

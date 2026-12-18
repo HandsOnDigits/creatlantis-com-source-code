@@ -206,6 +206,10 @@ export default function LinksWidgetEditor({
 
       const response = await referencesApi.resolve(referenceUrl.trim())
 
+      if (!('mediaId' in response.data)) {
+        throw new Error('This URL is not a media reference.')
+      }
+
       setSelectedMediaId(response.data.mediaId)
       setSelectedReferenceId(response.data.id)
       setReferenceUrl(response.data.url)

@@ -101,6 +101,76 @@ router.get('/', async (req, res) => {
   return res.json({ data })
 })
 
+// List journal references.
+router.get('/journals', async (req, res) => {
+  const userId = req.auth!.userId
+  const apiPublicUrl = process.env['API_PUBLIC_URL']?.replace(/\/+$/, '')
+
+  if (!apiPublicUrl) {
+    return res.status(500).json({
+      error: 'API_PUBLIC_URL is not configured.',
+    })
+  }
+
+  const references = await db.orm.public.JournalReference.where({
+    ownerId: userId,
+  })
+    .select(
+      'id',
+      'postId',
+      'tokenHash',
+      'tokenCiphertext',
+      'expiresAt',
+      'revokedAt',
+      'createdAt',
+    )
+    .orderBy((reference) => reference.createdAt.desc())
+    .all()
+
+  const data = await Promise.all(
+    references.map(async (reference) => {
+      const post = await db.orm.public.Post.where({
+        id: reference.postId,
+        authorId: userId,
+        type: 'JOURNAL',
+      })
+        .select('title')
+        .first()
+
+      let url: string | null = null
+
+      if (reference.tokenCiphertext) {
+        try {
+          const token = decryptDownloadToken(reference.tokenCiphertext)
+
+          if (
+            isReferenceToken(token) &&
+            hashReferenceToken(token) === reference.tokenHash
+          ) {
+            url = `${apiPublicUrl}/api/references/journal/${token}`
+          }
+        } catch (error) {
+          console.error('Failed to recover journal reference URL:', error)
+        }
+      }
+
+      return {
+        id: reference.id,
+        postId: reference.postId,
+        title: post?.title ?? 'Journal',
+        url,
+        expiresAt: reference.expiresAt,
+        revokedAt: reference.revokedAt,
+        createdAt: reference.createdAt,
+      }
+    }),
+  )
+
+  res.setHeader('Cache-Control', 'no-store')
+
+  return res.json({ data })
+})
+
 // Recover a download URL.
 router.get('/downloads/:id/url', async (req, res) => {
   const userId = req.auth!.userId
@@ -433,6 +503,46 @@ router.post('/:id/revoke', async (req, res) => {
   })
 })
 
+// Revoke a journal reference.
+router.post('/journals/:id/revoke', async (req, res) => {
+  const userId = req.auth!.userId
+  const id = req.params.id
+
+  if (!z.string().uuid().safeParse(id).success) {
+    return res.status(400).json({
+      error: 'Invalid journal reference ID.',
+    })
+  }
+
+  const reference = await db.orm.public.JournalReference.where({
+    id,
+    ownerId: userId,
+  }).first()
+
+  if (!reference) {
+    return res.status(404).json({
+      error: 'Journal reference not found.',
+    })
+  }
+
+  if (reference.revokedAt === null) {
+    await db.orm.public.JournalReference.where({
+      id,
+      ownerId: userId,
+      revokedAt: null,
+    }).update({
+      revokedAt: new Date().toISOString(),
+    })
+  }
+
+  return res.json({
+    data: {
+      id,
+      revoked: true,
+    },
+  })
+})
+
 // Delete an image reference.
 router.delete('/:id', async (req, res) => {
   const userId = req.auth!.userId
@@ -463,6 +573,41 @@ router.delete('/:id', async (req, res) => {
   return res.json({
     data: {
       id: referenceId,
+      deleted: true,
+    },
+  })
+})
+
+// Delete a journal reference.
+router.delete('/journals/:id', async (req, res) => {
+  const userId = req.auth!.userId
+  const id = req.params.id
+
+  if (!z.string().uuid().safeParse(id).success) {
+    return res.status(400).json({
+      error: 'Invalid journal reference ID.',
+    })
+  }
+
+  const reference = await db.orm.public.JournalReference.where({
+    id,
+    ownerId: userId,
+  }).first()
+
+  if (!reference) {
+    return res.status(404).json({
+      error: 'Journal reference not found.',
+    })
+  }
+
+  await db.orm.public.JournalReference.where({
+    id,
+    ownerId: userId,
+  }).delete()
+
+  return res.json({
+    data: {
+      id,
       deleted: true,
     },
   })

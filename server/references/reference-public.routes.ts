@@ -5,6 +5,8 @@ import { db } from '../../src/prisma/db'
 import { downloadOriginalBuffer } from '../storage/b2.client'
 import { downloadPublicObjectBuffer } from '../storage/b2.public'
 
+import { getPublicPostDetail } from '../posts/public-post-detail.service'
+
 const router = Router()
 
 const MAX_THUMBNAIL_SIZE = 10 * 1024 * 1024
@@ -135,6 +137,52 @@ router.get('/download/:token', async (req, res) => {
     return res.status(200).send(buffer)
   } catch (error) {
     console.error('Failed to resolve media download reference:', error)
+
+    return res.status(500).end()
+  }
+})
+
+// Public journal reference endpoint. The token grants access only while
+// the reference remains active and the journal remains publicly eligible.
+router.get('/journal/:token', async (req, res) => {
+  const token = req.params.token
+
+  if (!isReferenceToken(token)) {
+    return res.status(404).end()
+  }
+
+  try {
+    const tokenHash = hashReferenceToken(token)
+
+    const reference = await db.orm.public.JournalReference.where({
+      tokenHash,
+    }).first()
+
+    if (
+      !reference ||
+      reference.revokedAt !== null ||
+      (reference.expiresAt !== null &&
+        new Date(reference.expiresAt).getTime() <= Date.now())
+    ) {
+      return res.status(404).end()
+    }
+
+    const data = await getPublicPostDetail(
+      reference.postId,
+      reference.ownerId,
+      'JOURNAL',
+    )
+
+    if (!data) {
+      return res.status(404).end()
+    }
+
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+
+    return res.json({ data })
+  } catch (error) {
+    console.error('Failed to resolve journal reference:', error)
 
     return res.status(500).end()
   }

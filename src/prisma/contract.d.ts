@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'163d8f81049832cadc2ada0e139c1ffa91a4e2e6a3d1e9548f436006e29a38b8'>;
+  StorageHashBase<'07e7e7d7888806955b217068a1281de3179fb37318c8e9bfcc17c5f240c4a7f3'>;
 export type ExecutionHash =
-  ExecutionHashBase<'272e6ecadc0f9c529cb08d92ecd91266f97c5d357fa49fec5840369af9119d70'>;
+  ExecutionHashBase<'b8a9dfd042cf6e25720b897b5ac7a76f98a31f48ebdf312fe3ac4fd99d78b372'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -794,6 +794,19 @@ export namespace Models {
     keyHash: FieldOutputTypes['public']['InviteKey']['keyHash'];
     readonly [RelationKeys]?: never;
   };
+  export type public_JournalReference = {
+    createdAt: FieldOutputTypes['public']['JournalReference']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['JournalReference']['expiresAt'];
+    id: FieldOutputTypes['public']['JournalReference']['id'];
+    ownerId: FieldOutputTypes['public']['JournalReference']['ownerId'];
+    postId: FieldOutputTypes['public']['JournalReference']['postId'];
+    revokedAt: FieldOutputTypes['public']['JournalReference']['revokedAt'];
+    tokenCiphertext: FieldOutputTypes['public']['JournalReference']['tokenCiphertext'];
+    tokenHash: FieldOutputTypes['public']['JournalReference']['tokenHash'];
+    owner: public_User;
+    post: public_Post;
+    readonly [RelationKeys]?: 'owner' | 'post';
+  };
   export type public_Media = {
     createdAt: FieldOutputTypes['public']['Media']['createdAt'];
     folderId: FieldOutputTypes['public']['Media']['folderId'];
@@ -927,6 +940,7 @@ export namespace Models {
     comments: public_Comment[];
     favorites: public_PostFavorite[];
     folder: public_Folder | null;
+    journalReferences: public_JournalReference[];
     media: public_PostMedia[];
     ratings: public_PostRating[];
     tags: public_PostTag[];
@@ -939,6 +953,7 @@ export namespace Models {
       | 'comments'
       | 'favorites'
       | 'folder'
+      | 'journalReferences'
       | 'media'
       | 'ratings'
       | 'tags'
@@ -1103,6 +1118,7 @@ export namespace Models {
     following: public_UserFollow[];
     friendRequestsReceived: public_FriendRequest[];
     friendRequestsSent: public_FriendRequest[];
+    journalReferences: public_JournalReference[];
     media: public_Media[];
     mediaDownloadReferences: public_MediaDownloadReference[];
     mediaReferences: public_MediaReference[];
@@ -1135,6 +1151,7 @@ export namespace Models {
       | 'following'
       | 'friendRequestsReceived'
       | 'friendRequestsSent'
+      | 'journalReferences'
       | 'media'
       | 'mediaDownloadReferences'
       | 'mediaReferences'
@@ -1207,6 +1224,7 @@ export declare const models: {
     Folder: Models.public_Folder;
     FriendRequest: Models.public_FriendRequest;
     InviteKey: Models.public_InviteKey;
+    JournalReference: Models.public_JournalReference;
     Media: Models.public_Media;
     MediaDownloadReference: Models.public_MediaDownloadReference;
     MediaReference: Models.public_MediaReference;
@@ -2189,6 +2207,113 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [];
+            };
+            readonly JournalReference: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ownerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly postId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly revokedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly tokenCiphertext: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly tokenHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'JournalReference_expiresAt_idx_6b6b8c10';
+                  readonly prefix: 'JournalReference_expiresAt_idx';
+                  readonly columns: readonly ['expiresAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'JournalReference_ownerId_createdAt_idx_ffd2310a';
+                  readonly prefix: 'JournalReference_ownerId_createdAt_idx';
+                  readonly columns: readonly ['ownerId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'JournalReference_ownerId_idx_e2d0c1ef';
+                  readonly prefix: 'JournalReference_ownerId_idx';
+                  readonly columns: readonly ['ownerId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'JournalReference_postId_idx_a7a72715';
+                  readonly prefix: 'JournalReference_postId_idx';
+                  readonly columns: readonly ['postId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'JournalReference';
+                    readonly columns: readonly ['ownerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'JournalReference';
+                    readonly columns: readonly ['postId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Post';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly Media: {
               columns: {
@@ -4621,6 +4746,10 @@ type ContractBase = Omit<
       readonly model: 'FriendRequest';
     };
     readonly InviteKey: { readonly namespace: 'public' & NamespaceId; readonly model: 'InviteKey' };
+    readonly JournalReference: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'JournalReference';
+    };
     readonly Media: { readonly namespace: 'public' & NamespaceId; readonly model: 'Media' };
     readonly MediaDownloadReference: {
       readonly namespace: 'public' & NamespaceId;
@@ -5460,6 +5589,85 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly JournalReference: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ownerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly postId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly revokedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly tokenCiphertext: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly owner: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['ownerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly post: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['postId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'JournalReference';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly ownerId: { readonly column: 'ownerId' };
+                readonly postId: { readonly column: 'postId' };
+                readonly revokedAt: { readonly column: 'revokedAt' };
+                readonly tokenCiphertext: { readonly column: 'tokenCiphertext' };
+                readonly tokenHash: { readonly column: 'tokenHash' };
+              };
+            };
+          };
           readonly Media: {
             readonly fields: {
               readonly createdAt: {
@@ -6240,6 +6448,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['folderId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly journalReferences: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'JournalReference';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['postId'];
                 };
               };
               readonly media: {
@@ -7311,6 +7530,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['senderId'];
                 };
               };
+              readonly journalReferences: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'JournalReference';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['ownerId'];
+                };
+              };
               readonly media: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -8059,6 +8289,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'InviteKey';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'JournalReference';
             readonly field: 'id';
             readonly namespace: 'public';
           };
