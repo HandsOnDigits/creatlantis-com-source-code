@@ -5,17 +5,23 @@ import { useAuth, AuthStatus } from '../components/AuthContext'
 import { VerticalHR } from '../components/HRLines'
 
 function Login() {
-  const { login, status } = useAuth()
+  const { login, resendVerification, status } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [email, setEmail] = useState('')
+  const from = location.state?.from?.pathname ?? '/'
+  const registrationComplete = location.state?.registrationComplete === true
+  const registeredEmail =
+    typeof location.state?.email === 'string' ? location.state.email : ''
+
+  const [email, setEmail] = useState(registeredEmail)
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const from = location.state?.from?.pathname ?? '/'
-  const registrationComplete = location.state?.registrationComplete === true
+  const [resendLoading, setResendLoading] = useState(false)
+  const [resendMessage, setResendMessage] = useState('')
+  const [resendError, setResendError] = useState('')
 
   if (status === 'loading') {
     return <p>Checking session...</p>
@@ -40,6 +46,27 @@ function Login() {
     }
   }
 
+  async function handleResendVerification() {
+    setResendMessage('')
+    setResendError('')
+    setResendLoading(true)
+
+    try {
+      await resendVerification(email)
+      setResendMessage(
+        'If an unverified account exists for that email, a verification message will be sent.',
+      )
+    } catch (err) {
+      setResendError(
+        err instanceof Error
+          ? err.message
+          : 'Could not request a verification email.',
+      )
+    } finally {
+      setResendLoading(false)
+    }
+  }
+
   return (
     <main className="mt-12 flex justify-center">
       <form onSubmit={handleSubmit} id="login">
@@ -47,7 +74,8 @@ function Login() {
 
         {registrationComplete && (
           <p role="status" className="text-center">
-            Your account has been created. You can now log in.
+            Your account has been created. Please check your email for a
+            verification link before logging in.
           </p>
         )}
 
@@ -84,6 +112,33 @@ function Login() {
         )}
 
         <br />
+
+        {email.trim() && (
+          <div className="edit flex flex-col items-center self-center">
+            <p>Can't find it or did it not work? Resend verification email:</p>
+
+            <button
+              type="button"
+              disabled={resendLoading}
+              onClick={handleResendVerification}
+              className="edit"
+            >
+              {resendLoading ? 'Sending...' : 'Resend'}
+            </button>
+          </div>
+        )}
+
+        {resendMessage && (
+          <p role="status" className="text-center">
+            {resendMessage}
+          </p>
+        )}
+
+        {resendError && (
+          <p role="alert" className="text-center">
+            {resendError}
+          </p>
+        )}
 
         <div className="light-to-dark-gradient flex justify-around">
           <div className="flex items-center gap-4">

@@ -24,6 +24,10 @@
       "model": "CommentLike",
       "namespace": "public"
     },
+    "EmailVerificationToken": {
+      "model": "EmailVerificationToken",
+      "namespace": "public"
+    },
     "Folder": {
       "model": "Folder",
       "namespace": "public"
@@ -901,6 +905,84 @@
               },
               "namespaceId": "public",
               "table": "CommentLike"
+            }
+          },
+          "EmailVerificationToken": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tokenHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "tokenHash": {
+                  "column": "tokenHash"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "EmailVerificationToken"
             }
           },
           "Folder": {
@@ -3917,6 +3999,13 @@
                   "kind": "scalar"
                 }
               },
+              "emailVerifiedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
               "favoritesArePublic": {
                 "nullable": false,
                 "type": {
@@ -4101,6 +4190,21 @@
                 },
                 "to": {
                   "model": "Comment",
+                  "namespace": "public"
+                }
+              },
+              "emailVerificationTokens": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "EmailVerificationToken",
                   "namespace": "public"
                 }
               },
@@ -4474,6 +4578,9 @@
                 },
                 "email": {
                   "column": "email"
+                },
+                "emailVerifiedAt": {
+                  "column": "emailVerifiedAt"
                 },
                 "favoritesArePublic": {
                   "column": "favoritesArePublic"
@@ -5500,6 +5607,92 @@
                 ]
               },
               "uniques": []
+            },
+            "EmailVerificationToken": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "tokenHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "EmailVerificationToken_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "EmailVerificationToken"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId",
+                    "expiresAt"
+                  ],
+                  "name": "EmailVerificationToken_userId_expiresAt_idx_9721b56d",
+                  "prefix": "EmailVerificationToken_userId_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "EmailVerificationToken_userId_idx_a489d58a",
+                  "prefix": "EmailVerificationToken_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "tokenHash"
+                  ]
+                }
+              ]
             },
             "Folder": {
               "checks": [
@@ -8399,6 +8592,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "emailVerifiedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
                 "favoritesArePublic": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
@@ -8991,10 +9189,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "710ab2606d347d9cccd0eda6e2e0fc60b832654bfeac376f9f930fdfa554f316"
+    "storageHash": "f99e4aa8680ea973293ea0b0edff53d76b3b5e9e2ab60ab716a416ea30e339d6"
   },
   "execution": {
-    "executionHash": "97cf80489c1e66eb312c2640eafc0157abfe4ae0dd13fadfedef92c9cc009749",
+    "executionHash": "57e7f2d4562230e2da5ed2f004581da8619af201e44fde3ab8dfca3b3b99f5f7",
     "mutations": {
       "defaults": [
         {
@@ -9035,6 +9233,17 @@
           "ref": {
             "entry": "Comment",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "EmailVerificationToken",
+            "field": "id",
             "namespace": "public"
           }
         },

@@ -3,11 +3,15 @@ import { rateLimit } from 'express-rate-limit'
 
 import { db } from '../../src/prisma/db'
 import { getPublicObjectUrl } from '../storage/b2.client'
+
 import {
   loginSchema,
   registerSchema,
   changePasswordSchema,
+  resendVerificationSchema,
+  verifyEmailSchema,
 } from './auth.schemas'
+
 import {
   changeUserPassword,
   InvalidInviteKeyError,
@@ -15,6 +19,9 @@ import {
   logoutUser,
   refreshUserSession,
   registerUser,
+  resendUserVerification,
+  sendVerificationEmail,
+  verifyUserEmail,
 } from './auth.service'
 import { requireAuth } from './auth.middleware'
 
@@ -22,11 +29,21 @@ const router = Router()
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 12,
+  limit: 15,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
     error: 'Too many authentication attempts. Please try again later.',
+  },
+})
+
+const resendVerificationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 3,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    error: 'Too many requests. Please try again later.',
   },
 })
 
@@ -52,9 +69,25 @@ router.post('/register', authLimiter, async (req, res, next) => {
   }
 
   try {
-    const user = await registerUser(parsed.data)
+    const result = await registerUser(parsed.data)
 
-    res.status(201).json({ data: user })
+    let emailSent = true
+
+    try {
+      await sendVerificationEmail(result.user.email, result.verificationToken)
+    } catch (error) {
+      emailSent = false
+      console.error('Registration verification email failed:', error)
+    }
+
+    res.status(201).json({
+      data: {
+        user: result.user,
+        message: emailSent
+          ? 'Account created. Please check your email to verify your address.'
+          : 'Account created, but the verification email could not be sent. Please request a new verification email.',
+      },
+    })
   } catch (error) {
     if (error instanceof InvalidInviteKeyError) {
       res.status(400).json({
@@ -78,6 +111,59 @@ router.post('/register', authLimiter, async (req, res, next) => {
     next(error)
   }
 })
+
+router.post('/verify-email', authLimiter, async (req, res) => {
+  const parsed = verifyEmailSchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'Invalid verification token',
+    })
+    return
+  }
+
+  const verified = await verifyUserEmail(parsed.data.token)
+
+  if (!verified) {
+    res.status(400).json({
+      error:
+        'This verification link is invalid, expired, or has already been used.',
+    })
+    return
+  }
+
+  res.json({
+    message: 'Your email address has been verified. You can now log in.',
+  })
+})
+
+router.post(
+  '/resend-verification',
+  resendVerificationLimiter,
+  async (req, res, next) => {
+    const parsed = resendVerificationSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid email address' })
+      return
+    }
+
+    try {
+      const result = await resendUserVerification(parsed.data.email)
+
+      if (result) {
+        await sendVerificationEmail(result.email, result.token)
+      }
+
+      res.json({
+        message:
+          'If an unverified account exists for that email, a verification message will be sent.',
+      })
+    } catch (error) {
+      next(error)
+    }
+  },
+)
 
 // Refresh access token and rotate refresh token
 router.post('/refresh', authLimiter, async (req, res) => {
@@ -147,6 +233,14 @@ router.post('/login', authLimiter, async (req, res) => {
   if (!result) {
     res.status(401).json({
       error: 'Invalid email or password',
+    })
+    return
+  }
+
+  if (result.status === 'email-not-verified') {
+    res.status(403).json({
+      code: 'EMAIL_NOT_VERIFIED',
+      error: 'Please verify your email address before logging in.',
     })
     return
   }

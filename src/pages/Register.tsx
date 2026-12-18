@@ -29,7 +29,7 @@ function Register() {
     setLoading(true)
 
     try {
-      await register({
+      const result = await register({
         email,
         username,
         password,
@@ -38,7 +38,10 @@ function Register() {
 
       navigate('/login', {
         replace: true,
-        state: { registrationComplete: true },
+        state: {
+          registrationComplete: true,
+          email: result.user.email,
+        },
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed.')

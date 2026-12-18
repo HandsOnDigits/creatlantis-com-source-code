@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'710ab2606d347d9cccd0eda6e2e0fc60b832654bfeac376f9f930fdfa554f316'>;
+  StorageHashBase<'f99e4aa8680ea973293ea0b0edff53d76b3b5e9e2ab60ab716a416ea30e339d6'>;
 export type ExecutionHash =
-  ExecutionHashBase<'97cf80489c1e66eb312c2640eafc0157abfe4ae0dd13fadfedef92c9cc009749'>;
+  ExecutionHashBase<'57e7f2d4562230e2da5ed2f004581da8619af201e44fde3ab8dfca3b3b99f5f7'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -622,6 +622,15 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'comment' | 'user';
   };
+  export type public_EmailVerificationToken = {
+    createdAt: FieldOutputTypes['public']['EmailVerificationToken']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['EmailVerificationToken']['expiresAt'];
+    id: FieldOutputTypes['public']['EmailVerificationToken']['id'];
+    tokenHash: FieldOutputTypes['public']['EmailVerificationToken']['tokenHash'];
+    userId: FieldOutputTypes['public']['EmailVerificationToken']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_Folder = {
     createdAt: FieldOutputTypes['public']['Folder']['createdAt'];
     description: FieldOutputTypes['public']['Folder']['description'];
@@ -954,6 +963,7 @@ export namespace Models {
     canInviteUsers: FieldOutputTypes['public']['User']['canInviteUsers'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
+    emailVerifiedAt: FieldOutputTypes['public']['User']['emailVerifiedAt'];
     favoritesArePublic: FieldOutputTypes['public']['User']['favoritesArePublic'];
     gender: FieldOutputTypes['public']['User']['gender'];
     genderIsPublic: FieldOutputTypes['public']['User']['genderIsPublic'];
@@ -973,6 +983,7 @@ export namespace Models {
     blocksReceived: public_UserBlock[];
     commentLikes: public_CommentLike[];
     commentsAuthored: public_Comment[];
+    emailVerificationTokens: public_EmailVerificationToken[];
     folders: public_Folder[];
     followers: public_UserFollow[];
     following: public_UserFollow[];
@@ -1003,6 +1014,7 @@ export namespace Models {
       | 'blocksReceived'
       | 'commentLikes'
       | 'commentsAuthored'
+      | 'emailVerificationTokens'
       | 'folders'
       | 'followers'
       | 'following'
@@ -1075,6 +1087,7 @@ export declare const models: {
     CategoryPost: Models.public_CategoryPost;
     Comment: Models.public_Comment;
     CommentLike: Models.public_CommentLike;
+    EmailVerificationToken: Models.public_EmailVerificationToken;
     Folder: Models.public_Folder;
     FriendRequest: Models.public_FriendRequest;
     InviteKey: Models.public_InviteKey;
@@ -1580,6 +1593,71 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'CommentLike';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly EmailVerificationToken: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly tokenHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'EmailVerificationToken_userId_expiresAt_idx_9721b56d';
+                  readonly prefix: 'EmailVerificationToken_userId_expiresAt_idx';
+                  readonly columns: readonly ['userId', 'expiresAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'EmailVerificationToken_userId_idx_a489d58a';
+                  readonly prefix: 'EmailVerificationToken_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'EmailVerificationToken';
                     readonly columns: readonly ['userId'];
                   };
                   readonly target: {
@@ -3806,6 +3884,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly emailVerifiedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly favoritesArePublic: {
                   readonly dataType: 'pg/bool';
                   readonly codecId: 'pg/bool@1';
@@ -4300,6 +4384,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'CommentLike';
     };
+    readonly EmailVerificationToken: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'EmailVerificationToken';
+    };
     readonly Folder: { readonly namespace: 'public' & NamespaceId; readonly model: 'Folder' };
     readonly FriendRequest: {
       readonly namespace: 'public' & NamespaceId;
@@ -4740,6 +4828,58 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly commentId: { readonly column: 'commentId' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly EmailVerificationToken: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'EmailVerificationToken';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly tokenHash: { readonly column: 'tokenHash' };
                 readonly userId: { readonly column: 'userId' };
               };
             };
@@ -6652,6 +6792,13 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly emailVerifiedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly favoritesArePublic: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
@@ -6781,6 +6928,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['authorId'];
+                };
+              };
+              readonly emailVerificationTokens: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'EmailVerificationToken';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
                 };
               };
               readonly folders: {
@@ -7047,6 +7205,7 @@ type ContractBase = Omit<
                 readonly canInviteUsers: { readonly column: 'canInviteUsers' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
+                readonly emailVerifiedAt: { readonly column: 'emailVerifiedAt' };
                 readonly favoritesArePublic: { readonly column: 'favoritesArePublic' };
                 readonly gender: { readonly column: 'gender' };
                 readonly genderIsPublic: { readonly column: 'genderIsPublic' };
@@ -7492,6 +7651,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Comment';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'EmailVerificationToken';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

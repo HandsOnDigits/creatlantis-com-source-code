@@ -77,7 +77,7 @@ function NavigationBar({
   }, [currentTheme])
 
   return (
-    <nav className="sticky top-0 z-20 flex items-center justify-between gap-4 p-4 shadow-2xs transition-colors duration-200">
+    <nav className="sticky top-0 z-200 flex items-center justify-between gap-4 p-4 shadow-2xs transition-colors duration-200">
       <div className="flex items-center gap-4">
         {/* Mobile search and filters */}
         <div className="lg:hidden">

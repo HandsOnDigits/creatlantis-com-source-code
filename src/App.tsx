@@ -25,6 +25,7 @@ import Notes from './pages/Notes'
 import Notifications from './pages/Notifications'
 import ExternalLinkWarning from './pages/ExternalLinkWarning'
 import InviteKeys from './pages/InviteKeys'
+import VerifyEmail from './pages/VerifyEmail'
 
 function App() {
   const { connected, subscribe } = useLive()
@@ -65,6 +66,7 @@ function App() {
         />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/posts/:id" element={<Post />} />
         <Route path="/posts/:id/edit" element={<EditPost />} />
         <Route path="/settings" element={<Settings />} />

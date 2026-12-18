@@ -82,8 +82,9 @@ model User {
   identityId String @unique @onCreate(uuid())
 
   // Private
-  email    String @unique
-  username String
+  email           String             @unique
+  emailVerifiedAt TimestamptzString?
+  username        String
 
   // Optional public (default private)
   name              String?
@@ -105,9 +106,10 @@ model User {
   timeoutUntil  TimestamptzString?
   timeoutReason String?
 
-  posts    Post[]
-  sessions Session[]
-  folders  Folder[]
+  posts                   Post[]
+  sessions                Session[]
+  emailVerificationTokens EmailVerificationToken[]
+  folders                 Folder[]
 
   canInviteUsers Boolean @default(false)
 
@@ -251,6 +253,21 @@ model Session {
   refreshTokenHash String            @unique
   expiresAt        TimestamptzString
   createdAt        TimestamptzString @default(now())
+}
+
+model EmailVerificationToken {
+  id String @id @onCreate(uuid())
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+
+  // SHA-256 hash of the single-use verification token
+  tokenHash String @unique
+
+  expiresAt TimestamptzString
+  createdAt TimestamptzString @default(now())
+
+  @@index([userId, expiresAt])
 }
 
 model Media {

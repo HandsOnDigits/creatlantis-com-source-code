@@ -39,6 +39,19 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 })
 
+export const verifyEmailSchema = z.object({
+  token: z.string().min(1).max(128),
+})
+
+export const resendVerificationSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email()
+    .max(254)
+    .transform((value) => value.toLowerCase()),
+})
+
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1),
@@ -51,3 +64,6 @@ export const changePasswordSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>
+
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>

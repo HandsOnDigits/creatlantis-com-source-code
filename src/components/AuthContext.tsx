@@ -49,6 +49,11 @@ type RegisteredUser = Pick<
   'id' | 'email' | 'username' | 'name' | 'createdAt'
 >
 
+export interface RegistrationResult {
+  user: RegisteredUser
+  message: string
+}
+
 export enum AuthStatus {
   Loading = 'loading',
   Authenticated = 'authenticated',
@@ -61,7 +66,8 @@ interface AuthContextValue {
   status: AuthStatus
   error: unknown | null
   login: (input: LoginInput) => Promise<AuthUser>
-  register: (input: RegisterInput) => Promise<RegisteredUser>
+  register: (input: RegisterInput) => Promise<RegistrationResult>
+  resendVerification: (email: string) => Promise<void>
   logout: () => Promise<void>
   updateUsername: (username: string) => void
 }
@@ -159,14 +165,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function register(input: RegisterInput): Promise<RegisteredUser> {
-    const response = await api.post<ApiResponse<RegisteredUser>>(
+  async function register(input: RegisterInput): Promise<RegistrationResult> {
+    const response = await api.post<ApiResponse<RegistrationResult>>(
       '/api/auth/register',
       input,
       { authenticated: false },
     )
 
     return response.data
+  }
+
+  async function resendVerification(email: string): Promise<void> {
+    await api.post<{ message: string }>(
+      '/api/auth/resend-verification',
+      { email },
+      { authenticated: false },
+    )
   }
 
   async function logout(): Promise<void> {
@@ -198,6 +212,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         register,
         logout,
         updateUsername,
+        resendVerification,
       }}
     >
       {children}

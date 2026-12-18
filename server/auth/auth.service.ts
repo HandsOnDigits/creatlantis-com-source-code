@@ -5,7 +5,10 @@ import bcrypt from 'bcryptjs'
 
 import { db } from '../../src/prisma/db'
 import type { LoginInput, RegisterInput } from './auth.schemas'
+
 import { PRIVATE_REFERENCES_FOLDER } from '../folders/private-references.service'
+
+import { sendEmailVerificationMessage } from '../email/email.service'
 
 const jwtSecret = process.env['JWT_SECRET']
 
@@ -44,6 +47,30 @@ function hashRefreshToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
 }
 
+function hashVerificationToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
+
+function createVerificationToken() {
+  const token = randomBytes(32).toString('base64url')
+
+  return {
+    token,
+    tokenHash: hashVerificationToken(token),
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+  }
+}
+
+function getVerificationUrl(token: string): string {
+  const webPublicUrl = process.env['WEB_PUBLIC_URL']
+
+  if (!webPublicUrl) {
+    throw new Error('WEB_PUBLIC_URL must be configured')
+  }
+
+  return `${webPublicUrl.replace(/\/+$/, '')}/verify-email?token=${encodeURIComponent(token)}`
+}
+
 async function createAccessToken(
   userId: number,
   identityId: string,
@@ -65,6 +92,13 @@ export class InvalidInviteKeyError extends Error {
   }
 }
 
+export class EmailNotVerifiedError extends Error {
+  constructor() {
+    super('Email address has not been verified')
+    this.name = 'EmailNotVerifiedError'
+  }
+}
+
 export async function registerUser(input: RegisterInput) {
   const passwordHash = await argon2.hash(input.password, {
     type: argon2.argon2id,
@@ -72,13 +106,19 @@ export async function registerUser(input: RegisterInput) {
 
   const keyHash = createHash('sha256').update(input.inviteKey).digest('hex')
 
-  const now = new Date().toISOString()
+  const verificationToken = randomBytes(32).toString('base64url')
+  const verificationTokenHash = createHash('sha256')
+    .update(verificationToken)
+    .digest('hex')
 
-  const user = await db.transaction(async (tx) => {
+  const now = new Date()
+  const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000)
+
+  const result = await db.transaction(async (tx) => {
     const invite = await tx.orm.public.InviteKey.where((key, { fns }) =>
       fns.and(
         key.keyHash.eq(keyHash),
-        fns.or(key.expiresAt.isNull(), key.expiresAt.gt(now)),
+        fns.or(key.expiresAt.isNull(), key.expiresAt.gt(now.toISOString())),
       ),
     )
       .forUpdate()
@@ -98,6 +138,7 @@ export async function registerUser(input: RegisterInput) {
 
     const user = await tx.orm.public.User.create({
       email: input.email,
+      emailVerifiedAt: null,
       username: input.username,
       name: input.name ?? null,
       nameIsPublic: false,
@@ -110,16 +151,129 @@ export async function registerUser(input: RegisterInput) {
       ...PRIVATE_REFERENCES_FOLDER,
     })
 
+    await tx.orm.public.EmailVerificationToken.create({
+      userId: user.id,
+      tokenHash: verificationTokenHash,
+      expiresAt: expiresAt.toISOString(),
+    })
+
     return user
   })
 
   return {
-    id: user.id,
-    email: user.email,
-    username: user.username,
-    name: user.name,
-    createdAt: user.createdAt,
+    user: {
+      id: result.id,
+      email: result.email,
+      username: result.username,
+      name: result.name,
+      createdAt: result.createdAt,
+    },
+    verificationToken,
   }
+}
+
+export async function verifyUserEmail(token: string): Promise<boolean> {
+  const tokenHash = hashVerificationToken(token)
+
+  return db.transaction(async (tx) => {
+    const verification = await tx.orm.public.EmailVerificationToken.where({
+      tokenHash,
+    })
+      .forUpdate()
+      .first()
+
+    if (!verification) {
+      return false
+    }
+
+    if (new Date(verification.expiresAt).getTime() <= Date.now()) {
+      await tx.orm.public.EmailVerificationToken.where({
+        id: verification.id,
+      }).delete()
+
+      return false
+    }
+
+    const user = await tx.orm.public.User.where({
+      id: verification.userId,
+    })
+      .select('id', 'emailVerifiedAt')
+      .forUpdate()
+      .first()
+
+    if (!user || user.emailVerifiedAt !== null) {
+      await tx.orm.public.EmailVerificationToken.where({
+        id: verification.id,
+      }).delete()
+
+      return false
+    }
+
+    await tx.orm.public.User.where({
+      id: user.id,
+      emailVerifiedAt: null,
+    }).update({
+      emailVerifiedAt: new Date().toISOString(),
+    })
+
+    await tx.orm.public.EmailVerificationToken.where({
+      id: verification.id,
+    }).delete()
+
+    return true
+  })
+}
+
+export async function sendVerificationEmail(
+  email: string,
+  token: string,
+): Promise<void> {
+  await sendEmailVerificationMessage(email, getVerificationUrl(token))
+}
+
+export async function resendUserVerification(
+  email: string,
+): Promise<{ email: string; token: string } | null> {
+  return db.transaction(async (tx) => {
+    const user = await tx.orm.public.User.where({ email })
+      .select('id', 'email', 'emailVerifiedAt')
+      .forUpdate()
+      .first()
+
+    if (!user || user.emailVerifiedAt !== null) {
+      return null
+    }
+
+    const existingToken = await tx.orm.public.EmailVerificationToken.where({
+      userId: user.id,
+    })
+      .select('id', 'createdAt')
+      .first()
+
+    if (
+      existingToken &&
+      Date.now() - new Date(existingToken.createdAt).getTime() < 60_000
+    ) {
+      return null
+    }
+
+    await tx.orm.public.EmailVerificationToken.where({
+      userId: user.id,
+    }).delete()
+
+    const verification = createVerificationToken()
+
+    await tx.orm.public.EmailVerificationToken.create({
+      userId: user.id,
+      tokenHash: verification.tokenHash,
+      expiresAt: verification.expiresAt,
+    })
+
+    return {
+      email: user.email,
+      token: verification.token,
+    }
+  })
 }
 
 export async function refreshUserSession(refreshToken: string) {
@@ -145,6 +299,7 @@ export async function refreshUserSession(refreshToken: string) {
         'email',
         'username',
         'name',
+        'emailVerifiedAt',
         'bannedAt',
         'timeoutUntil',
       )
@@ -152,6 +307,15 @@ export async function refreshUserSession(refreshToken: string) {
       .first()
 
     if (!user) {
+      await tx.orm.public.Session.where({
+        id: session.id,
+        refreshTokenHash: oldHash,
+      }).delete()
+
+      return null
+    }
+
+    if (user.emailVerifiedAt === null) {
       await tx.orm.public.Session.where({
         id: session.id,
         refreshTokenHash: oldHash,
@@ -278,68 +442,85 @@ export async function loginUser(input: LoginInput) {
       })
     : null
 
-  const result = await db.transaction(async (tx) => {
-    const currentUser = await tx.orm.public.User.where({
-      id: user.id,
-    })
-      .select(
-        'id',
-        'identityId',
-        'email',
-        'username',
-        'name',
-        'passwordHash',
-        'bannedAt',
-        'timeoutUntil',
+  let result
+
+  try {
+    result = await db.transaction(async (tx) => {
+      const currentUser = await tx.orm.public.User.where({
+        id: user.id,
+      })
+        .select(
+          'id',
+          'identityId',
+          'email',
+          'username',
+          'name',
+          'passwordHash',
+          'emailVerifiedAt',
+          'bannedAt',
+          'timeoutUntil',
+        )
+        .forUpdate()
+        .first()
+
+      if (!currentUser || currentUser.passwordHash !== user.passwordHash) {
+        return null
+      }
+
+      if (currentUser.emailVerifiedAt === null) {
+        throw new EmailNotVerifiedError()
+      }
+
+      if (isAccountBlocked(currentUser)) {
+        await tx.orm.public.Session.where({
+          userId: currentUser.id,
+        }).delete()
+
+        return {
+          status: 'blocked' as const,
+          bannedAt: currentUser.bannedAt,
+          timeoutUntil: currentUser.timeoutUntil,
+        }
+      }
+
+      if (newPasswordHash) {
+        await tx.orm.public.User.where({
+          id: currentUser.id,
+          passwordHash: user.passwordHash,
+        }).update({
+          passwordHash: newPasswordHash,
+        })
+      }
+
+      const refreshToken = randomBytes(32).toString('base64url')
+      const refreshTokenHash = hashRefreshToken(refreshToken)
+
+      const expiresAt = new Date(
+        Date.now() + refreshTokenTtlDays * 24 * 60 * 60 * 1000,
       )
-      .forUpdate()
-      .first()
 
-    if (!currentUser || currentUser.passwordHash !== user.passwordHash) {
-      return null
-    }
-
-    if (isAccountBlocked(currentUser)) {
-      await tx.orm.public.Session.where({
+      await tx.orm.public.Session.create({
         userId: currentUser.id,
-      }).delete()
+        refreshTokenHash,
+        expiresAt: expiresAt.toISOString(),
+      })
 
       return {
-        status: 'blocked' as const,
-        bannedAt: currentUser.bannedAt,
-        timeoutUntil: currentUser.timeoutUntil,
+        status: 'authenticated' as const,
+        user: currentUser,
+        refreshToken,
+        expiresAt: expiresAt.toISOString(),
+      }
+    })
+  } catch (error) {
+    if (error instanceof EmailNotVerifiedError) {
+      return {
+        status: 'email-not-verified' as const,
       }
     }
 
-    if (newPasswordHash) {
-      await tx.orm.public.User.where({
-        id: currentUser.id,
-        passwordHash: user.passwordHash,
-      }).update({
-        passwordHash: newPasswordHash,
-      })
-    }
-
-    const refreshToken = randomBytes(32).toString('base64url')
-    const refreshTokenHash = hashRefreshToken(refreshToken)
-
-    const expiresAt = new Date(
-      Date.now() + refreshTokenTtlDays * 24 * 60 * 60 * 1000,
-    )
-
-    await tx.orm.public.Session.create({
-      userId: currentUser.id,
-      refreshTokenHash,
-      expiresAt: expiresAt.toISOString(),
-    })
-
-    return {
-      status: 'authenticated' as const,
-      user: currentUser,
-      refreshToken,
-      expiresAt: expiresAt.toISOString(),
-    }
-  })
+    throw error
+  }
 
   if (!result) {
     return null
