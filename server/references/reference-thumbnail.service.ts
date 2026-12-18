@@ -1,12 +1,8 @@
 import sharp from 'sharp'
-import { createHash } from 'node:crypto'
 
 import { db } from '../../src/prisma/db'
-import {
-  downloadOriginalBuffer,
-  getOriginalObjectMetadata,
-  uploadMediaVariant,
-} from '../storage/b2.client'
+import { downloadOriginalBuffer } from '../storage/b2.client'
+import { uploadPublicObject, verifyPublicObject } from '../storage/b2.public'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_IMAGE_PIXELS = 40_000_000
@@ -24,7 +20,7 @@ export async function getOrCreateReferenceThumbnail(
     .select('id', 'originalKey')
     .first()
 
-  if (!media) {
+  if (!media || !media.originalKey) {
     throw new Error('Ready media not found.')
   }
 
@@ -33,12 +29,15 @@ export async function getOrCreateReferenceThumbnail(
     format: 'WEBP',
   }).all()
 
-  const existing = existingVariants
-    .filter((variant) => variant.width <= THUMBNAIL_WIDTH)
+  // Reuse an existing publicly accessible thumbnail.
+  const existingPublic = existingVariants
+    .filter(
+      (variant) => variant.width <= THUMBNAIL_WIDTH && variant.publicObjectKey,
+    )
     .sort((a, b) => b.width - a.width)[0]
 
-  if (existing) {
-    return existing
+  if (existingPublic) {
+    return existingPublic
   }
 
   const original = await downloadOriginalBuffer(
@@ -58,38 +57,61 @@ export async function getOrCreateReferenceThumbnail(
     .webp({ quality: 82 })
     .toBuffer({ resolveWithObject: true })
 
-  const objectKey = `media/${mediaId}/references/320.webp`
+  const publicObjectKey = `media/${mediaId}/references/320.webp`
 
-  const uploaded = await uploadMediaVariant(
-    objectKey,
-    output.data,
+  await uploadPublicObject(publicObjectKey, output.data, 'image/webp')
+
+  const verified = await verifyPublicObject(
+    publicObjectKey,
+    output.data.byteLength,
     'image/webp',
   )
 
-  const stored = await getOriginalObjectMetadata(objectKey)
-  const expectedSha1 = createHash('sha1').update(output.data).digest('hex')
-
-  if (
-    stored.fileName !== objectKey ||
-    stored.contentType !== 'image/webp' ||
-    Number(stored.contentLength) !== output.data.byteLength ||
-    stored.fileId !== uploaded.fileId ||
-    stored.contentSha1 !== expectedSha1
-  ) {
-    throw new Error('Reference thumbnail failed B2 metadata verification.')
+  if (!verified) {
+    throw new Error('Reference thumbnail failed public B2 verification.')
   }
 
-  const variant = {
-    mediaId,
-    objectKey,
-    fileId: stored.fileId,
-    format: 'WEBP' as const,
-    width: output.info.width,
-    height: output.info.height,
-    size: BigInt(output.data.byteLength),
+  const existingRow = existingVariants.find(
+    (variant) => variant.width === output.info.width,
+  )
+
+  if (existingRow) {
+    // Repair an existing staging-only variant in place.
+    await db.orm.public.MediaVariant.where({
+      id: existingRow.id,
+      mediaId,
+    }).update({
+      objectKey: publicObjectKey,
+      publicObjectKey,
+      fileId: null,
+      height: output.info.height,
+      size: BigInt(output.data.byteLength),
+    })
+
+    const updated = await db.orm.public.MediaVariant.where({
+      id: existingRow.id,
+    }).first()
+
+    if (!updated?.publicObjectKey) {
+      throw new Error('Reference thumbnail was not updated.')
+    }
+
+    return updated
   }
 
-  await db.orm.public.MediaVariant.createAll([variant])
+  // No matching variant exists, so create one.
+  await db.orm.public.MediaVariant.createAll([
+    {
+      mediaId,
+      objectKey: publicObjectKey,
+      publicObjectKey,
+      fileId: null,
+      format: 'WEBP' as const,
+      width: output.info.width,
+      height: output.info.height,
+      size: BigInt(output.data.byteLength),
+    },
+  ])
 
   const created = await db.orm.public.MediaVariant.where({
     mediaId,
@@ -97,7 +119,7 @@ export async function getOrCreateReferenceThumbnail(
     width: output.info.width,
   }).first()
 
-  if (!created) {
+  if (!created?.publicObjectKey) {
     throw new Error('Reference thumbnail was not registered.')
   }
 

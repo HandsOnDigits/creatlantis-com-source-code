@@ -11,6 +11,104 @@ function formatDate(value: string) {
   return new Date(value).toLocaleString()
 }
 
+function DownloadReferencePreview({ referenceId }: { referenceId: string }) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    let objectUrl: string | null = null
+
+    void referencesApi
+      .previewDownload(referenceId)
+      .then((blob) => {
+        if (!active) return
+
+        objectUrl = URL.createObjectURL(blob)
+        setPreviewUrl(objectUrl)
+      })
+      .catch((error) => {
+        console.error(`Failed to load original preview ${referenceId}:`, error)
+        if (active) setFailed(true)
+      })
+
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [referenceId])
+
+  return (
+    <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden border border-current/20">
+      {previewUrl ? (
+        <img
+          src={previewUrl}
+          alt="Original media preview"
+          className="h-full w-full object-contain"
+        />
+      ) : (
+        <span className="p-2 text-center text-xs opacity-60">
+          {failed ? 'Preview unavailable' : 'Loading preview...'}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function ReferencePreview({
+  referenceId,
+  filename,
+}: {
+  referenceId: string
+  filename: string
+}) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    let objectUrl: string | null = null
+
+    void referencesApi
+      .preview(referenceId)
+      .then((blob) => {
+        if (!active) return
+
+        objectUrl = URL.createObjectURL(blob)
+        setPreviewUrl(objectUrl)
+      })
+      .catch((error) => {
+        console.error(`Failed to load reference preview ${referenceId}:`, error)
+
+        if (active) setFailed(true)
+      })
+
+    return () => {
+      active = false
+
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl)
+      }
+    }
+  }, [referenceId])
+
+  return (
+    <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden border border-current/20">
+      {previewUrl ? (
+        <img
+          src={previewUrl}
+          alt={filename}
+          className="h-full w-full object-contain"
+        />
+      ) : (
+        <span className="p-2 text-center text-xs opacity-60">
+          {failed ? 'Preview unavailable' : 'Loading preview...'}
+        </span>
+      )}
+    </div>
+  )
+}
+
 function ReferencesTab() {
   const [references, setReferences] = useState<MediaReference[]>([])
   const [downloadReferences, setDownloadReferences] = useState<
@@ -19,8 +117,6 @@ function ReferencesTab() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [downloadUrls, setDownloadUrls] = useState<Record<string, string>>({})
-  const [revealingId, setRevealingId] = useState<string | null>(null)
 
   async function loadReferences() {
     try {
@@ -133,62 +229,34 @@ function ReferencesTab() {
     }
   }
 
-  async function revealDownloadUrl(referenceId: string) {
-    try {
-      setRevealingId(referenceId)
-      setError(null)
-
-      const response = await referencesApi.getDownloadUrl(referenceId)
-
-      setDownloadUrls((current) => ({
-        ...current,
-        [referenceId]: response.data.url,
-      }))
-    } catch (err) {
-      console.error('Failed to recover download URL:', err)
-
-      const message =
-        err instanceof Error ? err.message : 'Could not recover download URL.'
-
-      setError(message)
-    } finally {
-      setRevealingId(null)
-    }
-  }
-
-  async function copyDownloadUrl(referenceId: string) {
-    const url = downloadUrls[referenceId]
-
-    if (!url) return
-
-    try {
-      await navigator.clipboard.writeText(url)
-    } catch (err) {
-      console.error('Failed to copy download URL:', err)
-      setError('Could not copy download URL. Select and copy it manually.')
-    }
-  }
-
   return (
     <section className="bg-bg p-6">
+      {error && (
+        <p className="error-feedback mb-4" role="alert">
+          {error}
+        </p>
+      )}
+
+      {/* Private original downloads */}
       <div className="mb-6">
-        <h2 className="text-xl font-semibold">Public references</h2>
+        <h2 className="text-xl font-semibold">Private original downloads</h2>
 
         <HorizontalHR />
 
         <p className="mt-1">
-          Manage public links created for your media. Revoking a reference
-          immediately prevents its URL from serving the media.
+          Manage links that allow anyone with the URL to download the original
+          uploaded file. These links are separate from public preview
+          references.
         </p>
       </div>
 
-      <div className="bg-background-blend mb-6 h-120 overflow-x-hidden overflow-y-scroll p-2">
+      <div className="bg-background-blend mb-10 h-120 overflow-x-hidden overflow-y-scroll p-2">
         {loading ? (
-          <p>Loading download links...</p>
+          <p>Loading private download links...</p>
         ) : downloadReferences.length === 0 ? (
           <p>You have no private original-download links.</p>
         ) : (
-          <div className="mb-6 space-y-3">
+          <div className="space-y-3">
             {downloadReferences.map((reference) => {
               const revoked = reference.revokedAt !== null
               const expired =
@@ -201,7 +269,9 @@ function ReferencesTab() {
                   className="border-style bg-background-blend p-4"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0 space-y-1">
+                    <DownloadReferencePreview referenceId={reference.id} />
+
+                    <div className="min-w-0 flex-1 space-y-1">
                       <p>Media ID: {reference.mediaId}</p>
                       <p>
                         Created: <time>{formatDate(reference.createdAt)}</time>
@@ -246,46 +316,6 @@ function ReferencesTab() {
                       </button>
                     </div>
                   </div>
-
-                  <div className="mt-4 border-t border-current/20 pt-3">
-                    {downloadUrls[reference.id] ? (
-                      <div className="space-y-2">
-                        <label
-                          htmlFor={`download-url-${reference.id}`}
-                          className="block text-sm font-medium"
-                        >
-                          Private download URL
-                        </label>
-
-                        <input
-                          id={`download-url-${reference.id}`}
-                          type="text"
-                          readOnly
-                          value={downloadUrls[reference.id]}
-                          className="w-full min-w-0"
-                        />
-
-                        <button
-                          type="button"
-                          onClick={() => void copyDownloadUrl(reference.id)}
-                          className="edit"
-                        >
-                          Copy URL
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={revealingId === reference.id}
-                        onClick={() => void revealDownloadUrl(reference.id)}
-                        className="edit"
-                      >
-                        {revealingId === reference.id
-                          ? 'Loading URL...'
-                          : 'Show URL'}
-                      </button>
-                    )}
-                  </div>
                 </div>
               )
             })}
@@ -293,27 +323,21 @@ function ReferencesTab() {
         )}
       </div>
 
+      {/* Public references */}
       <div className="mb-6">
-        <h2 className="text-xl font-semibold">Private original downloads</h2>
+        <h2 className="text-xl font-semibold">Public references</h2>
 
         <HorizontalHR />
 
         <p className="mt-1">
-          Manage links that allow anyone with the URL to download the original
-          uploaded file. These links are separate from public preview
-          references.
+          Manage public links created for your media. Revoking a reference
+          immediately prevents its public URL from serving the media.
         </p>
       </div>
 
-      {error && (
-        <p className="error-feedback" role="alert">
-          {error}
-        </p>
-      )}
-
-      <div className="bg-background-blend mb-6 h-120 overflow-x-hidden overflow-y-scroll p-2">
+      <div className="bg-background-blend h-120 overflow-x-hidden overflow-y-scroll p-2">
         {loading ? (
-          <p>Loading references...</p>
+          <p>Loading public references...</p>
         ) : references.length === 0 ? (
           <p>You have no public references.</p>
         ) : (
@@ -329,48 +353,62 @@ function ReferencesTab() {
                   key={reference.id}
                   className="border-style bg-background-blend p-4"
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0 space-y-1">
-                      <p>Media ID: {reference.mediaId}</p>
-                      <p>
-                        Created: <time>{formatDate(reference.createdAt)}</time>
-                      </p>
-                      <p>
-                        Expires:{' '}
-                        <time>
-                          {reference.expiresAt
-                            ? formatDate(reference.expiresAt)
-                            : 'Never'}
-                        </time>
-                      </p>
-                      <p>
-                        Status:{' '}
-                        <b>
-                          {revoked ? 'Revoked' : expired ? 'Expired' : 'Active'}
-                        </b>
-                      </p>
-                    </div>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <ReferencePreview
+                      referenceId={reference.id}
+                      filename={reference.filename}
+                    />
 
-                    <div className="flex shrink-0 gap-2">
-                      {!revoked && !expired && (
+                    <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0 space-y-1">
+                        <p>Filename: {reference.filename}</p>
+                        <p>Media ID: {reference.mediaId}</p>
+                        <p>Variant ID: {reference.variantId}</p>
+                        <p>
+                          Created:{' '}
+                          <time>{formatDate(reference.createdAt)}</time>
+                        </p>
+                        <p>
+                          Expires:{' '}
+                          <time>
+                            {reference.expiresAt
+                              ? formatDate(reference.expiresAt)
+                              : 'Never'}
+                          </time>
+                        </p>
+                        <p>
+                          Status:{' '}
+                          <b>
+                            {revoked
+                              ? 'Revoked'
+                              : expired
+                                ? 'Expired'
+                                : 'Active'}
+                          </b>
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 gap-2">
+                        {!revoked && !expired && (
+                          <button
+                            type="button"
+                            disabled={busyId === reference.id}
+                            onClick={() => void revokeReference(reference)}
+                            className="edit"
+                          >
+                            Revoke
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           disabled={busyId === reference.id}
-                          onClick={() => void revokeReference(reference)}
-                          className="edit"
+                          onClick={() => void deleteReference(reference)}
+                          className="delete"
                         >
-                          Revoke
+                          Delete
                         </button>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={busyId === reference.id}
-                        onClick={() => void deleteReference(reference)}
-                        className="delete"
-                      >
-                        Delete
-                      </button>
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -5,6 +5,18 @@ import { hashReferenceToken, isReferenceToken } from './reference-token'
 import { db } from '../../src/prisma/db'
 import { decryptDownloadToken } from './download-token-crypto'
 
+import { downloadPublicObjectBuffer } from '../storage/b2.public'
+
+const allowedPreviewTypes = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+])
+
+const MAX_PREVIEW_SIZE = 10 * 1024 * 1024
+
 const router = Router()
 
 // List image references.
@@ -142,6 +154,74 @@ router.get('/downloads/:id/url', async (req, res) => {
   }
 })
 
+// Owner-authenticated preview of a private original download.
+router.get('/downloads/:id/preview', async (req, res) => {
+  const userId = req.auth!.userId
+  const referenceId = req.params.id
+
+  if (!z.string().uuid().safeParse(referenceId).success) {
+    return res.status(400).end()
+  }
+
+  try {
+    const reference = await db.orm.public.MediaDownloadReference.where({
+      id: referenceId,
+      ownerId: userId,
+    }).first()
+
+    if (!reference) {
+      return res.status(404).end()
+    }
+
+    const media = await db.orm.public.Media.where({
+      id: reference.mediaId,
+      userId,
+      status: 'READY',
+    }).first()
+
+    if (!media) {
+      return res.status(404).end()
+    }
+
+    if (!media.publicOriginalKey) {
+      return res.status(404).end()
+    }
+
+    // Only serve image files through the preview endpoint.
+    const previewMimeType = media.originalMimeType.toLowerCase()
+
+    if (!allowedPreviewTypes.has(previewMimeType)) {
+      return res.status(415).end()
+    }
+
+    if (
+      media.originalSize === null ||
+      media.originalSize <= BigInt(0) ||
+      media.originalSize > BigInt(MAX_PREVIEW_SIZE)
+    ) {
+      return res.status(413).end()
+    }
+
+    const buffer = await downloadPublicObjectBuffer(
+      media.publicOriginalKey,
+      Number(media.originalSize),
+      previewMimeType,
+      MAX_PREVIEW_SIZE,
+    )
+
+    res.setHeader('Content-Type', previewMimeType)
+    res.setHeader('Content-Length', buffer.byteLength)
+    res.setHeader('Content-Disposition', 'inline')
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+
+    return res.status(200).send(buffer)
+  } catch (error) {
+    console.error('Failed to serve owner original media preview:', error)
+    return res.status(500).end()
+  }
+})
+
 // List download references.
 router.get('/downloads', async (req, res) => {
   const references = await db.orm.public.MediaDownloadReference.where({
@@ -154,6 +234,66 @@ router.get('/downloads', async (req, res) => {
   return res.json({
     data: references,
   })
+})
+
+// Owner-authenticated preview of a reference.
+router.get('/:id/preview', async (req, res) => {
+  const userId = req.auth!.userId
+  const referenceId = req.params.id
+
+  if (!z.string().uuid().safeParse(referenceId).success) {
+    return res.status(400).end()
+  }
+
+  try {
+    const reference = await db.orm.public.MediaReference.where({
+      id: referenceId,
+      ownerId: userId,
+    }).first()
+
+    if (!reference) {
+      return res.status(404).end()
+    }
+
+    const [media, variant] = await Promise.all([
+      db.orm.public.Media.where({
+        id: reference.mediaId,
+        userId,
+        status: 'READY',
+      }).first(),
+
+      db.orm.public.MediaVariant.where({
+        id: reference.variantId,
+        mediaId: reference.mediaId,
+        format: 'WEBP',
+      }).first(),
+    ])
+
+    if (!media || !variant) {
+      return res.status(404).end()
+    }
+
+    if (!variant.publicObjectKey) {
+      return res.status(404).end()
+    }
+
+    const buffer = await downloadPublicObjectBuffer(
+      variant.publicObjectKey,
+      Number(variant.size),
+      'image/webp',
+      MAX_PREVIEW_SIZE,
+    )
+
+    res.setHeader('Content-Type', 'image/webp')
+    res.setHeader('Content-Length', buffer.byteLength)
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+
+    return res.status(200).send(buffer)
+  } catch (error) {
+    console.error('Failed to serve owner reference preview:', error)
+    return res.status(500).end()
+  }
 })
 
 // Revoke a download reference.

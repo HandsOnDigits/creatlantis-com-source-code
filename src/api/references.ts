@@ -1,4 +1,4 @@
-﻿import { api } from './client'
+﻿import { api, getAccessToken, getApiUrl } from './client'
 import type { ApiResponse } from './shared'
 
 export interface CreateMediaReferenceResponse {
@@ -114,5 +114,53 @@ export const referencesApi = {
       '/api/references/resolve',
       { url },
     )
+  },
+
+  // GET /api/references/:id/preview
+  async preview(referenceId: string): Promise<Blob> {
+    const response = await fetch(
+      getApiUrl(`/api/references/${encodeURIComponent(referenceId)}/preview`),
+      {
+        method: 'GET',
+        headers: {
+          Accept: 'image/webp',
+          ...(getAccessToken()
+            ? { Authorization: `Bearer ${getAccessToken()}` }
+            : {}),
+        },
+        credentials: 'include',
+      },
+    )
+
+    if (!response.ok) {
+      throw new Error('Could not load reference preview.')
+    }
+
+    return response.blob()
+  },
+
+  // GET /api/references/downloads/:id/preview
+  async previewDownload(referenceId: string): Promise<Blob> {
+    const response = await fetch(
+      getApiUrl(
+        `/api/references/downloads/${encodeURIComponent(referenceId)}/preview`,
+      ),
+      {
+        method: 'GET',
+        headers: {
+          Accept: 'image/*',
+          ...(getAccessToken()
+            ? { Authorization: `Bearer ${getAccessToken()}` }
+            : {}),
+        },
+        credentials: 'include',
+      },
+    )
+
+    if (!response.ok) {
+      throw new Error('Could not load original media preview.')
+    }
+
+    return response.blob()
   },
 }
