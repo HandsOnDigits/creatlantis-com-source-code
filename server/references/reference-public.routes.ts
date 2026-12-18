@@ -2,7 +2,6 @@ import { Router } from 'express'
 import { hashReferenceToken, isReferenceToken } from './reference-token'
 
 import { db } from '../../src/prisma/db'
-import { downloadOriginalBuffer } from '../storage/b2.client'
 import { downloadPublicObjectBuffer } from '../storage/b2.public'
 
 import { getPublicPostDetail } from '../posts/public-post-detail.service'
@@ -64,14 +63,16 @@ router.get('/public/:token', async (req, res) => {
       return res.status(404).end()
     }
 
-    const buffer = variant.publicObjectKey
-      ? await downloadPublicObjectBuffer(
-          variant.publicObjectKey,
-          Number(variant.size),
-          'image/webp',
-          MAX_THUMBNAIL_SIZE,
-        )
-      : await downloadOriginalBuffer(variant.objectKey, MAX_THUMBNAIL_SIZE)
+    if (!variant.publicObjectKey) {
+      return res.status(404).end()
+    }
+
+    const buffer = await downloadPublicObjectBuffer(
+      variant.publicObjectKey,
+      Number(variant.size),
+      'image/webp',
+      MAX_THUMBNAIL_SIZE,
+    )
 
     res.setHeader('Content-Type', 'image/webp')
     res.setHeader('Content-Length', buffer.byteLength)
@@ -116,12 +117,20 @@ router.get('/download/:token', async (req, res) => {
       status: 'READY',
     }).first()
 
-    if (!media || !media.originalKey) {
+    if (
+      !media ||
+      !media.publicOriginalKey ||
+      !media.originalSize ||
+      media.originalSize <= 0n ||
+      media.originalSize > BigInt(MAX_DOWNLOAD_SIZE)
+    ) {
       return res.status(404).end()
     }
 
-    const buffer = await downloadOriginalBuffer(
-      media.originalKey,
+    const buffer = await downloadPublicObjectBuffer(
+      media.publicOriginalKey,
+      Number(media.originalSize),
+      media.originalMimeType,
       MAX_DOWNLOAD_SIZE,
     )
 

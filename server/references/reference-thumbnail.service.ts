@@ -1,8 +1,11 @@
 import sharp from 'sharp'
 
 import { db } from '../../src/prisma/db'
-import { downloadOriginalBuffer } from '../storage/b2.client'
-import { uploadPublicObject, verifyPublicObject } from '../storage/b2.public'
+import {
+  downloadPublicObjectBuffer,
+  uploadPublicObject,
+  verifyPublicObject,
+} from '../storage/b2.public'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_IMAGE_PIXELS = 40_000_000
@@ -17,11 +20,17 @@ export async function getOrCreateReferenceThumbnail(
     userId: ownerId,
     status: 'READY',
   })
-    .select('id', 'originalKey')
+    .select('id', 'publicOriginalKey', 'originalSize', 'originalMimeType')
     .first()
 
-  if (!media || !media.originalKey) {
-    throw new Error('Ready media not found.')
+  if (
+    !media ||
+    !media.publicOriginalKey ||
+    !media.originalSize ||
+    media.originalSize <= 0n ||
+    media.originalSize > BigInt(MAX_IMAGE_BYTES)
+  ) {
+    throw new Error('Ready media with a valid public original not found.')
   }
 
   const existingVariants = await db.orm.public.MediaVariant.where({
@@ -40,8 +49,10 @@ export async function getOrCreateReferenceThumbnail(
     return existingPublic
   }
 
-  const original = await downloadOriginalBuffer(
-    media.originalKey,
+  const original = await downloadPublicObjectBuffer(
+    media.publicOriginalKey,
+    Number(media.originalSize),
+    media.originalMimeType,
     MAX_IMAGE_BYTES,
   )
 

@@ -12,6 +12,7 @@ import RevealOverlay from '../components/posts/RevealOverlay'
 
 import {
   postsApi,
+  referencesApi,
   type Post as PostData,
   type PostImageVariant,
 } from '../api/index'
@@ -49,7 +50,7 @@ function getLargestImage(variants: PostImageVariant[]) {
 }
 
 function Post() {
-  const { id } = useParams<{ id: string }>()
+  const { id, token } = useParams<{ id: string; token: string }>()
   const { user } = useAuth()
   const { disabledTriggerWarningCategories } = useContentPreferences()
 
@@ -58,12 +59,12 @@ function Post() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // Load post
+  // Load post or journal reference
   useEffect(() => {
     let cancelled = false
 
     async function loadPost() {
-      if (!id || !/^[A-Za-z0-9_-]{8}$/.test(id)) {
+      if (!token && (!id || !/^[A-Za-z0-9_-]{8}$/.test(id))) {
         setError('Invalid post ID.')
         setLoading(false)
         return
@@ -73,7 +74,9 @@ function Post() {
         setLoading(true)
         setError(null)
 
-        const response = await postsApi.getByPublicId(id)
+        const response = token
+          ? await referencesApi.getJournal(token)
+          : await postsApi.getByPublicId(id!)
 
         if (!cancelled) {
           setPost(response.data)
@@ -95,7 +98,7 @@ function Post() {
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, token])
 
   const {
     feedback,

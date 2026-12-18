@@ -68,6 +68,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/posts/:id" element={<Post />} />
+        <Route path="/references/journal/:token" element={<Post />} />
         <Route path="/posts/:id/edit" element={<EditPost />} />
         <Route path="/settings" element={<Settings />} />
 

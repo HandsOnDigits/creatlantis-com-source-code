@@ -1,5 +1,6 @@
 ﻿import { api, getAccessToken, getApiUrl } from './client'
 import type { ApiResponse } from './shared'
+import type { Post } from './posts'
 
 export interface CreateMediaReferenceResponse {
   id: string
@@ -58,12 +59,6 @@ export interface JournalReference {
   expiresAt: string | null
   revokedAt: string | null
   createdAt: string
-}
-
-export interface ResolveMediaReferenceResponse {
-  id: string
-  mediaId: string
-  url: string
 }
 
 export interface ResolveJournalReferenceResponse {
@@ -231,5 +226,12 @@ export const referencesApi = {
     }
 
     return response.blob()
+  },
+
+  getJournal(token: string) {
+    return api.get<ApiResponse<Post>>(
+      `/api/references/journal/${encodeURIComponent(token)}`,
+      { authenticated: false },
+    )
   },
 }
