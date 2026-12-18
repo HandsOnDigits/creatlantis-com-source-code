@@ -8,6 +8,27 @@ export const postListQuerySchema = z.object({
   tags: z.string().optional(),
 })
 
+const triggerWarningCategorySchema = z.enum([
+  'VIOLENCE',
+  'GORE',
+  'NUDITY',
+  'SEXUAL_CONTENT',
+  'SELF_HARM',
+  'SUICIDE',
+  'DRUGS',
+  'ALCOHOL',
+  'FLASHING_LIGHTS',
+  'PHOBIAS',
+])
+
+const triggerWarningCategoriesSchema = z
+  .array(triggerWarningCategorySchema)
+  .max(10)
+  .refine(
+    (categories) => new Set(categories).size === categories.length,
+    'Duplicate trigger warning categories are not allowed',
+  )
+
 export const createPostSchema = z
   .object({
     type: z.enum(['IMAGE', 'JOURNAL', 'MODEL']).default('IMAGE'),
@@ -16,6 +37,7 @@ export const createPostSchema = z
     contentWarningEnabled: z.boolean().default(false),
     contentWarningText: z.string().trim().max(500).nullable().optional(),
     contentBlurEnabled: z.boolean().default(false),
+    triggerWarningCategories: triggerWarningCategoriesSchema.default([]),
     mediaIds: z.array(z.string().uuid()).max(20).default([]),
     thumbnailMediaId: z.string().uuid().nullable().optional(),
     showTitleOnThumbnail: z.boolean().optional(),
@@ -98,6 +120,7 @@ export const updatePostSchema = z
     contentWarningEnabled: z.boolean().optional(),
     contentWarningText: z.string().trim().max(500).nullable().optional(),
     contentBlurEnabled: z.boolean().optional(),
+    triggerWarningCategories: triggerWarningCategoriesSchema.optional(),
 
     thumbnailMediaId: z.string().uuid().nullable().optional(),
     showTitleOnThumbnail: z.boolean().optional(),

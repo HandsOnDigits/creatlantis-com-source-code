@@ -1,12 +1,15 @@
 ﻿import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
+  TRIGGER_WARNING_CATEGORIES,
+  TRIGGER_WARNING_CATEGORY_LABELS,
   categoriesApi,
   foldersApi,
   postsApi,
   type Category,
   type EditablePost,
   type Folder,
+  type TriggerWarningCategory,
 } from '../api/index'
 
 import JournalThumbnailPicker from '../components/posts/JournalThumbnailPicker'
@@ -20,10 +23,15 @@ function EditPost() {
   const [post, setPost] = useState<EditablePost | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [title, setTitle] = useState('')
+
   const [content, setContent] = useState('')
   const [contentWarningEnabled, setContentWarningEnabled] = useState(false)
   const [contentWarningText, setContentWarningText] = useState('')
   const [contentBlurEnabled, setContentBlurEnabled] = useState(false)
+  const [triggerWarningCategories, setTriggerWarningCategories] = useState<
+    TriggerWarningCategory[]
+  >([])
+
   const [tagsInput, setTagsInput] = useState('')
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([])
   const [categorySearch, setCategorySearch] = useState('')
@@ -69,6 +77,7 @@ function EditPost() {
         setContentWarningEnabled(loadedPost.contentWarningEnabled)
         setContentWarningText(loadedPost.contentWarningText ?? '')
         setContentBlurEnabled(loadedPost.contentBlurEnabled)
+        setTriggerWarningCategories(loadedPost.triggerWarningCategories ?? [])
         setTagsInput(loadedPost.tags?.map((tag) => tag.name).join(', ') ?? '')
         setSelectedCategoryIds(
           loadedPost.categories.map((category) => category.id),
@@ -109,6 +118,7 @@ function EditPost() {
           ? contentWarningText.trim()
           : null,
         contentBlurEnabled,
+        triggerWarningCategories,
         tags: tagsInput
           .split(',')
           .map((tag) => tag.trim())
@@ -190,36 +200,65 @@ function EditPost() {
               </label>
 
               {contentWarningEnabled && (
-                <>
-                  <div className="flex flex-col gap-2">
-                    <label htmlFor="edit-content-warning-text">
-                      Warning text
-                    </label>
-                    <input
-                      id="edit-content-warning-text"
-                      type="text"
-                      value={contentWarningText}
-                      onChange={(event) =>
-                        setContentWarningText(event.target.value)
-                      }
-                      maxLength={500}
-                      placeholder="Describe the potentially sensitive content"
-                      required
-                    />
-                  </div>
-
-                  <label className="flex cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={contentBlurEnabled}
-                      onChange={(event) =>
-                        setContentBlurEnabled(event.target.checked)
-                      }
-                    />
-                    Blur the entire post until the viewer reveals it
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="edit-content-warning-text">
+                    Warning text
                   </label>
-                </>
+                  <input
+                    id="edit-content-warning-text"
+                    type="text"
+                    value={contentWarningText}
+                    onChange={(event) =>
+                      setContentWarningText(event.target.value)
+                    }
+                    maxLength={500}
+                    placeholder="Describe the potentially sensitive content"
+                    required
+                  />
+                </div>
               )}
+
+              <div className="flex flex-col gap-2">
+                <span className="font-medium">
+                  Content categories that apply
+                </span>
+                <p className="text-sm opacity-70">
+                  Select any categories that apply to this post.
+                </p>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {TRIGGER_WARNING_CATEGORIES.map((category) => (
+                    <label
+                      key={category}
+                      className="flex cursor-pointer items-center gap-2"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={triggerWarningCategories.includes(category)}
+                        onChange={(event) => {
+                          setTriggerWarningCategories((current) =>
+                            event.target.checked
+                              ? [...current, category]
+                              : current.filter((item) => item !== category),
+                          )
+                        }}
+                      />
+                      {TRIGGER_WARNING_CATEGORY_LABELS[category]}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={contentBlurEnabled}
+                  onChange={(event) =>
+                    setContentBlurEnabled(event.target.checked)
+                  }
+                />
+                Blur the entire post until the viewer reveals it
+              </label>
             </div>
           </div>
 

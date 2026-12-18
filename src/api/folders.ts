@@ -2,6 +2,7 @@
 import type { ApiResponse } from './shared'
 import type { PostImage } from './posts'
 import type { MediaVariant } from './media'
+import type { TriggerWarningCategory } from './profiles'
 
 export type FolderVisibility = 'PRIVATE' | 'PUBLIC'
 
@@ -21,6 +22,7 @@ export interface Folder {
   thumbnailContentWarningEnabled?: boolean
   thumbnailContentWarningText?: string | null
   thumbnailContentBlurEnabled?: boolean
+  thumbnailTriggerWarningCategories?: TriggerWarningCategory[]
   systemType: string | null
   createdAt: string
   updatedAt: string
@@ -51,6 +53,7 @@ export interface FolderPost {
   contentWarningEnabled: boolean
   contentWarningText: string | null
   contentBlurEnabled: boolean
+  triggerWarningCategories: TriggerWarningCategory[]
   publicationStatus: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'
   rejectionReason: string | null
   createdAt: string

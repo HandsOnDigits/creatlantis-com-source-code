@@ -59,6 +59,9 @@ function ProfilePostGrid({
                         contentWarningEnabled={post.contentWarningEnabled}
                         contentWarningText={post.contentWarningText}
                         contentBlurEnabled={post.contentBlurEnabled}
+                        triggerWarningCategories={
+                          post.triggerWarningCategories ?? []
+                        }
                       >
                         <Link
                           to={`/posts/${post.publicId}`}
@@ -141,6 +144,9 @@ function ProfilePostGrid({
                       contentWarningEnabled={post.contentWarningEnabled}
                       contentWarningText={post.contentWarningText}
                       contentBlurEnabled={post.contentBlurEnabled}
+                      triggerWarningCategories={
+                        post.triggerWarningCategories ?? []
+                      }
                     >
                       <article
                         className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${

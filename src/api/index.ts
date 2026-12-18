@@ -14,7 +14,13 @@ export type { MediaContentType } from './shared'
 export { usersApi } from './users'
 export type { User, UserDirectoryEntry, UpdateUserInput } from './users'
 
-export { profilesApi } from './profiles'
+export {
+  profilesApi,
+  TRIGGER_WARNING_CATEGORIES,
+  TRIGGER_WARNING_CATEGORY_LABELS,
+} from './profiles'
+export type { TriggerWarningCategory, ContentPreferences } from './profiles'
+
 export type {
   ProfileWidget,
   ProfileColumn,

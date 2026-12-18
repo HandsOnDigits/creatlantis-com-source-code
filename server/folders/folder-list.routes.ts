@@ -62,6 +62,7 @@ router.get('/', async (req, res) => {
         thumbnailContentWarningEnabled: false,
         thumbnailContentWarningText: null as string | null,
         thumbnailContentBlurEnabled: false,
+        thumbnailTriggerWarningCategories: [] as readonly string[],
       }
 
       // A selected journal takes precedence over an image thumbnail.
@@ -78,6 +79,7 @@ router.get('/', async (req, res) => {
             'contentWarningEnabled',
             'contentWarningText',
             'contentBlurEnabled',
+            'triggerWarningCategories',
           )
           .first()
 
@@ -86,6 +88,7 @@ router.get('/', async (req, res) => {
             thumbnailContentWarningEnabled: post.contentWarningEnabled,
             thumbnailContentWarningText: post.contentWarningText,
             thumbnailContentBlurEnabled: post.contentBlurEnabled,
+            thumbnailTriggerWarningCategories: post.triggerWarningCategories,
           }
 
           if (post.type === 'JOURNAL') {

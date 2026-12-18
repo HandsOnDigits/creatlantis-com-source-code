@@ -35,6 +35,7 @@ router.get('/:id/edit', requireAuth, async (req, res) => {
       'contentWarningEnabled',
       'contentWarningText',
       'contentBlurEnabled',
+      'triggerWarningCategories',
       'createdAt',
       'publicationStatus',
       'thumbnailMediaId',

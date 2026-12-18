@@ -66,6 +66,7 @@ export async function getPublicFolderThumbnail(
         'contentWarningEnabled',
         'contentWarningText',
         'contentBlurEnabled',
+        'triggerWarningCategories',
       )
       .first()
 
@@ -77,6 +78,7 @@ export async function getPublicFolderThumbnail(
       contentWarningEnabled: post.contentWarningEnabled,
       contentWarningText: post.contentWarningText,
       contentBlurEnabled: post.contentBlurEnabled,
+      triggerWarningCategories: post.triggerWarningCategories,
     }
 
     if (post.type === 'JOURNAL') {
@@ -178,6 +180,7 @@ export async function getPublicFolderThumbnail(
     contentWarningEnabled: boolean
     contentWarningText: string | null
     contentBlurEnabled: boolean
+    triggerWarningCategories: string[]
   }>(
     `
       SELECT
@@ -185,7 +188,8 @@ export async function getPublicFolderThumbnail(
         pm."mediaId",
         p."contentWarningEnabled",
         p."contentWarningText",
-        p."contentBlurEnabled"
+        p."contentBlurEnabled",
+        p."triggerWarningCategories"
       FROM public."Post" p
       INNER JOIN public."PostMedia" pm
         ON pm."postId" = p."id"
@@ -213,6 +217,7 @@ export async function getPublicFolderThumbnail(
         contentWarningEnabled: candidate.contentWarningEnabled,
         contentWarningText: candidate.contentWarningText,
         contentBlurEnabled: candidate.contentBlurEnabled,
+        triggerWarningCategories: candidate.triggerWarningCategories,
       }
     }
   }

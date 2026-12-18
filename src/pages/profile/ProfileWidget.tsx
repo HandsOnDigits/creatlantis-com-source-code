@@ -98,6 +98,7 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
         contentWarningEnabled={post.contentWarningEnabled}
         contentWarningText={post.contentWarningText}
         contentBlurEnabled={post.contentBlurEnabled}
+        triggerWarningCategories={post.triggerWarningCategories ?? []}
       >
         {post.type === 'JOURNAL' && post.content ? (
           <div className="h-150 w-full overflow-y-auto rounded bg-current/5 p-4">

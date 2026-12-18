@@ -212,6 +212,7 @@ router.get('/', optionalAuth, async (req, res) => {
             'contentWarningEnabled',
             'contentWarningText',
             'contentBlurEnabled',
+            'triggerWarningCategories',
             'createdAt',
             'authorId',
             'thumbnailMediaId',

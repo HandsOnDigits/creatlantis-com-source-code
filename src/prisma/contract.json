@@ -24,6 +24,10 @@
       "model": "CommentLike",
       "namespace": "public"
     },
+    "ContentPreferences": {
+      "model": "ContentPreferences",
+      "namespace": "public"
+    },
     "EmailVerificationToken": {
       "model": "EmailVerificationToken",
       "namespace": "public"
@@ -343,6 +347,51 @@
               {
                 "name": "MODEL",
                 "value": "MODEL"
+              }
+            ]
+          },
+          "TriggerWarningCategory": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "VIOLENCE",
+                "value": "VIOLENCE"
+              },
+              {
+                "name": "GORE",
+                "value": "GORE"
+              },
+              {
+                "name": "NUDITY",
+                "value": "NUDITY"
+              },
+              {
+                "name": "SEXUAL_CONTENT",
+                "value": "SEXUAL_CONTENT"
+              },
+              {
+                "name": "SELF_HARM",
+                "value": "SELF_HARM"
+              },
+              {
+                "name": "SUICIDE",
+                "value": "SUICIDE"
+              },
+              {
+                "name": "DRUGS",
+                "value": "DRUGS"
+              },
+              {
+                "name": "ALCOHOL",
+                "value": "ALCOHOL"
+              },
+              {
+                "name": "FLASHING_LIGHTS",
+                "value": "FLASHING_LIGHTS"
+              },
+              {
+                "name": "PHOBIAS",
+                "value": "PHOBIAS"
               }
             ]
           }
@@ -905,6 +954,93 @@
               },
               "namespaceId": "public",
               "table": "CommentLike"
+            }
+          },
+          "ContentPreferences": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "disabledTriggerWarningCategories": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TriggerWarningCategory",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "disabledTriggerWarningCategories": {
+                  "column": "disabledTriggerWarningCategories"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ContentPreferences"
             }
           },
           "EmailVerificationToken": {
@@ -2597,6 +2733,22 @@
                   "kind": "scalar"
                 }
               },
+              "triggerWarningCategories": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TriggerWarningCategory",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "type": {
                 "nullable": false,
                 "type": {
@@ -2837,6 +2989,9 @@
                 },
                 "title": {
                   "column": "title"
+                },
+                "triggerWarningCategories": {
+                  "column": "triggerWarningCategories"
                 },
                 "type": {
                   "column": "type"
@@ -4220,6 +4375,22 @@
                 },
                 "to": {
                   "model": "Comment",
+                  "namespace": "public"
+                }
+              },
+              "contentPreferences": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "ContentPreferences",
                   "namespace": "public"
                 }
               },
@@ -5637,6 +5808,101 @@
                 ]
               },
               "uniques": []
+            },
+            "ContentPreferences": {
+              "checks": [
+                {
+                  "expression": "array_remove(\"disabledTriggerWarningCategories\", NULL) <@ '{\"VIOLENCE\",\"GORE\",\"NUDITY\",\"SEXUAL_CONTENT\",\"SELF_HARM\",\"SUICIDE\",\"DRUGS\",\"ALCOHOL\",\"FLASHING_LIGHTS\",\"PHOBIAS\"}'",
+                  "name": "ContentPreferences_disabledTriggerWarningCategories_ch_153d3a84",
+                  "prefix": "ContentPreferences_disabledTriggerWarningCategories_ch"
+                },
+                {
+                  "expression": "array_position(\"disabledTriggerWarningCategories\", NULL) IS NULL",
+                  "name": "ContentPreferences_disabledTriggerWarningCategories_el_32b0bd5b",
+                  "prefix": "ContentPreferences_disabledTriggerWarningCategories_el"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "disabledTriggerWarningCategories": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": []
+                  },
+                  "many": {
+                    "elementNullable": false
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TriggerWarningCategory",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "unique": [
+                      "userId"
+                    ]
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ContentPreferences"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "userId"
+                  ]
+                }
+              ]
             },
             "EmailVerificationToken": {
               "columns": {
@@ -7117,6 +7383,16 @@
                   "prefix": "Post_publicationStatus_check"
                 },
                 {
+                  "expression": "array_remove(\"triggerWarningCategories\", NULL) <@ '{\"VIOLENCE\",\"GORE\",\"NUDITY\",\"SEXUAL_CONTENT\",\"SELF_HARM\",\"SUICIDE\",\"DRUGS\",\"ALCOHOL\",\"FLASHING_LIGHTS\",\"PHOBIAS\"}'",
+                  "name": "Post_triggerWarningCategories_check_12f2a641",
+                  "prefix": "Post_triggerWarningCategories_check"
+                },
+                {
+                  "expression": "array_position(\"triggerWarningCategories\", NULL) IS NULL",
+                  "name": "Post_triggerWarningCategories_elem_not_null_e4f0023a",
+                  "prefix": "Post_triggerWarningCategories_elem_not_null"
+                },
+                {
                   "expression": "\"type\" IN ('IMAGE', 'JOURNAL', 'MODEL')",
                   "name": "Post_type_check_6601f5a1",
                   "prefix": "Post_type_check"
@@ -7232,6 +7508,24 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "triggerWarningCategories": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": []
+                  },
+                  "many": {
+                    "elementNullable": false
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TriggerWarningCategory",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "type": {
                   "codecId": "pg/text@1",
@@ -9235,6 +9529,21 @@
                 "JOURNAL",
                 "MODEL"
               ]
+            },
+            "TriggerWarningCategory": {
+              "kind": "valueSet",
+              "values": [
+                "VIOLENCE",
+                "GORE",
+                "NUDITY",
+                "SEXUAL_CONTENT",
+                "SELF_HARM",
+                "SUICIDE",
+                "DRUGS",
+                "ALCOHOL",
+                "FLASHING_LIGHTS",
+                "PHOBIAS"
+              ]
             }
           }
         },
@@ -9242,10 +9551,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "8a9590cd01ad5751bdacd2c097ed0735489cc2a03d19b8568d06d667d8616fd6"
+    "storageHash": "163d8f81049832cadc2ada0e139c1ffa91a4e2e6a3d1e9548f436006e29a38b8"
   },
   "execution": {
-    "executionHash": "57e7f2d4562230e2da5ed2f004581da8619af201e44fde3ab8dfca3b3b99f5f7",
+    "executionHash": "272e6ecadc0f9c529cb08d92ecd91266f97c5d357fa49fec5840369af9119d70",
     "mutations": {
       "defaults": [
         {
@@ -9285,6 +9594,32 @@
           },
           "ref": {
             "entry": "Comment",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "ContentPreferences",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestamptzStringNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestamptzStringNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "ContentPreferences",
             "field": "updatedAt",
             "namespace": "public"
           }

@@ -241,6 +241,9 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
                       contentWarningEnabled={post.contentWarningEnabled}
                       contentWarningText={post.contentWarningText}
                       contentBlurEnabled={post.contentBlurEnabled}
+                      triggerWarningCategories={
+                        post.triggerWarningCategories ?? []
+                      }
                     >
                       <Link to={`/posts/${post.publicId}`} className="block">
                         <h3

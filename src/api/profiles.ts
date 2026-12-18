@@ -8,6 +8,41 @@ import type {
 } from './folders'
 import type { Post } from './posts'
 
+export const TRIGGER_WARNING_CATEGORIES = [
+  'VIOLENCE',
+  'GORE',
+  'NUDITY',
+  'SEXUAL_CONTENT',
+  'SELF_HARM',
+  'SUICIDE',
+  'DRUGS',
+  'ALCOHOL',
+  'FLASHING_LIGHTS',
+  'PHOBIAS',
+] as const
+
+export const TRIGGER_WARNING_CATEGORY_LABELS: Record<
+  TriggerWarningCategory,
+  string
+> = {
+  VIOLENCE: 'Violence',
+  GORE: 'Gore',
+  NUDITY: 'Nudity',
+  SEXUAL_CONTENT: 'Sexual content',
+  SELF_HARM: 'Self-harm',
+  SUICIDE: 'Suicide',
+  DRUGS: 'Drugs',
+  ALCOHOL: 'Alcohol',
+  FLASHING_LIGHTS: 'Flashing lights',
+  PHOBIAS: 'Phobias',
+}
+
+export type TriggerWarningCategory = (typeof TRIGGER_WARNING_CATEGORIES)[number]
+
+export interface ContentPreferences {
+  disabledTriggerWarningCategories: TriggerWarningCategory[]
+}
+
 export interface ProfileLink {
   id: string
   type: 'image' | 'icon'
@@ -283,4 +318,19 @@ export const profilesApi = {
       '/api/profiles/me/tagline',
       { tagline },
     ),
+
+  getMyContentPreferences() {
+    return api.get<ApiResponse<ContentPreferences>>(
+      '/api/profiles/me/content-preferences',
+    )
+  },
+
+  updateMyContentPreferences(
+    disabledTriggerWarningCategories: TriggerWarningCategory[],
+  ) {
+    return api.put<ApiResponse<ContentPreferences>>(
+      '/api/profiles/me/content-preferences',
+      { disabledTriggerWarningCategories },
+    )
+  },
 }

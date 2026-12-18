@@ -6,6 +6,7 @@ import { requireAuth } from '../auth/auth.middleware'
 import {
   DEFAULT_PROFILE_LAYOUT,
   updateCustomizationSchema,
+  updateContentPreferencesSchema,
   updateProfileLayoutSchema,
   updateTaglineSchema,
 } from './profiles.helpers'
@@ -17,6 +18,69 @@ import { getProfileLinkImageUrl } from './profile-links-media'
 import { renderContent } from '../utils/rendering'
 
 const router = Router()
+
+// Get own content preferences
+router.get('/me/content-preferences', requireAuth, async (req, res) => {
+  const userId = req.auth!.userId
+
+  const preferences = await db.orm.public.ContentPreferences.where({
+    userId,
+  }).first()
+
+  res.json({
+    data: {
+      disabledTriggerWarningCategories:
+        preferences?.disabledTriggerWarningCategories ?? [],
+    },
+  })
+})
+
+// Update own content preferences
+router.put('/me/content-preferences', requireAuth, async (req, res) => {
+  const parsed = updateContentPreferencesSchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'Invalid content preferences',
+      details: parsed.error.issues.map((issue) => ({
+        field: issue.path.join('.'),
+        message: issue.message,
+      })),
+    })
+    return
+  }
+
+  const userId = req.auth!.userId
+
+  const existing = await db.orm.public.ContentPreferences.where({
+    userId,
+  }).first()
+
+  const preferences = existing
+    ? await db.orm.public.ContentPreferences.where({ userId }).update({
+        disabledTriggerWarningCategories:
+          parsed.data.disabledTriggerWarningCategories,
+      })
+    : await db.orm.public.ContentPreferences.create({
+        userId,
+        disabledTriggerWarningCategories:
+          parsed.data.disabledTriggerWarningCategories,
+      })
+
+  if (!preferences) {
+    res.status(500).json({
+      error: 'Failed to save content preferences',
+    })
+    return
+  }
+
+  res.json({
+    data: {
+      disabledTriggerWarningCategories:
+        preferences.disabledTriggerWarningCategories,
+    },
+  })
+})
 
 // Update own public profile tagline
 router.put('/me/tagline', requireAuth, async (req, res) => {

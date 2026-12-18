@@ -47,6 +47,7 @@ export async function updatePost(
           'contentWarningEnabled',
           'contentWarningText',
           'contentBlurEnabled',
+          'triggerWarningCategories',
           'createdAt',
           'publicationStatus',
           'folderId',
@@ -156,6 +157,7 @@ export async function updatePost(
         contentWarningEnabled?: boolean
         contentWarningText?: string | null
         contentBlurEnabled?: boolean
+        triggerWarningCategories?: UpdatePostInput['triggerWarningCategories']
         folderId?: string | null
         thumbnailMediaId?: string | null
         showTitleOnThumbnail?: boolean
@@ -179,6 +181,10 @@ export async function updatePost(
 
       if (data.contentBlurEnabled !== undefined) {
         postUpdate.contentBlurEnabled = data.contentBlurEnabled
+      }
+
+      if (data.triggerWarningCategories !== undefined) {
+        postUpdate.triggerWarningCategories = data.triggerWarningCategories
       }
 
       if (data.folderId !== undefined) {
@@ -308,6 +314,7 @@ export async function updatePost(
           'contentWarningEnabled',
           'contentWarningText',
           'contentBlurEnabled',
+          'triggerWarningCategories',
           'createdAt',
           'publicationStatus',
           'folderId',

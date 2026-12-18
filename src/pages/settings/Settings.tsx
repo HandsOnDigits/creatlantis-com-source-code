@@ -5,8 +5,9 @@ import NavTabs from '../../components/NavTabs'
 import ProfileSettings from './components/ProfileSettings'
 import AccountSettings from './components/AccountSettings'
 import NotificationSettings from './components/NotificationSettings'
+import ContentPreferencesSettings from './components/ContentPreferencesSettings'
 
-type SettingsTab = 'profile' | 'account' | 'notifications'
+type SettingsTab = 'profile' | 'account' | 'notifications' | 'content'
 
 function Settings() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
@@ -21,6 +22,7 @@ function Settings() {
           { id: 'profile', label: 'Profile' },
           { id: 'account', label: 'Account' },
           { id: 'notifications', label: 'Notifications' },
+          { id: 'content', label: 'Content' },
         ]}
       >
         <h1 className="mr-2 text-3xl font-bold">Settings</h1>
@@ -34,6 +36,8 @@ function Settings() {
         {activeTab === 'account' && <AccountSettings />}
 
         {activeTab === 'notifications' && <NotificationSettings />}
+
+        {activeTab === 'content' && <ContentPreferencesSettings />}
       </div>
     </main>
   )

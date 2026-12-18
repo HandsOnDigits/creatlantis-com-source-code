@@ -2,6 +2,8 @@
 import { Link, useParams } from 'react-router-dom'
 
 import {
+  TRIGGER_WARNING_CATEGORIES,
+  TRIGGER_WARNING_CATEGORY_LABELS,
   categoriesApi,
   foldersApi,
   mediaApi,
@@ -9,6 +11,7 @@ import {
   type Category,
   type Folder,
   type PostType as ApiPostType,
+  type TriggerWarningCategory,
 } from '../api/index'
 
 import { VerticalHR } from '../components/HRLines'
@@ -54,6 +57,10 @@ function Upload() {
   const [contentWarningEnabled, setContentWarningEnabled] = useState(false)
   const [contentWarningText, setContentWarningText] = useState('')
   const [contentBlurEnabled, setContentBlurEnabled] = useState(false)
+  const [triggerWarningCategories, setTriggerWarningCategories] = useState<
+    TriggerWarningCategory[]
+  >([])
+
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -203,6 +210,7 @@ function Upload() {
           ? contentWarningText.trim()
           : null,
         contentBlurEnabled,
+        triggerWarningCategories,
         mediaIds,
         folderId: selectedFolderId || null,
         thumbnailMediaId:
@@ -223,6 +231,7 @@ function Upload() {
       setContentWarningEnabled(false)
       setContentWarningText('')
       setContentBlurEnabled(false)
+      setTriggerWarningCategories([])
       setFile(null)
       setThumbnailMediaId(null)
       setShowTitleOnThumbnail(false)
@@ -310,20 +319,51 @@ function Upload() {
 
             {contentWarningEnabled && (
               <div className="flex flex-col gap-2">
-                <label htmlFor="content-warning-text">Warning text</label>
-                <input
-                  id="content-warning-text"
-                  type="text"
+                <label htmlFor="contentWarningText" className="font-medium">
+                  Content warning text
+                </label>
+                <textarea
+                  id="contentWarningText"
                   value={contentWarningText}
                   onChange={(event) =>
                     setContentWarningText(event.target.value)
                   }
                   maxLength={500}
-                  placeholder="Describe the potentially sensitive content"
-                  required
+                  placeholder="Describe the content warning..."
+                  rows={3}
+                  className="w-full"
                 />
               </div>
             )}
+
+            <div className="flex flex-col gap-2">
+              <span className="font-medium">Trigger warning categories</span>
+              <p className="text-sm opacity-70">
+                Select any categories that apply to this post.
+              </p>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {TRIGGER_WARNING_CATEGORIES.map((category) => (
+                  <label
+                    key={category}
+                    className="flex cursor-pointer items-center gap-2"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={triggerWarningCategories.includes(category)}
+                      onChange={(event) => {
+                        setTriggerWarningCategories((current) =>
+                          event.target.checked
+                            ? [...current, category]
+                            : current.filter((item) => item !== category),
+                        )
+                      }}
+                    />
+                    {TRIGGER_WARNING_CATEGORY_LABELS[category]}
+                  </label>
+                ))}
+              </div>
+            </div>
 
             <label className="flex cursor-pointer items-center gap-3">
               <input

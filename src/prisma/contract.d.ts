@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'8a9590cd01ad5751bdacd2c097ed0735489cc2a03d19b8568d06d667d8616fd6'>;
+  StorageHashBase<'163d8f81049832cadc2ada0e139c1ffa91a4e2e6a3d1e9548f436006e29a38b8'>;
 export type ExecutionHash =
-  ExecutionHashBase<'57e7f2d4562230e2da5ed2f004581da8619af201e44fde3ab8dfca3b3b99f5f7'>;
+  ExecutionHashBase<'272e6ecadc0f9c529cb08d92ecd91266f97c5d357fa49fec5840369af9119d70'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -273,6 +273,32 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly ContentPreferences: {
+        readonly disabledTriggerWarningCategories: {
+          readonly output:
+            | 'VIOLENCE'
+            | 'GORE'
+            | 'NUDITY'
+            | 'SEXUAL_CONTENT'
+            | 'SELF_HARM'
+            | 'SUICIDE'
+            | 'DRUGS'
+            | 'ALCOHOL'
+            | 'FLASHING_LIGHTS'
+            | 'PHOBIAS';
+          readonly input:
+            | 'VIOLENCE'
+            | 'GORE'
+            | 'NUDITY'
+            | 'SEXUAL_CONTENT'
+            | 'SELF_HARM'
+            | 'SUICIDE'
+            | 'DRUGS'
+            | 'ALCOHOL'
+            | 'FLASHING_LIGHTS'
+            | 'PHOBIAS';
+        };
+      };
       readonly Folder: {
         readonly systemType: {
           readonly output: 'PRIVATE_REFERENCES';
@@ -389,6 +415,30 @@ type FieldTypeOverrides = {
           readonly output: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
           readonly input: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
         };
+        readonly triggerWarningCategories: {
+          readonly output:
+            | 'VIOLENCE'
+            | 'GORE'
+            | 'NUDITY'
+            | 'SEXUAL_CONTENT'
+            | 'SELF_HARM'
+            | 'SUICIDE'
+            | 'DRUGS'
+            | 'ALCOHOL'
+            | 'FLASHING_LIGHTS'
+            | 'PHOBIAS';
+          readonly input:
+            | 'VIOLENCE'
+            | 'GORE'
+            | 'NUDITY'
+            | 'SEXUAL_CONTENT'
+            | 'SELF_HARM'
+            | 'SUICIDE'
+            | 'DRUGS'
+            | 'ALCOHOL'
+            | 'FLASHING_LIGHTS'
+            | 'PHOBIAS';
+        };
         readonly type: {
           readonly output: 'IMAGE' | 'JOURNAL' | 'MODEL';
           readonly input: 'IMAGE' | 'JOURNAL' | 'MODEL';
@@ -419,6 +469,32 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly ContentPreferences: {
+      readonly disabledTriggerWarningCategories: {
+        readonly output:
+          | 'VIOLENCE'
+          | 'GORE'
+          | 'NUDITY'
+          | 'SEXUAL_CONTENT'
+          | 'SELF_HARM'
+          | 'SUICIDE'
+          | 'DRUGS'
+          | 'ALCOHOL'
+          | 'FLASHING_LIGHTS'
+          | 'PHOBIAS';
+        readonly input:
+          | 'VIOLENCE'
+          | 'GORE'
+          | 'NUDITY'
+          | 'SEXUAL_CONTENT'
+          | 'SELF_HARM'
+          | 'SUICIDE'
+          | 'DRUGS'
+          | 'ALCOHOL'
+          | 'FLASHING_LIGHTS'
+          | 'PHOBIAS';
+      };
+    };
     readonly Folder: {
       readonly systemType: {
         readonly output: 'PRIVATE_REFERENCES';
@@ -535,6 +611,30 @@ type ColumnTypeOverrides = {
         readonly output: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
         readonly input: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
       };
+      readonly triggerWarningCategories: {
+        readonly output:
+          | 'VIOLENCE'
+          | 'GORE'
+          | 'NUDITY'
+          | 'SEXUAL_CONTENT'
+          | 'SELF_HARM'
+          | 'SUICIDE'
+          | 'DRUGS'
+          | 'ALCOHOL'
+          | 'FLASHING_LIGHTS'
+          | 'PHOBIAS';
+        readonly input:
+          | 'VIOLENCE'
+          | 'GORE'
+          | 'NUDITY'
+          | 'SEXUAL_CONTENT'
+          | 'SELF_HARM'
+          | 'SUICIDE'
+          | 'DRUGS'
+          | 'ALCOHOL'
+          | 'FLASHING_LIGHTS'
+          | 'PHOBIAS';
+      };
       readonly type: {
         readonly output: 'IMAGE' | 'JOURNAL' | 'MODEL';
         readonly input: 'IMAGE' | 'JOURNAL' | 'MODEL';
@@ -621,6 +721,15 @@ export namespace Models {
     comment: public_Comment;
     user: public_User;
     readonly [RelationKeys]?: 'comment' | 'user';
+  };
+  export type public_ContentPreferences = {
+    createdAt: FieldOutputTypes['public']['ContentPreferences']['createdAt'];
+    disabledTriggerWarningCategories: FieldOutputTypes['public']['ContentPreferences']['disabledTriggerWarningCategories'];
+    id: FieldOutputTypes['public']['ContentPreferences']['id'];
+    updatedAt: FieldOutputTypes['public']['ContentPreferences']['updatedAt'];
+    userId: FieldOutputTypes['public']['ContentPreferences']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
   };
   export type public_EmailVerificationToken = {
     createdAt: FieldOutputTypes['public']['EmailVerificationToken']['createdAt'];
@@ -810,6 +919,7 @@ export namespace Models {
     showTitleOnThumbnail: FieldOutputTypes['public']['Post']['showTitleOnThumbnail'];
     thumbnailMediaId: FieldOutputTypes['public']['Post']['thumbnailMediaId'];
     title: FieldOutputTypes['public']['Post']['title'];
+    triggerWarningCategories: FieldOutputTypes['public']['Post']['triggerWarningCategories'];
     type: FieldOutputTypes['public']['Post']['type'];
     updatedAt: FieldOutputTypes['public']['Post']['updatedAt'];
     author: public_User;
@@ -986,6 +1096,7 @@ export namespace Models {
     blocksReceived: public_UserBlock[];
     commentLikes: public_CommentLike[];
     commentsAuthored: public_Comment[];
+    contentPreferences: public_ContentPreferences | null;
     emailVerificationTokens: public_EmailVerificationToken[];
     folders: public_Folder[];
     followers: public_UserFollow[];
@@ -1017,6 +1128,7 @@ export namespace Models {
       | 'blocksReceived'
       | 'commentLikes'
       | 'commentsAuthored'
+      | 'contentPreferences'
       | 'emailVerificationTokens'
       | 'folders'
       | 'followers'
@@ -1090,6 +1202,7 @@ export declare const models: {
     CategoryPost: Models.public_CategoryPost;
     Comment: Models.public_Comment;
     CommentLike: Models.public_CommentLike;
+    ContentPreferences: Models.public_ContentPreferences;
     EmailVerificationToken: Models.public_EmailVerificationToken;
     Folder: Models.public_Folder;
     FriendRequest: Models.public_FriendRequest;
@@ -1596,6 +1709,62 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'CommentLike';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ContentPreferences: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly disabledTriggerWarningCategories: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
+                  };
+                  readonly many: { readonly elementNullable: false };
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['userId'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ContentPreferences';
                     readonly columns: readonly ['userId'];
                   };
                   readonly target: {
@@ -2836,6 +3005,16 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
+                };
+                readonly triggerWarningCategories: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
+                  };
+                  readonly many: { readonly elementNullable: false };
                 };
                 readonly type: {
                   readonly dataType: 'pg/text';
@@ -4388,6 +4567,21 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['IMAGE', 'JOURNAL', 'MODEL'];
             };
+            readonly TriggerWarningCategory: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'VIOLENCE',
+                'GORE',
+                'NUDITY',
+                'SEXUAL_CONTENT',
+                'SELF_HARM',
+                'SUICIDE',
+                'DRUGS',
+                'ALCOHOL',
+                'FLASHING_LIGHTS',
+                'PHOBIAS',
+              ];
+            };
           };
         };
       };
@@ -4412,6 +4606,10 @@ type ContractBase = Omit<
     readonly CommentLike: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'CommentLike';
+    };
+    readonly ContentPreferences: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ContentPreferences';
     };
     readonly EmailVerificationToken: {
       readonly namespace: 'public' & NamespaceId;
@@ -4857,6 +5055,61 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly commentId: { readonly column: 'commentId' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly ContentPreferences: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly disabledTriggerWarningCategories: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ContentPreferences';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly disabledTriggerWarningCategories: {
+                  readonly column: 'disabledTriggerWarningCategories';
+                };
+                readonly id: { readonly column: 'id' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
               };
             };
@@ -5917,6 +6170,11 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly triggerWarningCategories: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
               readonly type: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -6072,6 +6330,7 @@ type ContractBase = Omit<
                 readonly showTitleOnThumbnail: { readonly column: 'showTitleOnThumbnail' };
                 readonly thumbnailMediaId: { readonly column: 'thumbnailMediaId' };
                 readonly title: { readonly column: 'title' };
+                readonly triggerWarningCategories: { readonly column: 'triggerWarningCategories' };
                 readonly type: { readonly column: 'type' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
@@ -6974,6 +7233,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['authorId'];
                 };
               };
+              readonly contentPreferences: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ContentPreferences';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly emailVerificationTokens: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -7575,6 +7846,21 @@ type ContractBase = Omit<
               { readonly name: 'MODEL'; readonly value: 'MODEL' },
             ];
           };
+          readonly TriggerWarningCategory: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'VIOLENCE'; readonly value: 'VIOLENCE' },
+              { readonly name: 'GORE'; readonly value: 'GORE' },
+              { readonly name: 'NUDITY'; readonly value: 'NUDITY' },
+              { readonly name: 'SEXUAL_CONTENT'; readonly value: 'SEXUAL_CONTENT' },
+              { readonly name: 'SELF_HARM'; readonly value: 'SELF_HARM' },
+              { readonly name: 'SUICIDE'; readonly value: 'SUICIDE' },
+              { readonly name: 'DRUGS'; readonly value: 'DRUGS' },
+              { readonly name: 'ALCOHOL'; readonly value: 'ALCOHOL' },
+              { readonly name: 'FLASHING_LIGHTS'; readonly value: 'FLASHING_LIGHTS' },
+              { readonly name: 'PHOBIAS'; readonly value: 'PHOBIAS' },
+            ];
+          };
         };
         readonly enumMemberTypes?: {
           readonly AvatarStatus: readonly [
@@ -7636,6 +7922,18 @@ type ContractBase = Omit<
             { readonly name: 'JOURNAL'; readonly value: 'JOURNAL' },
             { readonly name: 'MODEL'; readonly value: 'MODEL' },
           ];
+          readonly TriggerWarningCategory: readonly [
+            { readonly name: 'VIOLENCE'; readonly value: 'VIOLENCE' },
+            { readonly name: 'GORE'; readonly value: 'GORE' },
+            { readonly name: 'NUDITY'; readonly value: 'NUDITY' },
+            { readonly name: 'SEXUAL_CONTENT'; readonly value: 'SEXUAL_CONTENT' },
+            { readonly name: 'SELF_HARM'; readonly value: 'SELF_HARM' },
+            { readonly name: 'SUICIDE'; readonly value: 'SUICIDE' },
+            { readonly name: 'DRUGS'; readonly value: 'DRUGS' },
+            { readonly name: 'ALCOHOL'; readonly value: 'ALCOHOL' },
+            { readonly name: 'FLASHING_LIGHTS'; readonly value: 'FLASHING_LIGHTS' },
+            { readonly name: 'PHOBIAS'; readonly value: 'PHOBIAS' },
+          ];
         };
       };
     };
@@ -7694,6 +7992,23 @@ type ContractBase = Omit<
           readonly onUpdate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'Comment';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ContentPreferences';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ContentPreferences';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

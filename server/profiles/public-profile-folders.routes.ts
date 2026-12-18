@@ -190,6 +190,9 @@ router.get('/username/:username/folders', async (req, res) => {
       const thumbnailContentBlurEnabled = hasPostWarningSettings
         ? thumbnailResult.contentBlurEnabled
         : false
+      const thumbnailTriggerWarningCategories = hasPostWarningSettings
+        ? thumbnailResult.triggerWarningCategories
+        : []
 
       const {
         thumbnailReferenceId: _thumbnailReferenceId,
@@ -205,6 +208,7 @@ router.get('/username/:username/folders', async (req, res) => {
         thumbnailContentWarningEnabled,
         thumbnailContentWarningText,
         thumbnailContentBlurEnabled,
+        thumbnailTriggerWarningCategories,
       }
     }),
   )
@@ -286,6 +290,24 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
   const thumbnailJournalHtml = isJournalThumbnail
     ? thumbnailResult.contentHtml
     : null
+  const hasPostWarningSettings =
+    thumbnailResult !== null && 'contentWarningEnabled' in thumbnailResult
+
+  const thumbnailContentWarningEnabled = hasPostWarningSettings
+    ? thumbnailResult.contentWarningEnabled
+    : false
+
+  const thumbnailContentWarningText = hasPostWarningSettings
+    ? thumbnailResult.contentWarningText
+    : null
+
+  const thumbnailContentBlurEnabled = hasPostWarningSettings
+    ? thumbnailResult.contentBlurEnabled
+    : false
+
+  const thumbnailTriggerWarningCategories = hasPostWarningSettings
+    ? thumbnailResult.triggerWarningCategories
+    : []
 
   const {
     thumbnailReferenceId: _thumbnailReferenceId,
@@ -297,6 +319,10 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
     ...publicFolderData,
     thumbnail,
     thumbnailJournalHtml,
+    thumbnailContentWarningEnabled,
+    thumbnailContentWarningText,
+    thumbnailContentBlurEnabled,
+    thumbnailTriggerWarningCategories,
   }
 
   // Fetch candidate IDs first. Public eligibility is checked before pagination.
@@ -376,6 +402,7 @@ router.get('/username/:username/folders/:id/contents', async (req, res) => {
           'createdAt',
           'updatedAt',
           'thumbnailMediaId',
+          'triggerWarningCategories',
         )
         .first()
 

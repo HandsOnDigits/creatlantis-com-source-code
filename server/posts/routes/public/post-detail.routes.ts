@@ -35,6 +35,7 @@ router.get('/:id', async (req, res) => {
       'contentWarningEnabled',
       'contentWarningText',
       'contentBlurEnabled',
+      'triggerWarningCategories',
     )
     .first()
 

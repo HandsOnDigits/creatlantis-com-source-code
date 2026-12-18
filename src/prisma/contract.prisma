@@ -26,6 +26,19 @@ enum PostPublicationStatus {
   REJECTED
 }
 
+enum TriggerWarningCategory {
+  VIOLENCE
+  GORE
+  NUDITY
+  SEXUAL_CONTENT
+  SELF_HARM
+  SUICIDE
+  DRUGS
+  ALCOHOL
+  FLASHING_LIGHTS
+  PHOBIAS
+}
+
 enum FolderVisibility {
   PRIVATE
   PUBLIC
@@ -84,7 +97,7 @@ model User {
   // Private
   email           String             @unique
   emailVerifiedAt TimestamptzString?
-  username        String
+  passwordHash    String?
 
   // Optional public (default private)
   name              String?
@@ -95,10 +108,11 @@ model User {
   genderIsPublic    Boolean @default(false)
 
   // Public
+  username String
   tagline VarChar(160)?
-  avatar UserAvatar?
+  avatar   UserAvatar?
 
-  passwordHash String?
+  contentPreferences ContentPreferences?
 
   // Account moderation
   bannedAt      TimestamptzString?
@@ -186,6 +200,19 @@ model UserAvatar {
   updatedAt temporal.UpdatedAtString
 
   @@index([status, createdAt])
+}
+
+model ContentPreferences {
+  id String @id @onCreate(uuid())
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @unique
+
+  // Categories disabled by this viewer; an empty array means all are enabled.
+  disabledTriggerWarningCategories TriggerWarningCategory[] @default([])
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.UpdatedAtString
 }
 
 model ProfileCustomization {
@@ -405,9 +432,10 @@ model Post {
   publicationStatus PostPublicationStatus @default(PENDING_APPROVAL)
 
   // Content warning and reveal protection
-  contentWarningEnabled Boolean @default(false)
-  contentWarningText    String?
-  contentBlurEnabled    Boolean @default(false)
+  contentWarningEnabled    Boolean                  @default(false)
+  contentWarningText       String?
+  contentBlurEnabled       Boolean                  @default(false)
+  triggerWarningCategories TriggerWarningCategory[] @default([])
 
   reviewedAt        TimestamptzString?
   reviewedByAdminId String?

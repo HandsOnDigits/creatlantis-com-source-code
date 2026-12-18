@@ -1,5 +1,6 @@
 ﻿import { api } from './client'
 import type { ApiResponse } from './shared'
+import type { TriggerWarningCategory } from './profiles'
 
 export type PostType = 'IMAGE' | 'JOURNAL' | 'MODEL'
 
@@ -48,6 +49,7 @@ export interface Post {
   contentWarningEnabled: boolean
   contentWarningText: string | null
   contentBlurEnabled: boolean
+  triggerWarningCategories: TriggerWarningCategory[]
   contentHtml?: string
   createdAt: string
   authorId: number
@@ -74,6 +76,7 @@ export interface CreatePostInput {
   contentWarningEnabled?: boolean
   contentWarningText?: string | null
   contentBlurEnabled?: boolean
+  triggerWarningCategories?: TriggerWarningCategory[]
   mediaIds?: string[]
   thumbnailMediaId?: string | null
   showTitleOnThumbnail?: boolean
@@ -87,6 +90,7 @@ export interface UpdatePostInput {
   contentWarningEnabled?: boolean
   contentWarningText?: string | null
   contentBlurEnabled?: boolean
+  triggerWarningCategories?: TriggerWarningCategory[]
   tags?: string[]
   folderId?: string | null
   thumbnailMediaId?: string | null

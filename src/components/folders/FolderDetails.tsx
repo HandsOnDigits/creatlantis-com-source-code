@@ -283,6 +283,9 @@ function FolderDetails({
                 contentBlurEnabled={
                   selectedFolder.thumbnailContentBlurEnabled ?? false
                 }
+                triggerWarningCategories={
+                  selectedFolder.thumbnailTriggerWarningCategories ?? []
+                }
               >
                 {selectedFolder.thumbnailJournalHtml ? (
                   <div className="min-h-80 w-full overflow-y-auto p-3">

@@ -449,3 +449,26 @@ export function parseUserId(
 
   return Number.isSafeInteger(id) ? id : null
 }
+
+export const updateContentPreferencesSchema = z.object({
+  disabledTriggerWarningCategories: z
+    .array(
+      z.enum([
+        'VIOLENCE',
+        'GORE',
+        'NUDITY',
+        'SEXUAL_CONTENT',
+        'SELF_HARM',
+        'SUICIDE',
+        'DRUGS',
+        'ALCOHOL',
+        'FLASHING_LIGHTS',
+        'PHOBIAS',
+      ]),
+    )
+    .max(10)
+    .refine(
+      (categories) => new Set(categories).size === categories.length,
+      'Duplicate trigger warning categories are not allowed',
+    ),
+})

@@ -23,6 +23,9 @@ import NumberDisplay from '../components/NumberDisplay'
 import Favorite from '../components/Favorite'
 import { usePostFeedback } from './post/usePostFeedback'
 import { usePostImageViewer } from './post/usePostImageViewer'
+import { useContentPreferences } from '../components/ContentPreferencesContext'
+
+import { TRIGGER_WARNING_CATEGORY_LABELS } from '../api/index'
 
 // Images
 import viewIcon from '../assets/images/icons/viewIcon.webp'
@@ -48,6 +51,7 @@ function getLargestImage(variants: PostImageVariant[]) {
 function Post() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
+  const { disabledTriggerWarningCategories } = useContentPreferences()
 
   const [post, setPost] = useState<PostData | null>(null)
   const [contentRevealed, setContentRevealed] = useState(false)
@@ -144,6 +148,16 @@ function Post() {
     ? (post.author.name ?? post.author.username)
     : 'Unknown author'
 
+  const visibleTriggerWarningCategories =
+    post?.triggerWarningCategories.filter(
+      (category) => !disabledTriggerWarningCategories.includes(category),
+    ) ?? []
+
+  const categoryAllowsBlur =
+    !post ||
+    post.triggerWarningCategories.length === 0 ||
+    visibleTriggerWarningCategories.length > 0
+
   return (
     <>
       <main className="flex min-h-screen flex-col p-6">
@@ -190,7 +204,7 @@ function Post() {
 
         {/* Post Content */}
         <section>
-          {post.contentWarningEnabled && (
+          {post.contentWarningEnabled && post.contentWarningText && (
             <div
               role="note"
               className="mb-4 rounded-lg border border-current/20 p-4"
@@ -200,8 +214,24 @@ function Post() {
             </div>
           )}
 
+          {visibleTriggerWarningCategories.length > 0 && (
+            <div
+              role="note"
+              className="mb-4 rounded-lg border border-current/20 p-4"
+            >
+              <p className="font-semibold">Trigger warnings</p>
+              <p>
+                {visibleTriggerWarningCategories
+                  .map((category) => TRIGGER_WARNING_CATEGORY_LABELS[category])
+                  .join(', ')}
+              </p>
+            </div>
+          )}
+
           <RevealOverlay
-            blurred={post.contentBlurEnabled && !contentRevealed}
+            blurred={
+              post.contentBlurEnabled && categoryAllowsBlur && !contentRevealed
+            }
             onReveal={() => setContentRevealed(true)}
           >
             {post.type === 'IMAGE' && (

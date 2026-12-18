@@ -2,17 +2,22 @@
 import { Link } from 'react-router-dom'
 
 import {
+  TRIGGER_WARNING_CATEGORY_LABELS,
   profilesApi,
   type Folder,
   type FolderContents,
   type FolderContentsPagination,
+  type TriggerWarningCategory,
 } from '../../api/index'
+
 import { Image, Journal } from '../PostElements'
 import { HorizontalHR } from '../HRLines'
 
 import RichContent from '../RichContent'
 
 import RevealOverlay from '../posts/RevealOverlay'
+
+import { useContentPreferences } from '../ContentPreferencesContext'
 
 // Images
 import folderIcon from '../../assets/images/icons/folderContentIcon.webp'
@@ -22,6 +27,28 @@ interface PublicProfileFoldersProps {
 }
 
 function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
+  const { disabledTriggerWarningCategories } = useContentPreferences()
+
+  function getVisibleCategories(
+    categories: TriggerWarningCategory[] | undefined,
+  ) {
+    return (categories ?? []).filter(
+      (category) => !disabledTriggerWarningCategories.includes(category),
+    )
+  }
+
+  function shouldBlurPost(
+    blurEnabled: boolean | undefined,
+    categories: TriggerWarningCategory[] | undefined,
+  ) {
+    const visibleCategories = getVisibleCategories(categories)
+
+    return (
+      blurEnabled === true &&
+      ((categories?.length ?? 0) === 0 || visibleCategories.length > 0)
+    )
+  }
+
   const [folders, setFolders] = useState<Folder[]>([])
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null)
   const [contents, setContents] = useState<FolderContents | null>(null)
@@ -212,13 +239,25 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
                 </div>
               )}
 
+            {getVisibleCategories(folder.thumbnailTriggerWarningCategories)
+              .length > 0 && (
+              <div className="rounded border border-current/20 p-2 text-sm">
+                <strong>Trigger warnings:</strong>{' '}
+                {getVisibleCategories(folder.thumbnailTriggerWarningCategories)
+                  .map((category) => TRIGGER_WARNING_CATEGORY_LABELS[category])
+                  .join(', ')}
+              </div>
+            )}
+
             <div className="relative aspect-video w-full overflow-hidden rounded-lg">
               {folder.thumbnailIsPost &&
               (folder.thumbnailJournalHtml || folder.thumbnail) ? (
                 <RevealOverlay
                   blurred={
-                    folder.thumbnailContentBlurEnabled === true &&
-                    !revealedFolderIds.has(folder.id)
+                    shouldBlurPost(
+                      folder.thumbnailContentBlurEnabled,
+                      folder.thumbnailTriggerWarningCategories,
+                    ) && !revealedFolderIds.has(folder.id)
                   }
                   onReveal={() =>
                     setRevealedFolderIds((previous) => {
@@ -310,6 +349,19 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
                       </div>
                     )}
 
+                    {getVisibleCategories(post.triggerWarningCategories)
+                      .length > 0 && (
+                      <div className="rounded border border-current/20 p-2 text-sm">
+                        <strong>Trigger warnings:</strong>{' '}
+                        {getVisibleCategories(post.triggerWarningCategories)
+                          .map(
+                            (category) =>
+                              TRIGGER_WARNING_CATEGORY_LABELS[category],
+                          )
+                          .join(', ')}
+                      </div>
+                    )}
+
                     <div className="text-xs opacity-50">
                       {post.type} ·{' '}
                       {new Date(post.createdAt).toLocaleDateString()}
@@ -317,7 +369,10 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
 
                     <RevealOverlay
                       blurred={
-                        post.contentBlurEnabled && !revealedPostIds.has(post.id)
+                        shouldBlurPost(
+                          post.contentBlurEnabled,
+                          post.triggerWarningCategories,
+                        ) && !revealedPostIds.has(post.id)
                       }
                       onReveal={() =>
                         setRevealedPostIds((previous) => {
