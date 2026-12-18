@@ -170,10 +170,26 @@ router.get('/username/:username/folders', async (req, res) => {
       const isJournalThumbnail =
         thumbnailResult !== null && 'contentHtml' in thumbnailResult
 
+      const hasPostWarningSettings =
+        thumbnailResult !== null && 'contentWarningEnabled' in thumbnailResult
+
+      const thumbnailIsPost =
+        folder.thumbnailPostId !== null ||
+        (thumbnailResult !== null && 'contentWarningEnabled' in thumbnailResult)
+
       const thumbnail = isJournalThumbnail ? null : thumbnailResult
       const thumbnailJournalHtml = isJournalThumbnail
         ? thumbnailResult.contentHtml
         : null
+      const thumbnailContentWarningEnabled = hasPostWarningSettings
+        ? thumbnailResult.contentWarningEnabled
+        : false
+      const thumbnailContentWarningText = hasPostWarningSettings
+        ? thumbnailResult.contentWarningText
+        : null
+      const thumbnailContentBlurEnabled = hasPostWarningSettings
+        ? thumbnailResult.contentBlurEnabled
+        : false
 
       const {
         thumbnailReferenceId: _thumbnailReferenceId,
@@ -185,6 +201,10 @@ router.get('/username/:username/folders', async (req, res) => {
         ...publicFolder,
         thumbnail,
         thumbnailJournalHtml,
+        thumbnailIsPost,
+        thumbnailContentWarningEnabled,
+        thumbnailContentWarningText,
+        thumbnailContentBlurEnabled,
       }
     }),
   )

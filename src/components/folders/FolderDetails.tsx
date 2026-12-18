@@ -2,6 +2,7 @@
 import type { Folder } from '../../api/index'
 
 import { Image } from '../PostElements'
+import PostReveal from '../posts/PostReveal'
 import RichContent from '../RichContent'
 import FolderThumbnailPicker from './FolderThumbnailPicker'
 
@@ -264,11 +265,61 @@ function FolderDetails({
 
       <div className="flex flex-col gap-3">
         <div
-          className={`bg-background-blend relative flex w-full items-start overflow-hidden rounded-lg ${
+          className={`bg-background-blend relative flex w-full items-stretch overflow-hidden rounded-lg ${
             selectedFolder.thumbnailJournalHtml ? 'min-h-80' : 'aspect-video'
           }`}
         >
-          {selectedFolder.thumbnailJournalHtml ? (
+          {selectedFolder.thumbnailPostId !== null &&
+          (selectedFolder.thumbnailJournalHtml || selectedFolder.thumbnail) ? (
+            <div className="size-full min-w-0">
+              <PostReveal
+                key={`${selectedFolder.id}-${selectedFolder.thumbnailPostId}`}
+                contentWarningEnabled={
+                  selectedFolder.thumbnailContentWarningEnabled ?? false
+                }
+                contentWarningText={
+                  selectedFolder.thumbnailContentWarningText ?? null
+                }
+                contentBlurEnabled={
+                  selectedFolder.thumbnailContentBlurEnabled ?? false
+                }
+              >
+                {selectedFolder.thumbnailJournalHtml ? (
+                  <div className="min-h-80 w-full overflow-y-auto p-3">
+                    <RichContent
+                      html={selectedFolder.thumbnailJournalHtml}
+                      customCss={`
+                      * {
+                        font-size: 8px !important;
+                        line-height: 1.15 !important;
+                      }
+
+                      p, h1, h2, h3, h4, ul, ol, blockquote, pre {
+                        margin-top: 0 !important;
+                        margin-bottom: 3px !important;
+                      }
+
+                      img {
+                        max-height: 45px;
+                        width: auto;
+                        object-fit: contain;
+                      }
+                    `}
+                    />
+                  </div>
+                ) : (
+                  <Image
+                    variants={selectedFolder.thumbnail!.variants}
+                    originalUrl={selectedFolder.thumbnail!.originalUrl}
+                    width={selectedFolder.thumbnail!.width}
+                    height={selectedFolder.thumbnail!.height}
+                    alt={`${selectedFolder.name} folder thumbnail`}
+                    className="static! block h-auto w-full object-cover"
+                  />
+                )}
+              </PostReveal>
+            </div>
+          ) : selectedFolder.thumbnailJournalHtml ? (
             <div className="min-h-80 w-full overflow-y-auto p-3">
               <RichContent
                 html={selectedFolder.thumbnailJournalHtml}
@@ -277,12 +328,12 @@ function FolderDetails({
                     font-size: 8px !important;
                     line-height: 1.15 !important;
                   }
-          
+
                   p, h1, h2, h3, h4, ul, ol, blockquote, pre {
                     margin-top: 0 !important;
                     margin-bottom: 3px !important;
                   }
-          
+
                   img {
                     max-height: 45px;
                     width: auto;
@@ -298,13 +349,13 @@ function FolderDetails({
               width={selectedFolder.thumbnail.width}
               height={selectedFolder.thumbnail.height}
               alt={`${selectedFolder.name} folder thumbnail`}
-              className="h-full w-full object-cover"
+              className="block h-auto w-full object-cover"
             />
           ) : (
             <img
               src={defaultImage}
               alt=""
-              className="h-full w-full object-cover"
+              className="block h-auto w-full object-cover"
             />
           )}
         </div>

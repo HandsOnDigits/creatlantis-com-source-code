@@ -9,6 +9,7 @@ import LinksWidgetEditor from './LinksWidgetEditor'
 import { ProfileIcon } from '../../components/ProfileIcons'
 import { HorizontalHR } from '../../components/HRLines'
 import WidgetEditorModal from '../profile-editor/components/WidgetEditorModal'
+import PostReveal from '../../components/posts/PostReveal'
 
 /* Icons */
 import editIcon from '../../assets/images/icons/editIcon.webp'
@@ -93,31 +94,37 @@ function SpotlightCarousel({ posts }: SpotlightCarouselProps) {
 
   return (
     <div className="flex flex-col items-center">
-      {post.type === 'JOURNAL' && post.content ? (
-        <div className="h-150 w-full overflow-y-auto rounded bg-current/5 p-4">
-          <Journal contentHtml={post.contentHtml ?? ''} />
-          <Link
-            to={`/posts/${post.publicId}`}
-            className="mt-3 inline-block underline"
-          >
-            Read journal
+      <PostReveal
+        contentWarningEnabled={post.contentWarningEnabled}
+        contentWarningText={post.contentWarningText}
+        contentBlurEnabled={post.contentBlurEnabled}
+      >
+        {post.type === 'JOURNAL' && post.content ? (
+          <div className="h-150 w-full overflow-y-auto rounded bg-current/5 p-4">
+            <Journal contentHtml={post.contentHtml ?? ''} />
+            <Link
+              to={`/posts/${post.publicId}`}
+              className="mt-3 inline-block underline"
+            >
+              Read journal
+            </Link>
+          </div>
+        ) : (
+          <Link to={`/posts/${post.publicId}`} className="h-150">
+            {firstImage &&
+            (firstImage.variants.length > 0 || firstImage.originalUrl) ? (
+              <Image
+                variants={firstImage.variants}
+                originalUrl={firstImage.originalUrl}
+                width={firstImage.width}
+                height={firstImage.height}
+                alt={post.title}
+                className="h-150 object-contain"
+              />
+            ) : null}
           </Link>
-        </div>
-      ) : (
-        <Link to={`/posts/${post.publicId}`} className="h-150">
-          {firstImage &&
-          (firstImage.variants.length > 0 || firstImage.originalUrl) ? (
-            <Image
-              variants={firstImage.variants}
-              originalUrl={firstImage.originalUrl}
-              width={firstImage.width}
-              height={firstImage.height}
-              alt={post.title}
-              className="h-150 object-contain"
-            />
-          ) : null}
-        </Link>
-      )}
+        )}
+      </PostReveal>
 
       {posts.length > 1 && (
         <div className="flex items-center justify-center gap-3">

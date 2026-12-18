@@ -49,7 +49,7 @@ export function Image({
     items.map((item) => `${item.url} ${item.width}w`).join(', ')
 
   return (
-    <picture className="image post block max-w-full overflow-hidden">
+    <picture className="image post block w-full overflow-hidden">
       {!showOriginal && avif.length > 0 && (
         <source
           type="image/avif"

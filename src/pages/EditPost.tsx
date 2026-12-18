@@ -177,7 +177,7 @@ function EditPost() {
             </div>
 
             {/* Content warning and blur */}
-            <div className="submit-input item w-full flex-col">
+            <div className="submit-input item flex-col">
               <label className="flex cursor-pointer items-center gap-3">
                 <input
                   type="checkbox"
@@ -190,34 +190,36 @@ function EditPost() {
               </label>
 
               {contentWarningEnabled && (
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="edit-content-warning-text">
-                    Warning text
-                  </label>
-                  <input
-                    id="edit-content-warning-text"
-                    type="text"
-                    value={contentWarningText}
-                    onChange={(event) =>
-                      setContentWarningText(event.target.value)
-                    }
-                    maxLength={500}
-                    placeholder="Describe the potentially sensitive content"
-                    required
-                  />
-                </div>
-              )}
+                <>
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="edit-content-warning-text">
+                      Warning text
+                    </label>
+                    <input
+                      id="edit-content-warning-text"
+                      type="text"
+                      value={contentWarningText}
+                      onChange={(event) =>
+                        setContentWarningText(event.target.value)
+                      }
+                      maxLength={500}
+                      placeholder="Describe the potentially sensitive content"
+                      required
+                    />
+                  </div>
 
-              <label className="flex cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={contentBlurEnabled}
-                  onChange={(event) =>
-                    setContentBlurEnabled(event.target.checked)
-                  }
-                />
-                Blur the entire post until the viewer reveals it
-              </label>
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={contentBlurEnabled}
+                      onChange={(event) =>
+                        setContentBlurEnabled(event.target.checked)
+                      }
+                    />
+                    Blur the entire post until the viewer reveals it
+                  </label>
+                </>
+              )}
             </div>
           </div>
 

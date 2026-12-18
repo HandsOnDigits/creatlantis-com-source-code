@@ -58,23 +58,67 @@ router.get('/', async (req, res) => {
 
   const foldersWithThumbnails = await Promise.all(
     folders.map(async (folder) => {
+      let thumbnailWarningSettings = {
+        thumbnailContentWarningEnabled: false,
+        thumbnailContentWarningText: null as string | null,
+        thumbnailContentBlurEnabled: false,
+      }
+
       // A selected journal takes precedence over an image thumbnail.
+      // A selected post takes precedence over an image thumbnail.
       if (folder.thumbnailPostId !== null) {
-        const journal = await db.orm.public.Post.where({
+        const post = await db.orm.public.Post.where({
           id: folder.thumbnailPostId,
           authorId: userId,
-          type: 'JOURNAL',
         })
-          .select('id', 'content')
+          .select(
+            'id',
+            'type',
+            'content',
+            'contentWarningEnabled',
+            'contentWarningText',
+            'contentBlurEnabled',
+          )
           .first()
 
-        if (journal) {
-          return {
-            ...folder,
-            thumbnail: null,
-            thumbnailJournalHtml: journal.content
-              ? renderContent(journal.content, { context: 'post' })
-              : '',
+        if (post) {
+          thumbnailWarningSettings = {
+            thumbnailContentWarningEnabled: post.contentWarningEnabled,
+            thumbnailContentWarningText: post.contentWarningText,
+            thumbnailContentBlurEnabled: post.contentBlurEnabled,
+          }
+
+          if (post.type === 'JOURNAL') {
+            return {
+              ...folder,
+              thumbnail: null,
+              thumbnailJournalHtml: post.content
+                ? renderContent(post.content, { context: 'post' })
+                : '',
+              ...thumbnailWarningSettings,
+            }
+          }
+
+          if (post.type === 'IMAGE') {
+            const postMedia = await db.orm.public.PostMedia.where({
+              postId: post.id,
+            })
+              .orderBy((media) => media.position.asc())
+              .first()
+
+            if (!postMedia) {
+              return {
+                ...folder,
+                ...thumbnailWarningSettings,
+                thumbnail: null,
+                thumbnailJournalHtml: null,
+              }
+            }
+
+            folder = {
+              ...folder,
+              thumbnailMediaId: postMedia.mediaId,
+            }
           }
         }
       }
@@ -84,6 +128,7 @@ router.get('/', async (req, res) => {
       if (!thumbnailMediaId) {
         return {
           ...folder,
+          ...thumbnailWarningSettings,
           thumbnail: null,
           thumbnailJournalHtml: null,
         }
@@ -100,6 +145,7 @@ router.get('/', async (req, res) => {
       if (!image) {
         return {
           ...folder,
+          ...thumbnailWarningSettings,
           thumbnail: null,
           thumbnailJournalHtml: null,
         }
@@ -144,6 +190,7 @@ router.get('/', async (req, res) => {
 
       return {
         ...folder,
+        ...thumbnailWarningSettings,
         thumbnail: {
           id: image.id,
           width: image.width,

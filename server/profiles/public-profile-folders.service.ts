@@ -52,26 +52,62 @@ export async function getPublicFolderThumbnail(
   folderId: string,
   ownerId: number,
 ) {
-  // Prefer the explicitly selected journal itself.
+  // Prefer the explicitly selected post itself.
   if (thumbnailPostId !== null) {
-    const journal = await db.orm.public.Post.where({
+    const post = await db.orm.public.Post.where({
       id: thumbnailPostId,
       authorId: ownerId,
-      type: 'JOURNAL',
       publicationStatus: 'APPROVED',
     })
-      .select('id', 'content')
+      .select(
+        'id',
+        'type',
+        'content',
+        'contentWarningEnabled',
+        'contentWarningText',
+        'contentBlurEnabled',
+      )
       .first()
 
-    if (!journal || !(await isPostPubliclyEligible(db, journal.id))) {
+    if (!post || !(await isPostPubliclyEligible(db, post.id))) {
       return null
     }
 
-    return {
-      contentHtml: journal.content
-        ? renderContent(journal.content, { context: 'post' })
-        : '',
+    const warningSettings = {
+      contentWarningEnabled: post.contentWarningEnabled,
+      contentWarningText: post.contentWarningText,
+      contentBlurEnabled: post.contentBlurEnabled,
     }
+
+    if (post.type === 'JOURNAL') {
+      return {
+        contentHtml: post.content
+          ? renderContent(post.content, { context: 'post' })
+          : '',
+        ...warningSettings,
+      }
+    }
+
+    if (post.type === 'IMAGE') {
+      const postMedia = await db.orm.public.PostMedia.where({
+        postId: post.id,
+      })
+        .orderBy((media) => media.position.asc())
+        .first()
+
+      if (!postMedia) return null
+
+      const image = await getPublicMediaImage(postMedia.mediaId)
+
+      return image
+        ? {
+            ...image,
+            ...warningSettings,
+          }
+        : null
+    }
+
+    return null
   }
 
   // Prefer the explicitly selected media thumbnail.
@@ -139,11 +175,17 @@ export async function getPublicFolderThumbnail(
   const candidates = await mainQueryPool.query<{
     postId: number
     mediaId: string
+    contentWarningEnabled: boolean
+    contentWarningText: string | null
+    contentBlurEnabled: boolean
   }>(
     `
       SELECT
         p."id" AS "postId",
-        pm."mediaId"
+        pm."mediaId",
+        p."contentWarningEnabled",
+        p."contentWarningText",
+        p."contentBlurEnabled"
       FROM public."Post" p
       INNER JOIN public."PostMedia" pm
         ON pm."postId" = p."id"
@@ -165,7 +207,14 @@ export async function getPublicFolderThumbnail(
 
     const image = await getPublicMediaImage(candidate.mediaId)
 
-    if (image) return image
+    if (image) {
+      return {
+        ...image,
+        contentWarningEnabled: candidate.contentWarningEnabled,
+        contentWarningText: candidate.contentWarningText,
+        contentBlurEnabled: candidate.contentBlurEnabled,
+      }
+    }
   }
 
   return null

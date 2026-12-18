@@ -16,7 +16,11 @@ export interface Folder {
   thumbnailMediaId: string | null
   thumbnailReferenceId: string | null
   thumbnailPostId: number | null
+  thumbnailIsPost?: boolean
   thumbnailJournalHtml?: string | null
+  thumbnailContentWarningEnabled?: boolean
+  thumbnailContentWarningText?: string | null
+  thumbnailContentBlurEnabled?: boolean
   systemType: string | null
   createdAt: string
   updatedAt: string

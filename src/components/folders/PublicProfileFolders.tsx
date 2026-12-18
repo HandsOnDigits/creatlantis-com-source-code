@@ -12,6 +12,8 @@ import { HorizontalHR } from '../HRLines'
 
 import RichContent from '../RichContent'
 
+import RevealOverlay from '../posts/RevealOverlay'
+
 // Images
 import folderIcon from '../../assets/images/icons/folderContentIcon.webp'
 
@@ -24,6 +26,9 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null)
   const [contents, setContents] = useState<FolderContents | null>(null)
   const [revealedPostIds, setRevealedPostIds] = useState<Set<number>>(
+    () => new Set(),
+  )
+  const [revealedFolderIds, setRevealedFolderIds] = useState<Set<string>>(
     () => new Set(),
   )
   const [pagination, setPagination] = useState<FolderContentsPagination | null>(
@@ -98,6 +103,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
 
     setContents(null)
     setRevealedPostIds(new Set())
+    setRevealedFolderIds(new Set())
     setPagination(null)
 
     if (!selectedFolderId) return
@@ -198,9 +204,47 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
             className="flex min-w-0 cursor-pointer flex-col gap-2"
             onClick={() => setSelectedFolderId(folder.id)}
           >
+            {folder.thumbnailContentWarningEnabled &&
+              folder.thumbnailContentWarningText && (
+                <div className="rounded border border-current/20 p-2 text-sm">
+                  <strong>Content warning:</strong>{' '}
+                  {folder.thumbnailContentWarningText}
+                </div>
+              )}
+
             <div className="relative aspect-video w-full overflow-hidden rounded-lg">
-              {folder.thumbnailJournalHtml ? (
-                <div className="absolute inset-0 overflow-hidden p-3 text-xs">
+              {folder.thumbnailIsPost &&
+              (folder.thumbnailJournalHtml || folder.thumbnail) ? (
+                <RevealOverlay
+                  blurred={
+                    folder.thumbnailContentBlurEnabled === true &&
+                    !revealedFolderIds.has(folder.id)
+                  }
+                  onReveal={() =>
+                    setRevealedFolderIds((previous) => {
+                      const next = new Set(previous)
+                      next.add(folder.id)
+                      return next
+                    })
+                  }
+                >
+                  {folder.thumbnailJournalHtml ? (
+                    <div className="absolute inset-0 p-3 text-xs">
+                      <RichContent html={folder.thumbnailJournalHtml} />
+                    </div>
+                  ) : (
+                    <Image
+                      variants={folder.thumbnail!.variants}
+                      originalUrl={folder.thumbnail!.originalUrl}
+                      width={folder.thumbnail!.width}
+                      height={folder.thumbnail!.height}
+                      alt={`${folder.name} folder thumbnail`}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  )}
+                </RevealOverlay>
+              ) : folder.thumbnailJournalHtml ? (
+                <div className="absolute inset-0 p-3 text-xs">
                   <RichContent html={folder.thumbnailJournalHtml} />
                 </div>
               ) : folder.thumbnail ? (
@@ -271,89 +315,68 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
                       {new Date(post.createdAt).toLocaleDateString()}
                     </div>
 
-                    <div className="relative min-w-0">
-                      <div
-                        className={
-                          post.contentBlurEnabled &&
-                          !revealedPostIds.has(post.id)
-                            ? 'pointer-events-none blur-xl select-none'
-                            : ''
-                        }
-                        aria-hidden={
-                          post.contentBlurEnabled &&
-                          !revealedPostIds.has(post.id)
-                        }
-                      >
-                        <div className="min-w-0">
-                          <Link
-                            to={`/posts/${post.publicId}`}
-                            className="font-semibold hover:opacity-60"
-                          >
-                            {post.title || 'Untitled post'}
-                          </Link>
-                        </div>
-
-                        {post.type === 'IMAGE' && post.images[0] && (
-                          <Link
-                            to={`/posts/${post.publicId}`}
-                            className="mt-3 block overflow-hidden rounded border border-current/10"
-                          >
-                            <Image
-                              variants={post.images[0].variants}
-                              originalUrl={post.images[0].originalUrl}
-                              width={post.images[0].width}
-                              height={post.images[0].height}
-                              alt={post.title || 'Post image'}
-                            />
-                          </Link>
-                        )}
-
-                        {post.type === 'JOURNAL' && (
-                          <>
-                            {post.thumbnail && (
-                              <Link
-                                to={`/posts/${post.publicId}`}
-                                className="mt-3 block overflow-hidden rounded border border-current/10"
-                              >
-                                <Image
-                                  variants={post.thumbnail.variants}
-                                  originalUrl={post.thumbnail.originalUrl}
-                                  width={post.thumbnail.width}
-                                  height={post.thumbnail.height}
-                                  alt={`${post.title || 'Journal'} thumbnail`}
-                                  className="w-full object-cover"
-                                />
-                              </Link>
-                            )}
-
-                            {post.content && (
-                              <div className="mt-3 line-clamp-5">
-                                <Journal contentHtml={post.contentHtml ?? ''} />
-                              </div>
-                            )}
-                          </>
-                        )}
+                    <RevealOverlay
+                      blurred={
+                        post.contentBlurEnabled && !revealedPostIds.has(post.id)
+                      }
+                      onReveal={() =>
+                        setRevealedPostIds((previous) => {
+                          const next = new Set(previous)
+                          next.add(post.id)
+                          return next
+                        })
+                      }
+                    >
+                      <div className="min-w-0">
+                        <Link
+                          to={`/posts/${post.publicId}`}
+                          className="font-semibold hover:opacity-60"
+                        >
+                          {post.title || 'Untitled post'}
+                        </Link>
                       </div>
 
-                      {post.contentBlurEnabled &&
-                        !revealedPostIds.has(post.id) && (
-                          <div className="bg-background/50 absolute inset-0 flex items-center justify-center rounded">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setRevealedPostIds((previous) => {
-                                  const next = new Set(previous)
-                                  next.add(post.id)
-                                  return next
-                                })
-                              }
-                              className="bg-primary text-primary-foreground rounded-lg px-4 py-2 font-semibold shadow"
+                      {post.type === 'IMAGE' && post.images[0] && (
+                        <Link
+                          to={`/posts/${post.publicId}`}
+                          className="mt-3 block overflow-hidden rounded border border-current/10"
+                        >
+                          <Image
+                            variants={post.images[0].variants}
+                            originalUrl={post.images[0].originalUrl}
+                            width={post.images[0].width}
+                            height={post.images[0].height}
+                            alt={post.title || 'Post image'}
+                          />
+                        </Link>
+                      )}
+
+                      {post.type === 'JOURNAL' && (
+                        <>
+                          {post.thumbnail && (
+                            <Link
+                              to={`/posts/${post.publicId}`}
+                              className="mt-3 block overflow-hidden rounded border border-current/10"
                             >
-                              Reveal post
-                            </button>
-                          </div>
-                        )}
-                    </div>
+                              <Image
+                                variants={post.thumbnail.variants}
+                                originalUrl={post.thumbnail.originalUrl}
+                                width={post.thumbnail.width}
+                                height={post.thumbnail.height}
+                                alt={`${post.title || 'Journal'} thumbnail`}
+                                className="w-full object-cover"
+                              />
+                            </Link>
+                          )}
+
+                          {post.content && (
+                            <div className="mt-3 line-clamp-5">
+                              <Journal contentHtml={post.contentHtml ?? ''} />
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </RevealOverlay>
                   </article>
                 )
               }

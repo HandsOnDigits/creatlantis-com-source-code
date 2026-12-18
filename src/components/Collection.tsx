@@ -2,6 +2,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
 
 import type { CollectionType, CollectionSort } from './SearchAndFilter'
+import PostReveal from './posts/PostReveal'
 
 import { Journal, Image } from './PostElements'
 import { HorizontalHR } from './HRLines'
@@ -41,9 +42,6 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
 
   const [categories, setCategories] = useState<Category[]>([])
   const [posts, setPosts] = useState<Post[]>([])
-  const [revealedPostIds, setRevealedPostIds] = useState<Set<number>>(
-    () => new Set(),
-  )
   const [users, setUsers] = useState<UserDirectoryEntry[]>([])
   const [, setUsersHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -234,29 +232,17 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
           {!loading && !error && collectionType === 'posts' && (
             <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:block lg:columns-[500px]">
               {posts.map((post) => {
-                const isBlurred =
-                  post.contentBlurEnabled && !revealedPostIds.has(post.id)
-
                 return (
                   <article
                     key={post.id}
                     className="relative mb-3 w-full max-w-150 overflow-hidden lg:break-inside-avoid"
                   >
-                    {post.contentWarningEnabled && (
-                      <p className="bg-background-blend mb-2 rounded p-3 text-center font-semibold">
-                        {post.contentWarningText || 'Content warning'}
-                      </p>
-                    )}
-
-                    <Link to={`/posts/${post.publicId}`} className="block">
-                      <div
-                        className={
-                          isBlurred
-                            ? 'pointer-events-none blur-xl select-none'
-                            : ''
-                        }
-                        aria-hidden={isBlurred}
-                      >
+                    <PostReveal
+                      contentWarningEnabled={post.contentWarningEnabled}
+                      contentWarningText={post.contentWarningText}
+                      contentBlurEnabled={post.contentBlurEnabled}
+                    >
+                      <Link to={`/posts/${post.publicId}`} className="block">
                         <h3
                           className="mb-2 truncate font-semibold"
                           title={post.title}
@@ -304,26 +290,8 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
                           ) : (
                             <Journal contentHtml={post.contentHtml ?? ''} />
                           ))}
-                      </div>
-                    </Link>
-
-                    {isBlurred && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <button
-                          type="button"
-                          className="button-primary"
-                          onClick={() =>
-                            setRevealedPostIds((previous) => {
-                              const next = new Set(previous)
-                              next.add(post.id)
-                              return next
-                            })
-                          }
-                        >
-                          Reveal post
-                        </button>
-                      </div>
-                    )}
+                      </Link>
+                    </PostReveal>
                   </article>
                 )
               })}
