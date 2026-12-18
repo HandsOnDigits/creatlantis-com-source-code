@@ -44,6 +44,9 @@ export interface FolderPost {
   type: 'IMAGE' | 'JOURNAL' | 'MODEL'
   title: string | null
   content: string | null
+  contentWarningEnabled: boolean
+  contentWarningText: string | null
+  contentBlurEnabled: boolean
   publicationStatus: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'
   rejectionReason: string | null
   createdAt: string

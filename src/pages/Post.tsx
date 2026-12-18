@@ -49,6 +49,7 @@ function Post() {
   const { user } = useAuth()
 
   const [post, setPost] = useState<PostData | null>(null)
+  const [contentRevealed, setContentRevealed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -71,6 +72,7 @@ function Post() {
 
         if (!cancelled) {
           setPost(response.data)
+          setContentRevealed(false)
         }
       } catch (err) {
         if (!cancelled) {
@@ -187,60 +189,101 @@ function Post() {
 
         {/* Post Content */}
         <section>
-          {post.type === 'IMAGE' && (
-            <div className="flex w-full flex-col items-center gap-4">
-              {(post.images ?? []).map((media) => {
-                const largest = getLargestImage(media.variants)
-                const viewerUrl = media.originalUrl ?? largest?.url
-
-                return (
-                  <Image
-                    key={media.id}
-                    variants={media.variants}
-                    originalUrl={media.originalUrl}
-                    width={media.width}
-                    height={media.height}
-                    alt={post.title}
-                    useOriginal
-                    onClick={
-                      viewerUrl
-                        ? () => openViewer(viewerUrl, post.title)
-                        : undefined
-                    }
-                  />
-                )
-              })}
+          {post.contentWarningEnabled && (
+            <div
+              role="note"
+              className="mb-4 rounded-lg border border-current/20 p-4"
+            >
+              <p className="font-semibold">Content warning</p>
+              <p>{post.contentWarningText}</p>
             </div>
           )}
 
-          {post.type === 'JOURNAL' && (
-            <div className="flex w-full flex-col gap-4">
-              {post.thumbnail && (
-                <Image
-                  variants={post.thumbnail.variants}
-                  originalUrl={post.thumbnail.originalUrl}
-                  width={post.thumbnail.width}
-                  height={post.thumbnail.height}
-                  alt={`${post.title ?? 'Journal'} thumbnail`}
-                  className="absolute top-0 right-0 -z-1 object-cover"
-                />
+          <div className="relative">
+            <div
+              className={
+                post.contentBlurEnabled && !contentRevealed
+                  ? 'pointer-events-none blur-xl select-none'
+                  : ''
+              }
+              aria-hidden={post.contentBlurEnabled && !contentRevealed}
+            >
+              {post.type === 'IMAGE' && (
+                <div className="flex w-full flex-col items-center gap-4">
+                  {(post.images ?? []).map((media) => {
+                    const largest = getLargestImage(media.variants)
+                    const viewerUrl = media.originalUrl ?? largest?.url
+
+                    return (
+                      <Image
+                        key={media.id}
+                        variants={media.variants}
+                        originalUrl={media.originalUrl}
+                        width={media.width}
+                        height={media.height}
+                        alt={post.title}
+                        useOriginal
+                        onClick={
+                          viewerUrl
+                            ? () => openViewer(viewerUrl, post.title)
+                            : undefined
+                        }
+                      />
+                    )
+                  })}
+                </div>
               )}
 
-              {post.content && <Journal contentHtml={post.contentHtml ?? ''} />}
+              {post.type === 'JOURNAL' && (
+                <div className="flex w-full flex-col gap-4">
+                  {post.thumbnail && (
+                    <Image
+                      variants={post.thumbnail.variants}
+                      originalUrl={post.thumbnail.originalUrl}
+                      width={post.thumbnail.width}
+                      height={post.thumbnail.height}
+                      alt={`${post.title ?? 'Journal'} thumbnail`}
+                      className="absolute top-0 right-0 -z-1 object-cover"
+                    />
+                  )}
+
+                  {post.content && (
+                    <Journal contentHtml={post.contentHtml ?? ''} />
+                  )}
+                </div>
+              )}
+
+              {post.type === 'MODEL' && (
+                <p>Model posts are not available yet.</p>
+              )}
             </div>
-          )}
+
+            {post.contentBlurEnabled && !contentRevealed && (
+              <div className="bg-background-blend/70 absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 p-6 text-center">
+                <p className="font-semibold">
+                  This post contains blurred content.
+                </p>
+                <button
+                  type="button"
+                  className="submit"
+                  onClick={() => setContentRevealed(true)}
+                >
+                  Reveal post
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Metadata */}
           <div className="bg-background-blend flex flex-col items-center pb-4">
             <HorizontalHR />
 
+            {/* Description */}
             {post.content && post.type !== 'JOURNAL' && (
-              <div className="mb-8">
+              <div>
                 <RichContent html={post.contentHtml ?? ''} />
               </div>
             )}
-
-            {post.type === 'MODEL' && <p>Model posts are not available yet.</p>}
 
             <HorizontalHR />
 

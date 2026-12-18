@@ -44,6 +44,9 @@ export async function updatePost(
           'type',
           'title',
           'content',
+          'contentWarningEnabled',
+          'contentWarningText',
+          'contentBlurEnabled',
           'createdAt',
           'publicationStatus',
           'folderId',
@@ -58,6 +61,20 @@ export async function updatePost(
 
       previousTitle = existingPost.title
       previousContent = existingPost.content
+
+      const finalContentWarningEnabled =
+        data.contentWarningEnabled ?? existingPost.contentWarningEnabled
+
+      const finalContentWarningText =
+        data.contentWarningText !== undefined
+          ? data.contentWarningText
+          : existingPost.contentWarningText
+
+      if (finalContentWarningEnabled && !finalContentWarningText?.trim()) {
+        throw new Error(
+          'A warning text is required when the content warning is enabled.',
+        )
+      }
 
       if (
         data.folderId !== undefined &&
@@ -136,6 +153,9 @@ export async function updatePost(
       const postUpdate: {
         title?: string
         content?: string | null
+        contentWarningEnabled?: boolean
+        contentWarningText?: string | null
+        contentBlurEnabled?: boolean
         folderId?: string | null
         thumbnailMediaId?: string | null
         showTitleOnThumbnail?: boolean
@@ -147,6 +167,18 @@ export async function updatePost(
 
       if (data.content !== undefined) {
         postUpdate.content = data.content
+      }
+
+      if (data.contentWarningEnabled !== undefined) {
+        postUpdate.contentWarningEnabled = data.contentWarningEnabled
+      }
+
+      if (data.contentWarningText !== undefined) {
+        postUpdate.contentWarningText = data.contentWarningText
+      }
+
+      if (data.contentBlurEnabled !== undefined) {
+        postUpdate.contentBlurEnabled = data.contentBlurEnabled
       }
 
       if (data.folderId !== undefined) {
@@ -273,6 +305,9 @@ export async function updatePost(
           'type',
           'title',
           'content',
+          'contentWarningEnabled',
+          'contentWarningText',
+          'contentBlurEnabled',
           'createdAt',
           'publicationStatus',
           'folderId',

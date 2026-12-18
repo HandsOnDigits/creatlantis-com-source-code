@@ -13,6 +13,9 @@ export const createPostSchema = z
     type: z.enum(['IMAGE', 'JOURNAL', 'MODEL']).default('IMAGE'),
     title: z.string().trim().min(1).max(200),
     content: z.string().max(50000).nullable().optional(),
+    contentWarningEnabled: z.boolean().default(false),
+    contentWarningText: z.string().trim().max(500).nullable().optional(),
+    contentBlurEnabled: z.boolean().default(false),
     mediaIds: z.array(z.string().uuid()).max(20).default([]),
     thumbnailMediaId: z.string().uuid().nullable().optional(),
     showTitleOnThumbnail: z.boolean().optional(),
@@ -74,6 +77,15 @@ export const createPostSchema = z
       path: ['showTitleOnThumbnail'],
     },
   )
+  .refine(
+    (data) =>
+      !data.contentWarningEnabled || Boolean(data.contentWarningText?.trim()),
+    {
+      message:
+        'A warning text is required when the content warning is enabled.',
+      path: ['contentWarningText'],
+    },
+  )
 
 export type CreatePostInput = z.infer<typeof createPostSchema>
 
@@ -83,8 +95,11 @@ export const updatePostSchema = z
 
     content: z.string().max(50000).nullable().optional(),
 
-    thumbnailMediaId: z.string().uuid().nullable().optional(),
+    contentWarningEnabled: z.boolean().optional(),
+    contentWarningText: z.string().trim().max(500).nullable().optional(),
+    contentBlurEnabled: z.boolean().optional(),
 
+    thumbnailMediaId: z.string().uuid().nullable().optional(),
     showTitleOnThumbnail: z.boolean().optional(),
 
     tags: z

@@ -23,6 +23,9 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
   const [folders, setFolders] = useState<Folder[]>([])
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null)
   const [contents, setContents] = useState<FolderContents | null>(null)
+  const [revealedPostIds, setRevealedPostIds] = useState<Set<number>>(
+    () => new Set(),
+  )
   const [pagination, setPagination] = useState<FolderContentsPagination | null>(
     null,
   )
@@ -94,6 +97,7 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
     let cancelled = false
 
     setContents(null)
+    setRevealedPostIds(new Set())
     setPagination(null)
 
     if (!selectedFolderId) return
@@ -255,60 +259,101 @@ function PublicProfileFolders({ username }: PublicProfileFoldersProps) {
                     key={`post-${post.id}`}
                     className="bg-background border-hr-line hover:border-primary/40 flex min-w-0 flex-col gap-3 rounded-lg border p-3 transition-colors"
                   >
-                    <div className="min-w-0">
-                      <Link
-                        to={`/posts/${post.publicId}`}
-                        className="font-semibold hover:opacity-60"
-                      >
-                        {post.title || 'Untitled post'}
-                      </Link>
-
-                      <p className="mt-1 text-xs opacity-50">
-                        {post.type} ·{' '}
-                        {new Date(post.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-
-                    {post.type === 'IMAGE' && post.images[0] && (
-                      <Link
-                        to={`/posts/${post.publicId}`}
-                        className="overflow-hidden rounded border border-current/10"
-                      >
-                        <Image
-                          variants={post.images[0].variants}
-                          originalUrl={post.images[0].originalUrl}
-                          width={post.images[0].width}
-                          height={post.images[0].height}
-                          alt={post.title || 'Post image'}
-                        />
-                      </Link>
+                    {post.contentWarningEnabled && post.contentWarningText && (
+                      <div className="rounded border border-current/20 p-2 text-sm">
+                        <strong>Content warning:</strong>{' '}
+                        {post.contentWarningText}
+                      </div>
                     )}
 
-                    {post.type === 'JOURNAL' && (
-                      <>
-                        {post.thumbnail && (
+                    <div className="text-xs opacity-50">
+                      {post.type} ·{' '}
+                      {new Date(post.createdAt).toLocaleDateString()}
+                    </div>
+
+                    <div className="relative min-w-0">
+                      <div
+                        className={
+                          post.contentBlurEnabled &&
+                          !revealedPostIds.has(post.id)
+                            ? 'pointer-events-none blur-xl select-none'
+                            : ''
+                        }
+                        aria-hidden={
+                          post.contentBlurEnabled &&
+                          !revealedPostIds.has(post.id)
+                        }
+                      >
+                        <div className="min-w-0">
                           <Link
                             to={`/posts/${post.publicId}`}
-                            className="block overflow-hidden rounded border border-current/10"
+                            className="font-semibold hover:opacity-60"
+                          >
+                            {post.title || 'Untitled post'}
+                          </Link>
+                        </div>
+
+                        {post.type === 'IMAGE' && post.images[0] && (
+                          <Link
+                            to={`/posts/${post.publicId}`}
+                            className="mt-3 block overflow-hidden rounded border border-current/10"
                           >
                             <Image
-                              variants={post.thumbnail.variants}
-                              originalUrl={post.thumbnail.originalUrl}
-                              width={post.thumbnail.width}
-                              height={post.thumbnail.height}
-                              alt={`${post.title || 'Journal'} thumbnail`}
-                              className="w-full object-cover"
+                              variants={post.images[0].variants}
+                              originalUrl={post.images[0].originalUrl}
+                              width={post.images[0].width}
+                              height={post.images[0].height}
+                              alt={post.title || 'Post image'}
                             />
                           </Link>
                         )}
 
-                        {post.content && (
-                          <div className="line-clamp-5">
-                            <Journal contentHtml={post.contentHtml ?? ''} />
+                        {post.type === 'JOURNAL' && (
+                          <>
+                            {post.thumbnail && (
+                              <Link
+                                to={`/posts/${post.publicId}`}
+                                className="mt-3 block overflow-hidden rounded border border-current/10"
+                              >
+                                <Image
+                                  variants={post.thumbnail.variants}
+                                  originalUrl={post.thumbnail.originalUrl}
+                                  width={post.thumbnail.width}
+                                  height={post.thumbnail.height}
+                                  alt={`${post.title || 'Journal'} thumbnail`}
+                                  className="w-full object-cover"
+                                />
+                              </Link>
+                            )}
+
+                            {post.content && (
+                              <div className="mt-3 line-clamp-5">
+                                <Journal contentHtml={post.contentHtml ?? ''} />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+
+                      {post.contentBlurEnabled &&
+                        !revealedPostIds.has(post.id) && (
+                          <div className="bg-background/50 absolute inset-0 flex items-center justify-center rounded">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRevealedPostIds((previous) => {
+                                  const next = new Set(previous)
+                                  next.add(post.id)
+                                  return next
+                                })
+                              }
+                              className="bg-primary text-primary-foreground rounded-lg px-4 py-2 font-semibold shadow"
+                            >
+                              Reveal post
+                            </button>
                           </div>
                         )}
-                      </>
-                    )}
+                    </div>
                   </article>
                 )
               }

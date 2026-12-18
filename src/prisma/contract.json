@@ -2493,6 +2493,27 @@
                   "kind": "scalar"
                 }
               },
+              "contentBlurEnabled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "contentWarningEnabled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "contentWarningText": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -2774,6 +2795,15 @@
                 },
                 "content": {
                   "column": "content"
+                },
+                "contentBlurEnabled": {
+                  "column": "contentBlurEnabled"
+                },
+                "contentWarningEnabled": {
+                  "column": "contentWarningEnabled"
+                },
+                "contentWarningText": {
+                  "column": "contentWarningText"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -7103,6 +7133,29 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "contentBlurEnabled": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "contentWarningEnabled": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "contentWarningText": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "dataType": "pg/timestamptz",
@@ -9189,7 +9242,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f99e4aa8680ea973293ea0b0edff53d76b3b5e9e2ab60ab716a416ea30e339d6"
+    "storageHash": "8a9590cd01ad5751bdacd2c097ed0735489cc2a03d19b8568d06d667d8616fd6"
   },
   "execution": {
     "executionHash": "57e7f2d4562230e2da5ed2f004581da8619af201e44fde3ab8dfca3b3b99f5f7",

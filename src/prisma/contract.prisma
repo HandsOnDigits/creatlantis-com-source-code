@@ -404,6 +404,11 @@ model Post {
   type              PostType              @default(IMAGE)
   publicationStatus PostPublicationStatus @default(PENDING_APPROVAL)
 
+  // Content warning and reveal protection
+  contentWarningEnabled Boolean @default(false)
+  contentWarningText    String?
+  contentBlurEnabled    Boolean @default(false)
+
   reviewedAt        TimestamptzString?
   reviewedByAdminId String?
   rejectionReason   String?

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'f99e4aa8680ea973293ea0b0edff53d76b3b5e9e2ab60ab716a416ea30e339d6'>;
+  StorageHashBase<'8a9590cd01ad5751bdacd2c097ed0735489cc2a03d19b8568d06d667d8616fd6'>;
 export type ExecutionHash =
   ExecutionHashBase<'57e7f2d4562230e2da5ed2f004581da8619af201e44fde3ab8dfca3b3b99f5f7'>;
 export type ProfileHash =
@@ -796,6 +796,9 @@ export namespace Models {
   export type public_Post = {
     authorId: FieldOutputTypes['public']['Post']['authorId'];
     content: FieldOutputTypes['public']['Post']['content'];
+    contentBlurEnabled: FieldOutputTypes['public']['Post']['contentBlurEnabled'];
+    contentWarningEnabled: FieldOutputTypes['public']['Post']['contentWarningEnabled'];
+    contentWarningText: FieldOutputTypes['public']['Post']['contentWarningText'];
     createdAt: FieldOutputTypes['public']['Post']['createdAt'];
     folderId: FieldOutputTypes['public']['Post']['folderId'];
     id: FieldOutputTypes['public']['Post']['id'];
@@ -2724,6 +2727,32 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly content: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly contentBlurEnabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly contentWarningEnabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly contentWarningText: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -5826,6 +5855,18 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly contentBlurEnabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly contentWarningEnabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly contentWarningText: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -6017,6 +6058,9 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly authorId: { readonly column: 'authorId' };
                 readonly content: { readonly column: 'content' };
+                readonly contentBlurEnabled: { readonly column: 'contentBlurEnabled' };
+                readonly contentWarningEnabled: { readonly column: 'contentWarningEnabled' };
+                readonly contentWarningText: { readonly column: 'contentWarningText' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly folderId: { readonly column: 'folderId' };
                 readonly id: { readonly column: 'id' };

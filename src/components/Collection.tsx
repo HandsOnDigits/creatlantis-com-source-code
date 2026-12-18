@@ -41,6 +41,9 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
 
   const [categories, setCategories] = useState<Category[]>([])
   const [posts, setPosts] = useState<Post[]>([])
+  const [revealedPostIds, setRevealedPostIds] = useState<Set<number>>(
+    () => new Set(),
+  )
   const [users, setUsers] = useState<UserDirectoryEntry[]>([])
   const [, setUsersHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -230,65 +233,100 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
           {/* Masonry Layout */}
           {!loading && !error && collectionType === 'posts' && (
             <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:block lg:columns-[500px]">
-              {posts.map((post) => (
-                <article
-                  key={post.id}
-                  className="mb-3 w-full max-w-150 cursor-pointer overflow-hidden lg:break-inside-avoid"
-                >
-                  <Link to={`/posts/${post.publicId}`} className="block">
-                    <h3
-                      className="mb-2 truncate font-semibold"
-                      title={post.title}
-                    >
-                      {post.title}
-                    </h3>
+              {posts.map((post) => {
+                const isBlurred =
+                  post.contentBlurEnabled && !revealedPostIds.has(post.id)
 
-                    {post.type === 'IMAGE' && (
-                      <div className="space-y-4">
-                        {(post.images ?? []).map((media) => (
-                          <Image
-                            key={media.id}
-                            variants={media.variants}
-                            originalUrl={media.originalUrl}
-                            width={media.width}
-                            height={media.height}
-                            alt={post.title}
-                          />
-                        ))}
+                return (
+                  <article
+                    key={post.id}
+                    className="relative mb-3 w-full max-w-150 overflow-hidden lg:break-inside-avoid"
+                  >
+                    {post.contentWarningEnabled && (
+                      <p className="bg-background-blend mb-2 rounded p-3 text-center font-semibold">
+                        {post.contentWarningText || 'Content warning'}
+                      </p>
+                    )}
+
+                    <Link to={`/posts/${post.publicId}`} className="block">
+                      <div
+                        className={
+                          isBlurred
+                            ? 'pointer-events-none blur-xl select-none'
+                            : ''
+                        }
+                        aria-hidden={isBlurred}
+                      >
+                        <h3
+                          className="mb-2 truncate font-semibold"
+                          title={post.title}
+                        >
+                          {post.title}
+                        </h3>
+
+                        {post.type === 'IMAGE' && (
+                          <div className="space-y-4">
+                            {(post.images ?? []).map((media) => (
+                              <Image
+                                key={media.id}
+                                variants={media.variants}
+                                originalUrl={media.originalUrl}
+                                width={media.width}
+                                height={media.height}
+                                alt={post.title}
+                              />
+                            ))}
+                          </div>
+                        )}
+
+                        {post.type === 'MODEL' && (
+                          <p>Model posts are not available yet.</p>
+                        )}
+
+                        {post.type === 'JOURNAL' &&
+                          (post.thumbnail ? (
+                            <div className="relative block justify-center overflow-hidden rounded">
+                              <Image
+                                variants={post.thumbnail.variants}
+                                originalUrl={post.thumbnail.originalUrl}
+                                width={post.thumbnail.width}
+                                height={post.thumbnail.height}
+                                alt={`${post.title} thumbnail`}
+                                className="w-full rounded object-cover"
+                              />
+
+                              {post.showTitleOnThumbnail && (
+                                <span className="big-text absolute inset-0 top-60 flex h-0 items-center justify-center bg-black/40 p-6 font-bold text-white drop-shadow-lg text-shadow-lg/100">
+                                  {post.title}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <Journal contentHtml={post.contentHtml ?? ''} />
+                          ))}
+                      </div>
+                    </Link>
+
+                    {isBlurred && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <button
+                          type="button"
+                          className="button-primary"
+                          onClick={() =>
+                            setRevealedPostIds((previous) => {
+                              const next = new Set(previous)
+                              next.add(post.id)
+                              return next
+                            })
+                          }
+                        >
+                          Reveal post
+                        </button>
                       </div>
                     )}
-
-                    {post.type === 'MODEL' && (
-                      <p>Model posts are not available yet.</p>
-                    )}
-                  </Link>
-
-                  {post.type === 'JOURNAL' &&
-                    (post.thumbnail ? (
-                      <Link
-                        to={`/posts/${post.publicId}`}
-                        className="relative block justify-center overflow-hidden rounded"
-                      >
-                        <Image
-                          variants={post.thumbnail.variants}
-                          originalUrl={post.thumbnail.originalUrl}
-                          width={post.thumbnail.width}
-                          height={post.thumbnail.height}
-                          alt={`${post.title} thumbnail`}
-                          className="w-full rounded object-cover"
-                        />
-
-                        {post.showTitleOnThumbnail && (
-                          <span className="big-text absolute inset-0 top-60 flex h-0 items-center justify-center bg-black/40 p-6 font-bold text-white drop-shadow-lg text-shadow-lg/100">
-                            {post.title}
-                          </span>
-                        )}
-                      </Link>
-                    ) : (
-                      <Journal contentHtml={post.contentHtml ?? ''} />
-                    ))}
-                </article>
-              ))}
+                  </article>
+                )
+              })}
             </div>
           )}
 

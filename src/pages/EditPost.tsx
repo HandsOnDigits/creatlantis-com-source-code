@@ -21,6 +21,9 @@ function EditPost() {
   const [categories, setCategories] = useState<Category[]>([])
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const [contentWarningEnabled, setContentWarningEnabled] = useState(false)
+  const [contentWarningText, setContentWarningText] = useState('')
+  const [contentBlurEnabled, setContentBlurEnabled] = useState(false)
   const [tagsInput, setTagsInput] = useState('')
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([])
   const [categorySearch, setCategorySearch] = useState('')
@@ -63,6 +66,9 @@ function EditPost() {
         setShowTitleOnThumbnail(loadedPost.showTitleOnThumbnail)
         setTitle(loadedPost.title)
         setContent(loadedPost.content ?? '')
+        setContentWarningEnabled(loadedPost.contentWarningEnabled)
+        setContentWarningText(loadedPost.contentWarningText ?? '')
+        setContentBlurEnabled(loadedPost.contentBlurEnabled)
         setTagsInput(loadedPost.tags?.map((tag) => tag.name).join(', ') ?? '')
         setSelectedCategoryIds(
           loadedPost.categories.map((category) => category.id),
@@ -98,6 +104,11 @@ function EditPost() {
       await postsApi.update(post.id, {
         title,
         content: content || null,
+        contentWarningEnabled,
+        contentWarningText: contentWarningEnabled
+          ? contentWarningText.trim()
+          : null,
+        contentBlurEnabled,
         tags: tagsInput
           .split(',')
           .map((tag) => tag.trim())
@@ -163,6 +174,50 @@ function EditPost() {
                 required={post.type === 'JOURNAL'}
                 maxLength={50000}
               />
+            </div>
+
+            {/* Content warning and blur */}
+            <div className="submit-input item w-full flex-col">
+              <label className="flex cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={contentWarningEnabled}
+                  onChange={(event) =>
+                    setContentWarningEnabled(event.target.checked)
+                  }
+                />
+                Enable content warning
+              </label>
+
+              {contentWarningEnabled && (
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="edit-content-warning-text">
+                    Warning text
+                  </label>
+                  <input
+                    id="edit-content-warning-text"
+                    type="text"
+                    value={contentWarningText}
+                    onChange={(event) =>
+                      setContentWarningText(event.target.value)
+                    }
+                    maxLength={500}
+                    placeholder="Describe the potentially sensitive content"
+                    required
+                  />
+                </div>
+              )}
+
+              <label className="flex cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={contentBlurEnabled}
+                  onChange={(event) =>
+                    setContentBlurEnabled(event.target.checked)
+                  }
+                />
+                Blur the entire post until the viewer reveals it
+              </label>
             </div>
           </div>
 

@@ -32,6 +32,9 @@ router.get('/:id', async (req, res) => {
       'authorId',
       'thumbnailMediaId',
       'showTitleOnThumbnail',
+      'contentWarningEnabled',
+      'contentWarningText',
+      'contentBlurEnabled',
     )
     .first()
 

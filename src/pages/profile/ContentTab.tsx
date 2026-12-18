@@ -1,5 +1,4 @@
 ﻿import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 
 import {
   DndContext,
@@ -8,7 +7,6 @@ import {
   pointerWithin,
   useSensor,
   useSensors,
-  useDraggable,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
@@ -17,47 +15,12 @@ import { Image, Journal } from '../../components/PostElements'
 import { foldersApi, postsApi, type Folder, type Post } from '../../api/index'
 import { ApiError } from '../../api/client'
 
-import { HorizontalHR } from '../../components/HRLines'
 import NavTabs from '../../components/NavTabs'
 import ProfileFolders from '../../components/folders/ProfileFolders'
 import FolderDropOverlay from '../../components/folders/FolderDropOverlay'
 import PublicProfileFolders from '../../components/folders/PublicProfileFolders'
-import OriginalDownloadLink from '../../components/media/OriginalDownloadLink'
-
-interface DraggablePostProps {
-  postId: number
-  children: React.ReactNode
-  className?: string
-  disabled?: boolean
-}
-
-function DraggablePost({
-  postId,
-  children,
-  className,
-  disabled = false,
-}: DraggablePostProps) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `post:${postId}`,
-    data: { postId },
-    disabled,
-  })
-
-  return (
-    <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      className={className}
-      style={{
-        opacity: isDragging ? 0.35 : 1,
-        touchAction: 'pan-y',
-      }}
-    >
-      {children}
-    </div>
-  )
-}
+import ProfilePostGrid from '../../components/posts/ProfilePostGrid'
+import AddPostToFolderDialog from '../../components/folders/AddPostToFolderDialog'
 
 interface ContentTabProps {
   posts: Post[]
@@ -92,6 +55,7 @@ function ContentTab({
   const [activeSubtab, setActiveSubtab] = useState<'content' | 'organize'>(
     'content',
   )
+
   const isOrganizing = showFolders && activeSubtab === 'organize'
 
   const [folders, setFolders] = useState<Folder[]>([])
@@ -316,195 +280,14 @@ function ContentTab({
         ) : isOrganizing ? (
           ''
         ) : (
-          <>
-            {/* Images */}
-            <section className="bg-bg overflow-x-scroll overflow-y-hidden">
-              <div className="bg-background-blend">
-                <h2 className="mb-4 text-2xl font-bold">Images</h2>
-
-                <HorizontalHR />
-
-                <div className="p-4">
-                  {imagePosts.length === 0 ? (
-                    <p className="text-sm opacity-60">
-                      No images published yet.
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                      {imagePosts.map((post) => {
-                        const firstImage = post.images?.[0]
-
-                        if (
-                          !firstImage ||
-                          (firstImage.variants.length === 0 &&
-                            !firstImage.originalUrl)
-                        ) {
-                          return null
-                        }
-
-                        return (
-                          <DraggablePost
-                            key={post.id}
-                            postId={post.id}
-                            disabled={!showFolders}
-                          >
-                            <div className="flex flex-col gap-2">
-                              <Link
-                                to={`/posts/${post.publicId}`}
-                                className={`group flex flex-col justify-center overflow-hidden rounded border border-current/10 ${
-                                  showFolders
-                                    ? 'cursor-grab active:cursor-grabbing'
-                                    : ''
-                                }`}
-                              >
-                                <Image
-                                  variants={firstImage.variants}
-                                  originalUrl={firstImage.originalUrl}
-                                  width={firstImage.width}
-                                  height={firstImage.height}
-                                  alt={post.title}
-                                  className="transition-transform duration-300 group-hover:scale-105"
-                                />
-
-                                <div className="p-2">
-                                  <p className="truncate text-sm font-medium">
-                                    {post.title}
-                                  </p>
-                                </div>
-                              </Link>
-
-                              {showFolders && (
-                                <div className="flex items-center justify-between gap-2">
-                                  <OriginalDownloadLink
-                                    mediaId={firstImage.id}
-                                  />
-
-                                  <button
-                                    type="button"
-                                    onPointerDown={(event) =>
-                                      event.stopPropagation()
-                                    }
-                                    onClick={(event) => {
-                                      event.stopPropagation()
-                                      void handleDeletePost(post)
-                                    }}
-                                    disabled={
-                                      deletingPostId !== null || movingPost
-                                    }
-                                    className="delete"
-                                  >
-                                    {deletingPostId === post.id
-                                      ? 'Deleting...'
-                                      : 'Delete'}
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          </DraggablePost>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {/* Journals */}
-            <section className="bg-bg overflow-x-scroll overflow-y-hidden">
-              <div className="bg-background-blend">
-                <h2 className="mb-4 text-2xl font-bold">Journals</h2>
-
-                <HorizontalHR />
-
-                <div className="p-4">
-                  {journalPosts.length === 0 ? (
-                    <p className="text-sm opacity-60">
-                      No journal entries published yet.
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {journalPosts.map((post) => (
-                        <DraggablePost
-                          key={post.id}
-                          postId={post.id}
-                          disabled={!showFolders}
-                          className="flex flex-col"
-                        >
-                          <article
-                            className={`flex-col justify-center overflow-hidden rounded border border-current/10 p-4 ${
-                              showFolders
-                                ? 'cursor-grab active:cursor-grabbing'
-                                : ''
-                            }`}
-                          >
-                            <header className="mb-3">
-                              <Link
-                                to={`/posts/${post.publicId}`}
-                                className="text-lg font-bold transition-opacity hover:opacity-60"
-                              >
-                                {post.title}
-                              </Link>
-
-                              <p className="mt-1 text-xs opacity-50">
-                                {new Date(post.createdAt).toLocaleDateString()}
-                              </p>
-                            </header>
-
-                            {post.thumbnail ? (
-                              <div className="relative mb-3 overflow-hidden rounded">
-                                <Image
-                                  variants={post.thumbnail.variants}
-                                  originalUrl={post.thumbnail.originalUrl}
-                                  width={post.thumbnail.width}
-                                  height={post.thumbnail.height}
-                                  alt={`${post.title} thumbnail`}
-                                  className="w-full rounded object-cover"
-                                />
-
-                                {post.showTitleOnThumbnail && (
-                                  <span className="big-text absolute inset-0 top-60 flex h-0 items-center justify-center bg-black/40 p-6 font-bold text-white drop-shadow-lg text-shadow-lg/100">
-                                    {post.title}
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              post.content && (
-                                <Journal contentHtml={post.contentHtml ?? ''} />
-                              )
-                            )}
-
-                            <Link
-                              to={`/posts/${post.publicId}`}
-                              className="mt-3 inline-block text-sm underline transition-opacity hover:opacity-60"
-                            >
-                              Read journal
-                            </Link>
-                          </article>
-
-                          {showFolders && (
-                            <button
-                              type="button"
-                              onPointerDown={(event) => event.stopPropagation()}
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                void handleDeletePost(post)
-                              }}
-                              disabled={deletingPostId !== null || movingPost}
-                              className="delete"
-                            >
-                              {deletingPostId === post.id
-                                ? 'Deleting...'
-                                : 'Delete'}
-                            </button>
-                          )}
-                        </DraggablePost>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-          </>
+          <ProfilePostGrid
+            imagePosts={imagePosts}
+            journalPosts={journalPosts}
+            showFolders={showFolders}
+            deletingPostId={deletingPostId}
+            movingPost={movingPost}
+            onDeletePost={handleDeletePost}
+          />
         )}
 
         {!isOrganizing && hasMore && (
@@ -518,162 +301,34 @@ function ContentTab({
           </button>
         )}
 
-        {showFolders && showAddToFolderDialog && (
-          <div
-            className="fixed inset-0 z-200 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-            onClick={() => {
-              if (movingPost || creatingFolder) return
-              setShowAddToFolderDialog(false)
-              setShowCreateFolderForm(false)
-              setPostToAddToFolderId(null)
-              setNewFolderName('')
-              setNewFolderParentId('')
-            }}
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="add-to-folder-title"
-              onClick={(event) => event.stopPropagation()}
-              className="bg-drop-down border-style w-full max-w-lg p-5 shadow-2xl"
-            >
-              <h3 id="add-to-folder-title" className="extra-big-text">
-                {showCreateFolderForm ? 'Create a folder' : 'Add to folder'}
-              </h3>
-
-              <HorizontalHR />
-
-              {showCreateFolderForm ? (
-                <>
-                  <p className="mt-2">
-                    Create a folder and move this post into it.
-                  </p>
-
-                  <label className="mt-4 block text-sm">
-                    Folder name
-                    <input
-                      type="text"
-                      value={newFolderName}
-                      onChange={(event) => setNewFolderName(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault()
-                          void handleCreateFolderInDialog()
-                        }
-                      }}
-                      placeholder="Folder name"
-                      disabled={creatingFolder || movingPost}
-                      autoFocus
-                      className="border-style bg-background-blend mt-2 w-full rounded-lg p-2 text-sm"
-                    />
-                  </label>
-
-                  <label className="mt-4 block text-sm">
-                    Parent folder
-                    <select
-                      value={newFolderParentId}
-                      onChange={(event) =>
-                        setNewFolderParentId(event.target.value)
-                      }
-                      disabled={creatingFolder || movingPost}
-                      className="border-style bg-background-blend mt-2 w-full rounded-lg p-2 text-sm"
-                    >
-                      <option value="">Root folder</option>
-                      {folders.map((folder) => (
-                        <option key={folder.id} value={folder.id}>
-                          {folder.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleCreateFolderInDialog()}
-                      disabled={
-                        !newFolderName.trim() || creatingFolder || movingPost
-                      }
-                      className="submit"
-                    >
-                      {creatingFolder || movingPost
-                        ? 'Creating...'
-                        : 'Create folder'}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowCreateFolderForm(false)
-                        setNewFolderName('')
-                        setNewFolderParentId('')
-                      }}
-                      disabled={creatingFolder || movingPost}
-                      className="cancel"
-                    >
-                      Back
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="mt-2">
-                    Choose a folder to move this post into.
-                  </p>
-
-                  <div className="mt-4 max-h-80 space-y-2 overflow-y-auto">
-                    {folders.length === 0 ? (
-                      <p className="text-sm opacity-70">
-                        You haven't created any folders yet.
-                      </p>
-                    ) : (
-                      folders.map((folder) => (
-                        <button
-                          key={folder.id}
-                          type="button"
-                          onClick={() => void handleAddPostToFolder(folder.id)}
-                          disabled={movingPost}
-                          className="border-style bg-background-blend hover:bg-background-blend/70 w-full rounded-lg p-3 text-left transition disabled:opacity-50"
-                        >
-                          {folder.name}
-                        </button>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowCreateFolderForm(true)}
-                      disabled={movingPost}
-                      className="submit"
-                    >
-                      Create new folder
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowAddToFolderDialog(false)
-                        setPostToAddToFolderId(null)
-                      }}
-                      disabled={movingPost}
-                      className="cancel"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </>
-              )}
-
-              {moveError && (
-                <p role="alert" className="error-feedback">
-                  {moveError}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
+        <AddPostToFolderDialog
+          open={showFolders && showAddToFolderDialog}
+          folders={folders}
+          showCreateFolderForm={showCreateFolderForm}
+          newFolderName={newFolderName}
+          newFolderParentId={newFolderParentId}
+          creatingFolder={creatingFolder}
+          movingPost={movingPost}
+          moveError={moveError}
+          onClose={() => {
+            if (movingPost || creatingFolder) return
+            setShowAddToFolderDialog(false)
+            setShowCreateFolderForm(false)
+            setPostToAddToFolderId(null)
+            setNewFolderName('')
+            setNewFolderParentId('')
+          }}
+          onCreateFolder={() => void handleCreateFolderInDialog()}
+          onAddPostToFolder={(folderId) => void handleAddPostToFolder(folderId)}
+          onShowCreateFolderForm={() => setShowCreateFolderForm(true)}
+          onBack={() => {
+            setShowCreateFolderForm(false)
+            setNewFolderName('')
+            setNewFolderParentId('')
+          }}
+          onNewFolderNameChange={setNewFolderName}
+          onNewFolderParentChange={setNewFolderParentId}
+        />
 
         {movingPost && <p className="text-sm opacity-60">Moving post...</p>}
 

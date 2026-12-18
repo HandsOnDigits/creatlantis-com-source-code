@@ -45,6 +45,9 @@ export interface Post {
     name: string
   }[]
   content: string | null
+  contentWarningEnabled: boolean
+  contentWarningText: string | null
+  contentBlurEnabled: boolean
   contentHtml?: string
   createdAt: string
   authorId: number
@@ -68,6 +71,9 @@ export interface CreatePostInput {
   title: string
   tags?: string[]
   content?: string | null
+  contentWarningEnabled?: boolean
+  contentWarningText?: string | null
+  contentBlurEnabled?: boolean
   mediaIds?: string[]
   thumbnailMediaId?: string | null
   showTitleOnThumbnail?: boolean
@@ -78,6 +84,9 @@ export interface CreatePostInput {
 export interface UpdatePostInput {
   title?: string
   content?: string | null
+  contentWarningEnabled?: boolean
+  contentWarningText?: string | null
+  contentBlurEnabled?: boolean
   tags?: string[]
   folderId?: string | null
   thumbnailMediaId?: string | null

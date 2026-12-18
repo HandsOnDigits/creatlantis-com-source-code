@@ -51,6 +51,9 @@ function Upload() {
   const [categorySearch, setCategorySearch] = useState('')
 
   const [content, setContent] = useState('')
+  const [contentWarningEnabled, setContentWarningEnabled] = useState(false)
+  const [contentWarningText, setContentWarningText] = useState('')
+  const [contentBlurEnabled, setContentBlurEnabled] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -195,6 +198,11 @@ function Upload() {
           .filter(Boolean),
         categoryIds: selectedCategoryIds,
         content: content || null,
+        contentWarningEnabled,
+        contentWarningText: contentWarningEnabled
+          ? contentWarningText.trim()
+          : null,
+        contentBlurEnabled,
         mediaIds,
         folderId: selectedFolderId || null,
         thumbnailMediaId:
@@ -212,6 +220,9 @@ function Upload() {
       setTagsInput('')
       setSelectedCategoryIds([])
       setContent('')
+      setContentWarningEnabled(false)
+      setContentWarningText('')
+      setContentBlurEnabled(false)
       setFile(null)
       setThumbnailMediaId(null)
       setShowTitleOnThumbnail(false)
@@ -282,6 +293,48 @@ function Upload() {
                 maxLength={50000}
               />
             </div>
+          </div>
+
+          {/* Content warning and blur */}
+          <div className="submit-input item w-full flex-col">
+            <label className="flex cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                checked={contentWarningEnabled}
+                onChange={(event) =>
+                  setContentWarningEnabled(event.target.checked)
+                }
+              />
+              Enable content warning
+            </label>
+
+            {contentWarningEnabled && (
+              <div className="flex flex-col gap-2">
+                <label htmlFor="content-warning-text">Warning text</label>
+                <input
+                  id="content-warning-text"
+                  type="text"
+                  value={contentWarningText}
+                  onChange={(event) =>
+                    setContentWarningText(event.target.value)
+                  }
+                  maxLength={500}
+                  placeholder="Describe the potentially sensitive content"
+                  required
+                />
+              </div>
+            )}
+
+            <label className="flex cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                checked={contentBlurEnabled}
+                onChange={(event) =>
+                  setContentBlurEnabled(event.target.checked)
+                }
+              />
+              Blur the entire post until the viewer reveals it
+            </label>
           </div>
 
           {/* Category selection */}
