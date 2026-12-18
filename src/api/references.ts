@@ -158,6 +158,15 @@ export const referencesApi = {
     )
 
     if (!response.ok) {
+      const body = await response.text()
+
+      console.error('Original preview request failed:', {
+        referenceId,
+        status: response.status,
+        statusText: response.statusText,
+        body,
+      })
+
       throw new Error('Could not load original media preview.')
     }
 

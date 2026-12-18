@@ -4,6 +4,7 @@ import { hashReferenceToken, isReferenceToken } from './reference-token'
 
 import { db } from '../../src/prisma/db'
 import { decryptDownloadToken } from './download-token-crypto'
+import { downloadOriginalBuffer } from '../storage/b2.staging'
 
 import { downloadPublicObjectBuffer } from '../storage/b2.public'
 
@@ -183,10 +184,6 @@ router.get('/downloads/:id/preview', async (req, res) => {
       return res.status(404).end()
     }
 
-    if (!media.publicOriginalKey) {
-      return res.status(404).end()
-    }
-
     // Only serve image files through the preview endpoint.
     const previewMimeType = media.originalMimeType.toLowerCase()
 
@@ -202,12 +199,14 @@ router.get('/downloads/:id/preview', async (req, res) => {
       return res.status(413).end()
     }
 
-    const buffer = await downloadPublicObjectBuffer(
-      media.publicOriginalKey,
-      Number(media.originalSize),
-      previewMimeType,
-      MAX_PREVIEW_SIZE,
-    )
+    const buffer = media.publicOriginalKey
+      ? await downloadPublicObjectBuffer(
+          media.publicOriginalKey,
+          Number(media.originalSize),
+          previewMimeType,
+          MAX_PREVIEW_SIZE,
+        )
+      : await downloadOriginalBuffer(media.originalKey, MAX_PREVIEW_SIZE)
 
     res.setHeader('Content-Type', previewMimeType)
     res.setHeader('Content-Length', buffer.byteLength)
@@ -269,22 +268,54 @@ router.get('/:id/preview', async (req, res) => {
       }).first(),
     ])
 
-    if (!media || !variant) {
+    if (!media) {
       return res.status(404).end()
     }
 
-    if (!variant.publicObjectKey) {
-      return res.status(404).end()
+    let buffer: Buffer
+    let contentType: string
+
+    // Prefer the generated WEBP variant.
+    if (variant?.publicObjectKey) {
+      buffer = await downloadPublicObjectBuffer(
+        variant.publicObjectKey,
+        Number(variant.size),
+        'image/webp',
+        MAX_PREVIEW_SIZE,
+      )
+
+      contentType = 'image/webp'
+    } else {
+      // Fall back to the published original.
+      if (!media.publicOriginalKey) {
+        return res.status(404).end()
+      }
+
+      const originalMimeType = media.originalMimeType.toLowerCase()
+
+      if (!allowedPreviewTypes.has(originalMimeType)) {
+        return res.status(415).end()
+      }
+
+      if (
+        media.originalSize === null ||
+        media.originalSize <= BigInt(0) ||
+        media.originalSize > BigInt(MAX_PREVIEW_SIZE)
+      ) {
+        return res.status(413).end()
+      }
+
+      buffer = await downloadPublicObjectBuffer(
+        media.publicOriginalKey,
+        Number(media.originalSize),
+        originalMimeType,
+        MAX_PREVIEW_SIZE,
+      )
+
+      contentType = originalMimeType
     }
 
-    const buffer = await downloadPublicObjectBuffer(
-      variant.publicObjectKey,
-      Number(variant.size),
-      'image/webp',
-      MAX_PREVIEW_SIZE,
-    )
-
-    res.setHeader('Content-Type', 'image/webp')
+    res.setHeader('Content-Type', contentType)
     res.setHeader('Content-Length', buffer.byteLength)
     res.setHeader('Cache-Control', 'private, no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
