@@ -7,8 +7,14 @@ import {
   createOriginalDownloadUrl,
   getPublicObjectUrl,
 } from '../storage/b2.client'
+import { decryptDownloadToken } from '../references/download-token-crypto'
+import {
+  hashReferenceToken,
+  isReferenceToken,
+} from '../references/reference-token'
 import { isMediaPubliclyEligible } from '../storage/content-visibility.service'
 import { renderContent } from '../utils/rendering'
+import { getOwnerFolderThumbnail } from './folder-thumbnail.service'
 
 const router = Router()
 const folderContentsQuerySchema = z.object({
@@ -55,12 +61,204 @@ router.get('/:id/contents', async (req, res) => {
       'sortOrder',
       'createdAt',
       'updatedAt',
+      'thumbnailMediaId',
+      'thumbnailReferenceId',
+      'thumbnailPostId',
     )
     .first()
 
   if (!folder) {
     return res.status(404).json({ error: 'Folder not found.' })
   }
+
+  const folderThumbnail = await getOwnerFolderThumbnail(
+    folder.thumbnailMediaId,
+    folder.thumbnailPostId,
+    userId,
+  )
+
+  const references =
+    folder.systemType === 'PRIVATE_REFERENCES'
+      ? await (async () => {
+          const [imageReferences, downloadReferences, journalReferences] =
+            await Promise.all([
+              db.orm.public.MediaReference.where({
+                ownerId: userId,
+              })
+                .select(
+                  'id',
+                  'mediaId',
+                  'variantId',
+                  'tokenCiphertext',
+                  'tokenHash',
+                  'expiresAt',
+                  'revokedAt',
+                  'createdAt',
+                )
+                .orderBy((item) => item.createdAt.desc())
+                .all(),
+
+              db.orm.public.MediaDownloadReference.where({
+                ownerId: userId,
+              })
+                .select(
+                  'id',
+                  'mediaId',
+                  'tokenCiphertext',
+                  'tokenHash',
+                  'expiresAt',
+                  'revokedAt',
+                  'createdAt',
+                )
+                .orderBy((item) => item.createdAt.desc())
+                .all(),
+
+              db.orm.public.JournalReference.where({
+                ownerId: userId,
+              })
+                .select(
+                  'id',
+                  'postId',
+                  'tokenCiphertext',
+                  'tokenHash',
+                  'expiresAt',
+                  'revokedAt',
+                  'createdAt',
+                )
+                .orderBy((item) => item.createdAt.desc())
+                .all(),
+            ])
+
+          const apiPublicUrl = process.env['API_PUBLIC_URL']?.replace(
+            /\/+$/,
+            '',
+          )
+
+          const images = await Promise.all(
+            imageReferences.map(async (reference) => {
+              const media = await db.orm.public.Media.where({
+                id: reference.mediaId,
+                userId,
+              })
+                .select('originalFilename')
+                .first()
+
+              let url: string | null = null
+
+              if (apiPublicUrl && reference.tokenCiphertext) {
+                try {
+                  const token = decryptDownloadToken(reference.tokenCiphertext)
+
+                  if (
+                    isReferenceToken(token) &&
+                    hashReferenceToken(token) === reference.tokenHash
+                  ) {
+                    url = `${apiPublicUrl}/api/references/public/${token}`
+                  }
+                } catch (error) {
+                  console.error('Failed to recover image reference URL:', error)
+                }
+              }
+
+              return {
+                id: reference.id,
+                mediaId: reference.mediaId,
+                variantId: reference.variantId,
+                filename: media?.originalFilename ?? 'Image',
+                url,
+                expiresAt: reference.expiresAt,
+                revokedAt: reference.revokedAt,
+                createdAt: reference.createdAt,
+              }
+            }),
+          )
+
+          const downloads = await Promise.all(
+            downloadReferences.map(async (reference) => {
+              const media = await db.orm.public.Media.where({
+                id: reference.mediaId,
+                userId,
+              })
+                .select('originalFilename')
+                .first()
+
+              let url: string | null = null
+
+              if (apiPublicUrl && reference.tokenCiphertext) {
+                try {
+                  const token = decryptDownloadToken(reference.tokenCiphertext)
+
+                  if (
+                    isReferenceToken(token) &&
+                    hashReferenceToken(token) === reference.tokenHash
+                  ) {
+                    url = `${apiPublicUrl}/api/references/download/${token}`
+                  }
+                } catch (error) {
+                  console.error(
+                    'Failed to recover download reference URL:',
+                    error,
+                  )
+                }
+              }
+
+              return {
+                id: reference.id,
+                mediaId: reference.mediaId,
+                filename: media?.originalFilename ?? 'Original media',
+                url,
+                expiresAt: reference.expiresAt,
+                revokedAt: reference.revokedAt,
+                createdAt: reference.createdAt,
+              }
+            }),
+          )
+
+          const journals = await Promise.all(
+            journalReferences.map(async (reference) => {
+              const post = await db.orm.public.Post.where({
+                id: reference.postId,
+                authorId: userId,
+                type: 'JOURNAL',
+              })
+                .select('title')
+                .first()
+
+              let url: string | null = null
+
+              if (apiPublicUrl && reference.tokenCiphertext) {
+                try {
+                  const token = decryptDownloadToken(reference.tokenCiphertext)
+
+                  if (
+                    isReferenceToken(token) &&
+                    hashReferenceToken(token) === reference.tokenHash
+                  ) {
+                    url = `${apiPublicUrl}/api/references/journal/${token}`
+                  }
+                } catch (error) {
+                  console.error(
+                    'Failed to recover journal reference URL:',
+                    error,
+                  )
+                }
+              }
+
+              return {
+                id: reference.id,
+                postId: reference.postId,
+                title: post?.title ?? 'Journal',
+                url,
+                expiresAt: reference.expiresAt,
+                revokedAt: reference.revokedAt,
+                createdAt: reference.createdAt,
+              }
+            }),
+          )
+
+          return { images, downloads, journals }
+        })()
+      : null
 
   const [postResult, mediaResult] = await Promise.all([
     mainQueryPool.query<{ id: number }>(
@@ -122,6 +320,10 @@ router.get('/:id/contents', async (req, res) => {
           'rejectionReason',
           'createdAt',
           'updatedAt',
+          'contentWarningEnabled',
+          'contentWarningText',
+          'contentBlurEnabled',
+          'triggerWarningCategories',
         )
         .first()
 
@@ -333,9 +535,13 @@ router.get('/:id/contents', async (req, res) => {
 
   return res.json({
     data: {
-      folder,
+      folder: {
+        ...folder,
+        ...folderThumbnail,
+      },
       posts: posts.filter((post) => post !== null),
       media: media.filter((item) => item !== null),
+      ...(references ? { references } : {}),
     },
     pagination: {
       posts: {

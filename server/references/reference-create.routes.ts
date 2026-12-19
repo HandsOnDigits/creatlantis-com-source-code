@@ -191,11 +191,11 @@ router.post('/journals/:postId', async (req, res) => {
     })
   }
 
-  const apiPublicUrl = process.env['API_PUBLIC_URL']?.replace(/\/+$/, '')
+  const webPublicUrl = process.env['WEB_PUBLIC_URL']?.replace(/\/+$/, '')
 
-  if (!apiPublicUrl) {
+  if (!webPublicUrl) {
     return res.status(500).json({
-      error: 'API_PUBLIC_URL is not configured.',
+      error: 'WEB_PUBLIC_URL is not configured.',
     })
   }
 
@@ -235,7 +235,7 @@ router.post('/journals/:postId', async (req, res) => {
       data: {
         id: reference.id,
         postId: post.id,
-        url: `${apiPublicUrl}/api/references/journal/${token}`,
+        url: `${webPublicUrl}/references/journal/${token}`,
         expiresAt,
         createdAt: reference.createdAt,
       },

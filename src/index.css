@@ -98,7 +98,7 @@ html.green-theme {
     @apply leading-tight subpixel-antialiased;
   }
 
-  img:not(.navigation-icon, .feedback-icon) {
+  img:not(.navigation-icon, .feedback-icon, .folder-icon) {
     image-rendering: pixelated;
     image-rendering: -moz-crisp-edges;
     image-rendering: -o-crisp-edges;

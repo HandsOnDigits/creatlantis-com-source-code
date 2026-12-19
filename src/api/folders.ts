@@ -1,4 +1,5 @@
 ﻿import { api } from './client'
+import type { FolderReferences } from './references'
 import type { ApiResponse } from './shared'
 import type { PostImage } from './posts'
 import type { MediaVariant } from './media'
@@ -78,6 +79,7 @@ export interface FolderContents {
   posts: FolderPost[]
   media: FolderMedia[]
   images?: PostImage[]
+  references?: FolderReferences
 }
 
 export interface FolderContentsPagination {

@@ -67,6 +67,43 @@ export interface ResolveJournalReferenceResponse {
   url: string
 }
 
+export interface FolderImageReference {
+  id: string
+  mediaId: string
+  variantId: string
+  filename: string
+  url: string | null
+  expiresAt: string | null
+  revokedAt: string | null
+  createdAt: string
+}
+
+export interface FolderDownloadReference {
+  id: string
+  mediaId: string
+  filename: string
+  url: string | null
+  expiresAt: string | null
+  revokedAt: string | null
+  createdAt: string
+}
+
+export interface FolderJournalReference {
+  id: string
+  postId: number
+  title: string
+  url: string | null
+  expiresAt: string | null
+  revokedAt: string | null
+  createdAt: string
+}
+
+export interface FolderReferences {
+  images: FolderImageReference[]
+  downloads: FolderDownloadReference[]
+  journals: FolderJournalReference[]
+}
+
 export type ResolveReferenceResponse =
   ResolveMediaReferenceResponse | ResolveJournalReferenceResponse
 

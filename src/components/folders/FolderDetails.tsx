@@ -6,9 +6,10 @@ import PostReveal from '../posts/PostReveal'
 import RichContent from '../RichContent'
 import FolderThumbnailPicker from './FolderThumbnailPicker'
 
-// Images
-import defaultImage from '../../assets/images/default_img.webp'
 import { HorizontalHR } from '../HRLines'
+
+// Images
+import folderIcon from '../../assets/images/icons/folderContentIcon.webp'
 
 interface FolderDetailsProps {
   selectedFolder: Folder
@@ -263,15 +264,51 @@ function FolderDetails({
         </div>
       )}
 
-      <div className="flex flex-col gap-3">
-        <div
-          className={`bg-background-blend relative flex w-full items-stretch overflow-hidden rounded-lg ${
-            selectedFolder.thumbnailJournalHtml ? 'min-h-80' : 'aspect-video'
-          }`}
-        >
-          {selectedFolder.thumbnailPostId !== null &&
-          (selectedFolder.thumbnailJournalHtml || selectedFolder.thumbnail) ? (
-            <div className="size-full min-w-0">
+      {(() => {
+        const thumbnailContent = selectedFolder.thumbnailJournalHtml ? (
+          <RichContent
+            html={selectedFolder.thumbnailJournalHtml}
+            customCss={`
+              * {
+                font-size: 12px !important;
+                line-height: 1.15 !important;
+              }
+
+              p, h1, h2, h3, h4, ul, ol, blockquote, pre {
+                margin-top: 0 !important;
+                margin-bottom: 3px !important;
+              }
+
+              img {
+                max-height: 90px;
+                width: auto;
+                object-fit: contain;
+              }
+            `}
+          />
+        ) : selectedFolder.thumbnail ? (
+          <Image
+            variants={selectedFolder.thumbnail.variants}
+            originalUrl={selectedFolder.thumbnail.originalUrl}
+            width={selectedFolder.thumbnail.width}
+            height={selectedFolder.thumbnail.height}
+            alt={`${selectedFolder.name} folder thumbnail`}
+            className="h-120"
+          />
+        ) : (
+          <img
+            src={folderIcon}
+            className="folder-icon block w-140 object-contain p-12"
+          />
+        )
+
+        return (
+          <div
+            className={`bg-background-blend h-120 rounded-lg border ${
+              selectedFolder.thumbnailJournalHtml ? 'min-h-80' : ''
+            }`}
+          >
+            {selectedFolder.thumbnailPostId !== null ? (
               <PostReveal
                 key={`${selectedFolder.id}-${selectedFolder.thumbnailPostId}`}
                 contentWarningEnabled={
@@ -287,82 +324,14 @@ function FolderDetails({
                   selectedFolder.thumbnailTriggerWarningCategories ?? []
                 }
               >
-                {selectedFolder.thumbnailJournalHtml ? (
-                  <div className="min-h-80 w-full overflow-y-auto p-3">
-                    <RichContent
-                      html={selectedFolder.thumbnailJournalHtml}
-                      customCss={`
-                      * {
-                        font-size: 8px !important;
-                        line-height: 1.15 !important;
-                      }
-
-                      p, h1, h2, h3, h4, ul, ol, blockquote, pre {
-                        margin-top: 0 !important;
-                        margin-bottom: 3px !important;
-                      }
-
-                      img {
-                        max-height: 45px;
-                        width: auto;
-                        object-fit: contain;
-                      }
-                    `}
-                    />
-                  </div>
-                ) : (
-                  <Image
-                    variants={selectedFolder.thumbnail!.variants}
-                    originalUrl={selectedFolder.thumbnail!.originalUrl}
-                    width={selectedFolder.thumbnail!.width}
-                    height={selectedFolder.thumbnail!.height}
-                    alt={`${selectedFolder.name} folder thumbnail`}
-                    className="static! block h-auto w-full object-cover"
-                  />
-                )}
+                {thumbnailContent}
               </PostReveal>
-            </div>
-          ) : selectedFolder.thumbnailJournalHtml ? (
-            <div className="min-h-80 w-full overflow-y-auto p-3">
-              <RichContent
-                html={selectedFolder.thumbnailJournalHtml}
-                customCss={`
-                  * {
-                    font-size: 8px !important;
-                    line-height: 1.15 !important;
-                  }
-
-                  p, h1, h2, h3, h4, ul, ol, blockquote, pre {
-                    margin-top: 0 !important;
-                    margin-bottom: 3px !important;
-                  }
-
-                  img {
-                    max-height: 45px;
-                    width: auto;
-                    object-fit: contain;
-                  }
-                `}
-              />
-            </div>
-          ) : selectedFolder.thumbnail ? (
-            <Image
-              variants={selectedFolder.thumbnail.variants}
-              originalUrl={selectedFolder.thumbnail.originalUrl}
-              width={selectedFolder.thumbnail.width}
-              height={selectedFolder.thumbnail.height}
-              alt={`${selectedFolder.name} folder thumbnail`}
-              className="block h-auto w-full object-cover"
-            />
-          ) : (
-            <img
-              src={defaultImage}
-              alt=""
-              className="block h-auto w-full object-cover"
-            />
-          )}
-        </div>
-      </div>
+            ) : (
+              thumbnailContent
+            )}
+          </div>
+        )
+      })()}
     </>
   )
 }

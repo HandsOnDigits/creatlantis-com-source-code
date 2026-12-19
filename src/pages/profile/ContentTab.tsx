@@ -268,7 +268,7 @@ function ContentTab({
         )}
 
         {username && activeSubtab === 'content' && (
-          <PublicProfileFolders username={username} />
+          <PublicProfileFolders username={username} ownerMode={showFolders} />
         )}
 
         {isOrganizing && <ProfileFolders refreshKey={folderRefreshKey} />}
