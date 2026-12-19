@@ -19,6 +19,15 @@ interface PublicProfileFolderContentsProps {
   revealedPostIds: Set<number>
   onRevealPost: (postId: number) => void
   onLoadMore: (type: 'posts' | 'media') => void
+  canDeletePrivateReferenceJournals: boolean
+  onDeleteJournal: (postId: number) => void
+  deletingJournalId: number | null
+  canDeletePrivateReferenceMedia: boolean
+  onDeleteMedia: (mediaId: string) => void
+  deletingMediaId: string | null
+  canDeletePrivateReferenceImages: boolean
+  onDeleteImage: (postId: number) => void
+  deletingImagePostId: number | null
 }
 
 function PublicProfileFolderContents({
@@ -29,6 +38,15 @@ function PublicProfileFolderContents({
   revealedPostIds,
   onRevealPost,
   onLoadMore,
+  canDeletePrivateReferenceJournals,
+  onDeleteJournal,
+  deletingJournalId,
+  canDeletePrivateReferenceMedia,
+  onDeleteMedia,
+  deletingMediaId,
+  canDeletePrivateReferenceImages,
+  onDeleteImage,
+  deletingImagePostId,
 }: PublicProfileFolderContentsProps) {
   const { disabledTriggerWarningCategories } = useContentPreferences()
 
@@ -70,7 +88,7 @@ function PublicProfileFolderContents({
   return (
     <>
       {items.length > 0 && (
-        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((entry) => {
             if (entry.kind === 'post') {
               const post = entry.item
@@ -81,7 +99,7 @@ function PublicProfileFolderContents({
               return (
                 <article
                   key={`post-${post.id}`}
-                  className="bg-background border-hr-line hover:border-primary/40 flex min-w-0 flex-col gap-3 rounded-lg border p-3 transition-colors"
+                  className="bg-background border-hr-line hover:border-primary/40 flex h-fit flex-col gap-3 rounded-lg border p-3 transition-colors"
                 >
                   {post.contentWarningEnabled && post.contentWarningText && (
                     <div className="rounded border border-current/20 p-2 text-sm">
@@ -166,6 +184,28 @@ function PublicProfileFolderContents({
                       </>
                     )}
                   </RevealOverlay>
+
+                  {canDeletePrivateReferenceJournals &&
+                    post.type === 'JOURNAL' && (
+                      <button
+                        type="button"
+                        className="delete"
+                        disabled={deletingJournalId === post.id}
+                        onClick={() => onDeleteJournal(post.id)}
+                      >
+                        {deletingJournalId === post.id ? 'Deleting…' : 'Delete'}
+                      </button>
+                    )}
+                  {canDeletePrivateReferenceImages && post.type === 'IMAGE' && (
+                    <button
+                      type="button"
+                      className="delete"
+                      disabled={deletingImagePostId === post.id}
+                      onClick={() => onDeleteImage(post.id)}
+                    >
+                      {deletingImagePostId === post.id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  )}
                 </article>
               )
             }
@@ -206,6 +246,19 @@ function PublicProfileFolderContents({
                   <p className="text-xs opacity-50">
                     {media.width} X {media.height}
                   </p>
+                )}
+
+                {canDeletePrivateReferenceMedia && (
+                  <button
+                    type="button"
+                    className="delete"
+                    disabled={deletingMediaId === media.id}
+                    onClick={() => onDeleteMedia(media.id)}
+                  >
+                    {deletingMediaId === media.id
+                      ? 'Deleting…'
+                      : 'Delete permanently'}
+                  </button>
                 )}
               </article>
             )

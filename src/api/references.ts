@@ -137,6 +137,13 @@ export const referencesApi = {
     )
   },
 
+  // DELETE /api/references/:id/content
+  deleteMediaContent(referenceId: string) {
+    return api.delete<ApiResponse<{ mediaId: string; deleted: boolean }>>(
+      `/api/references/${encodeURIComponent(referenceId)}/content`,
+    )
+  },
+
   // POST /api/references/downloads/media/:mediaId
   createDownload(mediaId: string, expiresIn: MediaReferenceExpiry = null) {
     return api.post<ApiResponse<CreateMediaDownloadReferenceResponse>>(
@@ -173,6 +180,13 @@ export const referencesApi = {
     )
   },
 
+  // DELETE /api/references/downloads/:id/content
+  deleteDownloadContent(referenceId: string) {
+    return api.delete<ApiResponse<{ mediaId: string; deleted: boolean }>>(
+      `/api/references/downloads/${encodeURIComponent(referenceId)}/content`,
+    )
+  },
+
   // POST /api/references/journals/:postId
   createJournal(postId: number, expiresIn: MediaReferenceExpiry = null) {
     return api.post<ApiResponse<CreateJournalReferenceResponse>>(
@@ -197,6 +211,13 @@ export const referencesApi = {
   deleteJournal(referenceId: string) {
     return api.delete<ApiResponse<{ id: string; deleted: boolean }>>(
       `/api/references/journals/${encodeURIComponent(referenceId)}`,
+    )
+  },
+
+  // DELETE /api/references/journals/:id/content
+  deleteJournalContent(referenceId: string) {
+    return api.delete<ApiResponse<{ postId: number; deleted: boolean }>>(
+      `/api/references/journals/${encodeURIComponent(referenceId)}/content`,
     )
   },
 

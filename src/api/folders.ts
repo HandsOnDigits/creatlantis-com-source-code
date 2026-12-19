@@ -139,6 +139,27 @@ export const foldersApi = {
     )
   },
 
+  // DELETE /api/folders/private-references/journals/:id
+  deletePrivateReferenceJournal(postId: number) {
+    return api.delete<ApiResponse<{ postId: number; deleted: boolean }>>(
+      `/api/folders/private-references/journals/${postId}`,
+    )
+  },
+
+  // DELETE /api/folders/private-references/images/:id
+  deletePrivateReferenceImage(postId: number) {
+    return api.delete<ApiResponse<{ postId: number; deleted: boolean }>>(
+      `/api/folders/private-references/images/${postId}`,
+    )
+  },
+
+  // DELETE /api/folders/private-references/media/:id
+  deletePrivateReferenceMedia(mediaId: string) {
+    return api.delete<ApiResponse<{ mediaId: string; deleted: boolean }>>(
+      `/api/folders/private-references/media/${encodeURIComponent(mediaId)}`,
+    )
+  },
+
   // POST /api/folders
   create(input: CreateFolderInput) {
     return api.post<ApiResponse<Folder>>('/api/folders', input)

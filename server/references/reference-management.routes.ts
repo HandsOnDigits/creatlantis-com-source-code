@@ -5,6 +5,10 @@ import { hashReferenceToken, isReferenceToken } from './reference-token'
 import { db } from '../../src/prisma/db'
 import { decryptDownloadToken } from './download-token-crypto'
 import { downloadOriginalBuffer } from '../storage/b2.staging'
+import {
+  permanentlyDeleteJournalFromReference,
+  permanentlyDeleteMediaFromReference,
+} from './reference-content-delete.service'
 
 import { downloadPublicObjectBuffer } from '../storage/b2.public'
 
@@ -429,6 +433,91 @@ router.post('/downloads/:id/revoke', async (req, res) => {
 
   return res.json({
     success: true,
+  })
+})
+
+// Permanently delete media through a download reference.
+router.delete('/downloads/:id/content', async (req, res) => {
+  const userId = req.auth!.userId
+  const id = req.params.id
+
+  if (!z.string().uuid().safeParse(id).success) {
+    return res.status(400).json({
+      error: 'Invalid download reference ID.',
+    })
+  }
+
+  const mediaId = await permanentlyDeleteMediaFromReference(
+    userId,
+    id,
+    'download',
+  )
+
+  if (!mediaId) {
+    return res.status(404).json({
+      error: 'Download reference or media not found.',
+    })
+  }
+
+  return res.json({
+    data: {
+      mediaId,
+      deleted: true,
+    },
+  })
+})
+
+// Permanently delete a journal through a journal reference.
+router.delete('/journals/:id/content', async (req, res) => {
+  const userId = req.auth!.userId
+  const id = req.params.id
+
+  if (!z.string().uuid().safeParse(id).success) {
+    return res.status(400).json({
+      error: 'Invalid journal reference ID.',
+    })
+  }
+
+  const postId = await permanentlyDeleteJournalFromReference(userId, id)
+
+  if (postId === null) {
+    return res.status(404).json({
+      error: 'Journal reference or post not found.',
+    })
+  }
+
+  return res.json({
+    data: {
+      postId,
+      deleted: true,
+    },
+  })
+})
+
+// Permanently delete media through an image reference.
+router.delete('/:id/content', async (req, res) => {
+  const userId = req.auth!.userId
+  const id = req.params.id
+
+  if (!z.string().uuid().safeParse(id).success) {
+    return res.status(400).json({
+      error: 'Invalid reference ID.',
+    })
+  }
+
+  const mediaId = await permanentlyDeleteMediaFromReference(userId, id, 'image')
+
+  if (!mediaId) {
+    return res.status(404).json({
+      error: 'Reference or media not found.',
+    })
+  }
+
+  return res.json({
+    data: {
+      mediaId,
+      deleted: true,
+    },
   })
 })
 

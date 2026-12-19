@@ -6,9 +6,17 @@ import { referencesApi } from '../../api/references'
 interface PrivateReferencesProps {
   references: FolderReferences
   onDeleted: (type: keyof FolderReferences, id: string) => void
+  onContentDeleted: (
+    result:
+      { kind: 'media'; mediaId: string } | { kind: 'journal'; postId: number },
+  ) => void
 }
 
-function PrivateReferences({ references, onDeleted }: PrivateReferencesProps) {
+function PrivateReferences({
+  references,
+  onDeleted,
+  onContentDeleted,
+}: PrivateReferencesProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,6 +45,55 @@ function PrivateReferences({ references, onDeleted }: PrivateReferencesProps) {
       onDeleted(type, id)
     } catch {
       setError('Could not delete this reference.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  async function deleteContent(
+    type: keyof FolderReferences,
+    id: string,
+    mediaId?: string,
+  ) {
+    if (deletingId) return
+
+    const isJournal = type === 'journals'
+
+    const confirmed = window.confirm(
+      isJournal
+        ? 'This permanently deletes the journal and all journal references. Attached images will remain. This cannot be undone.'
+        : 'This permanently deletes the original media and all image/download references to it. This cannot be undone.',
+    )
+
+    if (!confirmed) return
+
+    const key = `content:${type}:${id}`
+    setDeletingId(key)
+    setError(null)
+
+    try {
+      if (isJournal) {
+        const response = await referencesApi.deleteJournalContent(id)
+
+        onContentDeleted({
+          kind: 'journal',
+          postId: response.data.postId,
+        })
+      } else {
+        if (!mediaId) throw new Error('Missing media ID.')
+
+        const response =
+          type === 'downloads'
+            ? await referencesApi.deleteDownloadContent(id)
+            : await referencesApi.deleteMediaContent(id)
+
+        onContentDeleted({
+          kind: 'media',
+          mediaId: response.data.mediaId,
+        })
+      }
+    } catch {
+      setError('Could not permanently delete this content.')
     } finally {
       setDeletingId(null)
     }
@@ -129,6 +186,25 @@ function PrivateReferences({ references, onDeleted }: PrivateReferencesProps) {
                       className="cancel mt-1"
                     >
                       {deletingId === key ? 'Deleting...' : 'Delete reference'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void deleteContent(
+                          type,
+                          reference.id,
+                          'mediaId' in reference
+                            ? reference.mediaId
+                            : undefined,
+                        )
+                      }
+                      disabled={deletingId !== null}
+                      className="cancel"
+                    >
+                      {deletingId === `content:${type}:${reference.id}`
+                        ? 'Deleting content...'
+                        : 'Delete content permanently'}
                     </button>
                   </article>
                 )

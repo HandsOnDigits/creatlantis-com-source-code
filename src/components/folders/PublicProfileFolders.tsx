@@ -10,7 +10,6 @@ import {
 
 import { HorizontalHR } from '../HRLines'
 
-import PrivateReferences from './PrivateReferences'
 import PublicProfileFolderCards from './PublicProfileFolderCards'
 import PublicProfileFolderContents from './PublicProfileFolderContents'
 
@@ -36,6 +35,14 @@ function PublicProfileFolders({
   const [loadingContents, setLoadingContents] = useState(false)
   const [loadingMore, setLoadingMore] = useState<'posts' | 'media' | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const [deletingJournalId, setDeletingJournalId] = useState<number | null>(
+    null,
+  )
+  const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null)
+  const [deletingImagePostId, setDeletingImagePostId] = useState<number | null>(
+    null,
+  )
 
   const folderTree = useMemo(() => {
     const childrenByParent = new Map<string | null, Folder[]>()
@@ -206,34 +213,127 @@ function PublicProfileFolders({
     }
   }
 
+  async function deletePrivateReferenceJournal(postId: number) {
+    if (
+      !ownerMode ||
+      contents?.folder.systemType !== 'PRIVATE_REFERENCES' ||
+      deletingJournalId !== null
+    ) {
+      return
+    }
+
+    if (
+      !window.confirm(
+        'Permanently delete this journal? Attached images will remain. This cannot be undone.',
+      )
+    ) {
+      return
+    }
+
+    setDeletingJournalId(postId)
+    setError(null)
+
+    try {
+      await foldersApi.deletePrivateReferenceJournal(postId)
+
+      setContents((current) =>
+        current
+          ? {
+              ...current,
+              posts: current.posts.filter((post) => post.id !== postId),
+            }
+          : current,
+      )
+    } catch {
+      setError('Could not permanently delete this journal.')
+    } finally {
+      setDeletingJournalId(null)
+    }
+  }
+
+  async function deletePrivateReferenceImage(postId: number) {
+    if (
+      !ownerMode ||
+      contents?.folder.systemType !== 'PRIVATE_REFERENCES' ||
+      deletingImagePostId !== null
+    ) {
+      return
+    }
+
+    if (
+      !window.confirm(
+        'Permanently delete this image and its attached media files? This cannot be undone.',
+      )
+    ) {
+      return
+    }
+
+    setDeletingImagePostId(postId)
+    setError(null)
+
+    try {
+      await foldersApi.deletePrivateReferenceImage(postId)
+
+      setContents((current) =>
+        current
+          ? {
+              ...current,
+              posts: current.posts.filter((post) => post.id !== postId),
+            }
+          : current,
+      )
+    } catch {
+      setError(
+        'Could not permanently delete this image. Its media may still be used by a reference, download link, folder thumbnail, profile background, or another post.',
+      )
+    } finally {
+      setDeletingImagePostId(null)
+    }
+  }
+
+  async function deletePrivateReferenceMedia(mediaId: string) {
+    if (
+      !ownerMode ||
+      contents?.folder.systemType !== 'PRIVATE_REFERENCES' ||
+      deletingMediaId !== null
+    ) {
+      return
+    }
+
+    if (
+      !window.confirm(
+        'Permanently delete this media and its stored files? This cannot be undone. Media with existing references or post attachments cannot be deleted.',
+      )
+    ) {
+      return
+    }
+
+    setDeletingMediaId(mediaId)
+    setError(null)
+
+    try {
+      await foldersApi.deletePrivateReferenceMedia(mediaId)
+
+      setContents((current) =>
+        current
+          ? {
+              ...current,
+              media: current.media.filter((media) => media.id !== mediaId),
+            }
+          : current,
+      )
+    } catch {
+      setError('Could not permanently delete this media.')
+    } finally {
+      setDeletingMediaId(null)
+    }
+  }
+
   function renderContents() {
     if (!contents) return null
 
     return (
       <>
-        {ownerMode &&
-          contents.folder.systemType === 'PRIVATE_REFERENCES' &&
-          contents.references && (
-            <PrivateReferences
-              references={contents.references}
-              onDeleted={(type, id) => {
-                setContents((current) => {
-                  if (!current?.references) return current
-
-                  return {
-                    ...current,
-                    references: {
-                      ...current.references,
-                      [type]: current.references[type].filter(
-                        (reference) => reference.id !== id,
-                      ),
-                    },
-                  }
-                })
-              }}
-            />
-          )}
-
         <PublicProfileFolderContents
           contents={contents}
           pagination={pagination}
@@ -248,6 +348,23 @@ function PublicProfileFolders({
             })
           }}
           onLoadMore={(type) => void loadMore(type)}
+          canDeletePrivateReferenceJournals={
+            ownerMode && contents.folder.systemType === 'PRIVATE_REFERENCES'
+          }
+          onDeleteJournal={(postId) =>
+            void deletePrivateReferenceJournal(postId)
+          }
+          deletingJournalId={deletingJournalId}
+          canDeletePrivateReferenceMedia={
+            ownerMode && contents.folder.systemType === 'PRIVATE_REFERENCES'
+          }
+          onDeleteMedia={(mediaId) => void deletePrivateReferenceMedia(mediaId)}
+          deletingMediaId={deletingMediaId}
+          canDeletePrivateReferenceImages={
+            ownerMode && contents.folder.systemType === 'PRIVATE_REFERENCES'
+          }
+          onDeleteImage={(postId) => void deletePrivateReferenceImage(postId)}
+          deletingImagePostId={deletingImagePostId}
         />
       </>
     )
