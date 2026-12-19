@@ -287,7 +287,7 @@ function PublicProfileFolders({
               &#8592; Back
             </button>
 
-            <span className="text-sm opacity-60">{selectedFolder.name}</span>
+            <span className="big-text font-bold">{selectedFolder.name}</span>
           </div>
         )}
 
