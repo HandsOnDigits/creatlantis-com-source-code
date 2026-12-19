@@ -254,3 +254,56 @@ export async function getFolderAffectedMediaIds(
 
   return [...mediaIds]
 }
+
+export async function isJournalReferenceEligible(
+  database: Database,
+  postId: number,
+  ownerId: number,
+): Promise<boolean> {
+  const post = await database.orm.public.Post.where({
+    id: postId,
+    authorId: ownerId,
+    type: 'JOURNAL',
+    publicationStatus: 'APPROVED',
+  })
+    .select('id', 'thumbnailMediaId')
+    .first()
+
+  if (!post) {
+    return false
+  }
+
+  const postMedia = await database.orm.public.PostMedia.where({
+    postId,
+  }).all()
+
+  for (const item of postMedia) {
+    const media = await database.orm.public.Media.where({
+      id: item.mediaId,
+      userId: ownerId,
+      status: 'READY',
+    })
+      .select('id')
+      .first()
+
+    if (!media) {
+      return false
+    }
+  }
+
+  if (post.thumbnailMediaId) {
+    const thumbnail = await database.orm.public.Media.where({
+      id: post.thumbnailMediaId,
+      userId: ownerId,
+      status: 'READY',
+    })
+      .select('id')
+      .first()
+
+    if (!thumbnail) {
+      return false
+    }
+  }
+
+  return true
+}

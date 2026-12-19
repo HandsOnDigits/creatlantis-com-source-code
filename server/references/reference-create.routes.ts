@@ -7,7 +7,7 @@ import { getOrCreateReferenceThumbnail } from './reference-thumbnail.service'
 import { withMediaPublicationLock } from '../storage/media-publication-lock'
 import { encryptDownloadToken } from './download-token-crypto'
 
-import { isPostPubliclyEligible } from '../storage/content-visibility.service'
+import { isJournalReferenceEligible } from '../storage/content-visibility.service'
 
 const router = Router()
 
@@ -209,7 +209,7 @@ router.post('/journals/:postId', async (req, res) => {
       .select('id')
       .first()
 
-    if (!post || !(await isPostPubliclyEligible(db, post.id))) {
+    if (!post || !(await isJournalReferenceEligible(db, post.id, userId))) {
       return res.status(404).json({
         error: 'Eligible journal not found.',
       })
