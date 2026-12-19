@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import RichContent from '../RichContent'
+
 import { referencesApi, type JournalReference } from '../../api/references'
 import { getApiUrl } from '../../api/client'
 import type { Post, PostImage } from '../../api/posts'
@@ -127,13 +129,13 @@ export default function JournalReferencePreview({
                 </div>
               )}
 
-              {post.content && (
-                <div className="mt-4 wrap-break-word whitespace-pre-wrap">
-                  {post.content}
+              {post.contentHtml && (
+                <div className="mt-4">
+                  <RichContent html={post.contentHtml} />
                 </div>
               )}
 
-              {!post.content && images.length === 0 && (
+              {!post.contentHtml && images.length === 0 && (
                 <p className="mt-4 opacity-60">
                   This journal has no text or images.
                 </p>
