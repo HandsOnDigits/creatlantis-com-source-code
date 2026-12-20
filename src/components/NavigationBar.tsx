@@ -41,6 +41,8 @@ function NavigationBar({
 
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false)
 
+  const [isUploadMenuOpen, setIsUploadMenuOpen] = useState(false)
+
   const handleLogout = async () => {
     try {
       await logout()
@@ -50,12 +52,6 @@ function NavigationBar({
   }
 
   const navigate = useNavigate()
-  const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const path = e.target.value
-    if (path) {
-      navigate(path)
-    }
-  }
 
   // Read initial theme from document class or default to dark
   const [currentTheme, setCurrentTheme] = useState(() => {
@@ -129,19 +125,39 @@ function NavigationBar({
         />
       </div>
 
-      <div className="flex h-10 gap-4">
-        {/* Drop-down menu for uploads */}
-        <select
-          defaultValue=""
-          onChange={handleSelectChange}
-          className="submit w-30"
+      <div className="drop-down">
+        <button
+          type="button"
+          className="submit"
+          onClick={() => setIsUploadMenuOpen((open) => !open)}
+          aria-expanded={isUploadMenuOpen}
         >
-          <option value="" disabled>
-            Submit
-          </option>
-          <option value="/upload/image">Upload Image</option>
-          <option value="/upload/journal">Upload Journal</option>
-        </select>
+          Submit
+        </button>
+
+        <div className="drop-down-content">
+          <button
+            type="button"
+            onClick={() => {
+              setIsUploadMenuOpen(false)
+              navigate('/upload/image')
+            }}
+            className="submit"
+          >
+            Image
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsUploadMenuOpen(false)
+              navigate('/upload/journal')
+            }}
+            className="submit"
+          >
+            Journal
+          </button>
+        </div>
       </div>
 
       <div className="flex items-center gap-4">
