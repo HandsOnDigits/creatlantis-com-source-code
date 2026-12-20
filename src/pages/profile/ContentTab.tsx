@@ -115,6 +115,17 @@ function ContentTab({
     }
   }
 
+  useEffect(() => {
+    if (activePostId === null) return
+
+    const previousTouchAction = document.body.style.touchAction
+    document.body.style.touchAction = 'none'
+
+    return () => {
+      document.body.style.touchAction = previousTouchAction
+    }
+  }, [activePostId])
+
   async function handleDragEnd(event: DragEndEvent) {
     const postId = event.active.data.current?.postId
     const dropData = event.over?.data.current
@@ -246,6 +257,7 @@ function ContentTab({
     <DndContext
       sensors={sensors}
       collisionDetection={pointerWithin}
+      autoScroll={false}
       onDragStart={handleDragStart}
       onDragEnd={(event) => void handleDragEnd(event)}
       onDragCancel={() => setActivePostId(null)}
