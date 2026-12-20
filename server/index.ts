@@ -28,6 +28,7 @@ import foldersRoutes from './folders/folders.routes'
 import referencesRoutes from './references/references.routes'
 import inviteRoutes from './invites/invites.routes'
 import { startReferenceCleanup } from './references/references.cleanup'
+import { startAccountCleanup } from './auth/account.cleanup'
 
 import { closeReportSubmissionPool } from './reports/report-submission.service'
 
@@ -109,10 +110,9 @@ app.use(errorHandler)
 // Clean ups
 
 startMediaReservationCleanup()
-
 startNotificationCleanup()
-
 startReferenceCleanup()
+startAccountCleanup()
 
 // Start server
 const server = app.listen(port, () => {
