@@ -110,7 +110,9 @@ function InviteKeys() {
             after leaving this page or generating another key.
           </p>
 
-          <div className="mt-4 rounded border p-4 break-all">{inviteKey}</div>
+          <div className="bg-background-blend border-style p-4">
+            {inviteKey}
+          </div>
 
           <button type="button" onClick={handleCopy} className="login mt-4">
             {copied ? 'Copied!' : 'Copy invite key'}
