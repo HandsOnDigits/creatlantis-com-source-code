@@ -216,7 +216,7 @@ export default function PostsPage() {
                       title={`Open original: ${media.originalFilename}`}
                     >
                       <img
-                        src={media.variants[0]?.url ?? media.originalUrl}
+                        src={media.variants[0]?.url ?? media.originalUrl ?? ''}
                         alt={media.originalFilename}
                         className="h-40 w-40 rounded-lg border border-white/10 object-cover"
                       />

@@ -6,7 +6,11 @@ import { mainDb } from '../../src/prisma/main-db'
 import { requireMfaVerifiedAdmin } from '../middleware/auth.middleware'
 import { requireModerator } from '../middleware/require-moderator'
 
-import { createOriginalDownloadUrl } from '../../../server/storage/b2.client'
+import {
+  getPublicObjectUrl,
+  verifyPublicObject,
+} from '../../../server/storage/b2.public'
+
 import { renderContent } from '../../../server/utils/rendering'
 
 const router = Router()
@@ -82,7 +86,7 @@ router.get(
               })
                 .select(
                   'id',
-                  'originalKey',
+                  'publicOriginalKey',
                   'originalFilename',
                   'originalMimeType',
                   'originalSize',
@@ -97,21 +101,54 @@ router.get(
                 mediaId: record.id,
               })
                 .orderBy((variant) => variant.width.asc())
-                .select('width', 'height', 'format', 'objectKey')
+                .select('width', 'height', 'format', 'size', 'publicObjectKey')
                 .all()
 
-              const originalUrl = await createOriginalDownloadUrl(
-                record.originalKey,
-              )
+              const availableVariants: {
+                width: number
+                height: number
+                format: string
+                size: number
+                url: string
+              }[] = []
 
-              const signedVariants = await Promise.all(
-                variants.map(async (variant) => ({
+              for (const variant of variants) {
+                if (!variant.publicObjectKey) continue
+
+                const available = await verifyPublicObject(
+                  variant.publicObjectKey,
+                  Number(variant.size),
+                  `image/${variant.format.toLowerCase()}`,
+                )
+
+                if (!available) continue
+
+                availableVariants.push({
                   width: variant.width,
                   height: variant.height,
                   format: variant.format,
-                  url: await createOriginalDownloadUrl(variant.objectKey),
-                })),
-              )
+                  size: Number(variant.size),
+                  url: getPublicObjectUrl(variant.publicObjectKey),
+                })
+              }
+
+              let originalUrl: string | null = null
+
+              if (record.publicOriginalKey) {
+                const originalAvailable = await verifyPublicObject(
+                  record.publicOriginalKey,
+                  Number(record.originalSize),
+                  record.originalMimeType,
+                )
+
+                if (originalAvailable) {
+                  originalUrl = getPublicObjectUrl(record.publicOriginalKey)
+                }
+              }
+
+              if (availableVariants.length === 0 && !originalUrl) {
+                return null
+              }
 
               return {
                 id: record.id,
@@ -121,7 +158,7 @@ router.get(
                 width: record.width,
                 height: record.height,
                 originalUrl,
-                variants: signedVariants,
+                variants: availableVariants,
               }
             }),
           )

@@ -6,6 +6,8 @@ import { mainDb } from '../../src/prisma/main-db'
 import { requireMfaVerifiedAdmin } from '../middleware/auth.middleware'
 import { requireModerator } from '../middleware/require-moderator'
 
+import { verifyStagingObject } from '../../../server/storage/b2.staging'
+
 import { createOriginalDownloadUrl } from '../../../server/storage/b2.client'
 
 import { approveAvatar, rejectAvatar } from './avatar-approval.service'
@@ -82,9 +84,25 @@ router.get(
             .select('id', 'username', 'name', 'nameIsPublic')
             .first()
 
-          const previewUrl = avatar.stagingObjectKey
-            ? await createOriginalDownloadUrl(avatar.stagingObjectKey)
-            : null
+          let previewUrl: string | null = null
+
+          if (
+            avatar.stagingObjectKey &&
+            avatar.size !== null &&
+            avatar.mimeType
+          ) {
+            const available = await verifyStagingObject(
+              avatar.stagingObjectKey,
+              Number(avatar.size),
+              avatar.mimeType,
+            )
+
+            if (available) {
+              previewUrl = await createOriginalDownloadUrl(
+                avatar.stagingObjectKey,
+              )
+            }
+          }
 
           return {
             id: avatar.id,

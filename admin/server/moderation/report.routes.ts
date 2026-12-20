@@ -12,6 +12,14 @@ import {
   getPublicObjectUrl,
 } from '../../../server/storage/b2.client'
 
+import { verifyStagingObject } from '../../../server/storage/b2.staging'
+import { verifyPublicObject } from '../../../server/storage/b2.public'
+
+import {
+  isMediaFullyPubliclyEligible,
+  getPubliclyEligibleVariantIds,
+} from '../../../server/storage/content-visibility.service'
+
 import { renderContent } from '../../../server/utils/rendering'
 
 const router = Router()
@@ -31,6 +39,7 @@ async function getReportMediaPreview(
     .select(
       'id',
       'originalKey',
+      'originalFileId',
       'publicOriginalKey',
       'originalFilename',
       'originalMimeType',
@@ -62,33 +71,10 @@ async function getReportMediaPreview(
     }
   }
 
-  // Approved media lives in public storage.
-  if (publicationStatus === 'APPROVED') {
-    const variants = await mainDb.orm.public.MediaVariant.where({
-      mediaId: record.id,
-    })
-      .orderBy((variant) => variant.width.asc())
-      .select('width', 'height', 'format', 'publicObjectKey')
-      .all()
-
-    return {
-      ...base,
-      originalUrl: record.publicOriginalKey
-        ? getPublicObjectUrl(record.publicOriginalKey)
-        : null,
-      variants: variants
-        .filter((variant) => variant.publicObjectKey !== null)
-        .map((variant) => ({
-          width: variant.width,
-          height: variant.height,
-          format: variant.format,
-          url: getPublicObjectUrl(variant.publicObjectKey!),
-        })),
-    }
-  }
-
-  // Rejected media has had its staging objects deleted.
-  if (publicationStatus !== 'PENDING_APPROVAL') {
+  if (
+    publicationStatus !== 'APPROVED' &&
+    publicationStatus !== 'PENDING_APPROVAL'
+  ) {
     return {
       ...base,
       originalUrl: null,
@@ -96,25 +82,117 @@ async function getReportMediaPreview(
     }
   }
 
-  // Pending media still lives in private staging storage.
+  const fullyPublic =
+    publicationStatus === 'APPROVED' &&
+    (await isMediaFullyPubliclyEligible(mainDb, record.id))
+
+  const publiclyEligibleVariantIds = new Set(
+    fullyPublic
+      ? (
+          await mainDb.orm.public.MediaVariant.where({
+            mediaId: record.id,
+          })
+            .select('id')
+            .all()
+        ).map((variant) => variant.id)
+      : publicationStatus === 'APPROVED'
+        ? await getPubliclyEligibleVariantIds(mainDb, record.id)
+        : [],
+  )
+
+  let originalUrl: string | null = null
+
+  if (
+    fullyPublic &&
+    record.publicOriginalKey &&
+    record.originalSize !== null &&
+    record.originalMimeType
+  ) {
+    const available = await verifyPublicObject(
+      record.publicOriginalKey,
+      Number(record.originalSize),
+      record.originalMimeType,
+    )
+
+    if (available) {
+      originalUrl = getPublicObjectUrl(record.publicOriginalKey)
+    }
+  } else if (
+    record.originalFileId &&
+    record.originalSize !== null &&
+    record.originalMimeType
+  ) {
+    const available = await verifyStagingObject(
+      record.originalKey,
+      Number(record.originalSize),
+      record.originalMimeType,
+    )
+
+    if (available) {
+      originalUrl = await createOriginalDownloadUrl(record.originalKey)
+    }
+  }
+
   const variants = await mainDb.orm.public.MediaVariant.where({
     mediaId: record.id,
   })
     .orderBy((variant) => variant.width.asc())
-    .select('width', 'height', 'format', 'objectKey')
+    .select(
+      'id',
+      'width',
+      'height',
+      'format',
+      'size',
+      'objectKey',
+      'publicObjectKey',
+    )
     .all()
 
-  return {
-    ...base,
-    originalUrl: await createOriginalDownloadUrl(record.originalKey),
-    variants: await Promise.all(
-      variants.map(async (variant) => ({
+  const previewVariants = await Promise.all(
+    variants.map(async (variant) => {
+      const size = Number(variant.size)
+      const contentType = `image/${variant.format.toLowerCase()}`
+
+      if (publiclyEligibleVariantIds.has(variant.id)) {
+        if (!variant.publicObjectKey) return null
+
+        const available = await verifyPublicObject(
+          variant.publicObjectKey,
+          size,
+          contentType,
+        )
+
+        if (!available) return null
+
+        return {
+          width: variant.width,
+          height: variant.height,
+          format: variant.format,
+          url: getPublicObjectUrl(variant.publicObjectKey),
+        }
+      }
+
+      const available = await verifyStagingObject(
+        variant.objectKey,
+        size,
+        contentType,
+      )
+
+      if (!available) return null
+
+      return {
         width: variant.width,
         height: variant.height,
         format: variant.format,
         url: await createOriginalDownloadUrl(variant.objectKey),
-      })),
-    ),
+      }
+    }),
+  )
+
+  return {
+    ...base,
+    originalUrl,
+    variants: previewVariants.filter((variant) => variant !== null),
   }
 }
 
@@ -283,9 +361,27 @@ router.get(
             ? await mainDb.orm.public.UserAvatar.where({
                 userId: user.id,
               })
-                .select('publicObjectKey')
+                .select('publicObjectKey', 'size', 'mimeType')
                 .first()
             : null
+
+          let avatarUrl: string | null = null
+
+          if (
+            avatar?.publicObjectKey &&
+            avatar.size !== null &&
+            avatar.mimeType
+          ) {
+            const available = await verifyPublicObject(
+              avatar.publicObjectKey,
+              Number(avatar.size),
+              avatar.mimeType,
+            )
+
+            if (available) {
+              avatarUrl = getPublicObjectUrl(avatar.publicObjectKey)
+            }
+          }
 
           if (user) {
             target = {
@@ -294,9 +390,7 @@ router.get(
               name: user.nameIsPublic ? user.name : null,
               tagline: user.tagline,
               createdAt: user.createdAt,
-              avatarUrl: avatar?.publicObjectKey
-                ? getPublicObjectUrl(avatar.publicObjectKey)
-                : null,
+              avatarUrl,
             }
           }
         }
@@ -553,11 +647,33 @@ router.get(
             .select('id', 'username', 'name', 'nameIsPublic')
             .first()
 
-          const previewUrl = avatar.stagingObjectKey
-            ? await createOriginalDownloadUrl(avatar.stagingObjectKey)
-            : avatar.publicObjectKey
-              ? getPublicObjectUrl(avatar.publicObjectKey)
-              : null
+          let previewUrl: string | null = null
+
+          if (avatar.size !== null && avatar.mimeType) {
+            if (avatar.stagingObjectKey) {
+              const available = await verifyStagingObject(
+                avatar.stagingObjectKey,
+                Number(avatar.size),
+                avatar.mimeType,
+              )
+
+              if (available) {
+                previewUrl = await createOriginalDownloadUrl(
+                  avatar.stagingObjectKey,
+                )
+              }
+            } else if (avatar.publicObjectKey) {
+              const available = await verifyPublicObject(
+                avatar.publicObjectKey,
+                Number(avatar.size),
+                avatar.mimeType,
+              )
+
+              if (available) {
+                previewUrl = getPublicObjectUrl(avatar.publicObjectKey)
+              }
+            }
+          }
 
           target = {
             id: avatar.id,
