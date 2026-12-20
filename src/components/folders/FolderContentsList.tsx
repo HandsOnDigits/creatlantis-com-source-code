@@ -1,14 +1,17 @@
-﻿import type {
-  Folder,
-  FolderPost,
-  FolderMedia as FolderMediaItem,
-  FolderContentsPagination,
+﻿import {
+  type Folder,
+  type FolderPost,
+  type FolderMedia as FolderMediaItem,
+  type FolderContentsPagination,
 } from '../../api/index'
+
 import { HorizontalHR } from '../HRLines'
 
 import { Image, Journal } from '../PostElements'
 
 import OriginalDownloadLink from '../media/OriginalDownloadLink'
+import CreateShareLink from '../references/CreateShareLink'
+import { referencesApi } from '../../api/references'
 
 interface FolderContentsListProps {
   posts: FolderPost[]
@@ -34,6 +37,10 @@ interface FolderContentsListProps {
   onInlineFolderNameChange: (name: string) => void
   onCreateFolderRequest: (postId: number) => void
   onCreateFolderForPost: (postId: number) => void
+  deletingPostId: number | null
+  deletingMediaId: string | null
+  onDeletePost: (post: FolderPost) => void
+  onDeleteMedia: (item: FolderMediaItem) => void
 }
 
 type FolderContentItem =
@@ -63,6 +70,10 @@ function FolderContentsList({
   onInlineFolderNameChange,
   onCreateFolderRequest,
   onCreateFolderForPost,
+  deletingPostId,
+  deletingMediaId,
+  onDeletePost,
+  onDeleteMedia,
 }: FolderContentsListProps) {
   const items: FolderContentItem[] = [
     ...posts.map((item) => ({ kind: 'post' as const, item })),
@@ -136,6 +147,15 @@ function FolderContentsList({
                       </div>
 
                       <OriginalDownloadLink mediaId={post.images[0].id} />
+
+                      <CreateShareLink
+                        label="View image link"
+                        createLabel="Create view link"
+                        createdLabel="View image link created"
+                        showExpiry={false}
+                        disabled={movingPostId !== null}
+                        create={() => referencesApi.create(post.images[0].id)}
+                      />
                     </>
                   )}
 
@@ -143,6 +163,18 @@ function FolderContentsList({
                     <div className="line-clamp-5">
                       <Journal contentHtml={post.contentHtml ?? ''} />
                     </div>
+                  )}
+
+                  {post.type === 'JOURNAL' && (
+                    <CreateShareLink
+                      label="Read journal link expiry"
+                      createLabel="Create journal link"
+                      createdLabel="Journal link created"
+                      disabled={movingPostId !== null}
+                      create={(expiresIn) =>
+                        referencesApi.createJournal(post.id, expiresIn)
+                      }
+                    />
                   )}
 
                   <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
@@ -187,6 +219,21 @@ function FolderContentsList({
                       className="cancel"
                     >
                       {movingPostId === post.id ? 'Moving...' : 'Move'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onDeletePost(post)}
+                      disabled={
+                        deletingPostId !== null ||
+                        deletingMediaId !== null ||
+                        movingPostId !== null
+                      }
+                      className="delete"
+                    >
+                      {deletingPostId === post.id
+                        ? 'Deleting...'
+                        : 'Delete permanently'}
                     </button>
                   </div>
 
@@ -278,6 +325,34 @@ function FolderContentsList({
                 </p>
 
                 <OriginalDownloadLink mediaId={item.id} />
+
+                <CreateShareLink
+                  label="View image link"
+                  createLabel="Create view link"
+                  createdLabel="View image link created"
+                  showExpiry={false}
+                  disabled={
+                    movingPostId !== null ||
+                    deletingPostId !== null ||
+                    deletingMediaId !== null
+                  }
+                  create={() => referencesApi.create(item.id)}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => onDeleteMedia(item)}
+                  disabled={
+                    deletingMediaId !== null ||
+                    deletingPostId !== null ||
+                    movingPostId !== null
+                  }
+                  className="delete"
+                >
+                  {deletingMediaId === item.id
+                    ? 'Deleting...'
+                    : 'Delete permanently'}
+                </button>
               </article>
             )
           })}

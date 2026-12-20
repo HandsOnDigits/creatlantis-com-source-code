@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { foldersApi, type Folder, type FolderMedia } from '../../api/index'
+import {
+  foldersApi,
+  referencesApi,
+  type Folder,
+  type FolderMedia,
+} from '../../api/index'
 
 import FolderTree from '../folders/FolderTree'
 
@@ -8,12 +13,16 @@ interface JournalThumbnailPickerProps {
   folders: Folder[]
   selectedMediaId: string | null
   onSelect: (mediaId: string | null) => void
+  selectedReferenceId: string | null
+  onSelectReference: (referenceId: string | null) => void
 }
 
 function JournalThumbnailPicker({
   folders,
   selectedMediaId,
   onSelect,
+  selectedReferenceId,
+  onSelectReference,
 }: JournalThumbnailPickerProps) {
   const selectableFolders = useMemo(
     () =>
@@ -27,6 +36,11 @@ function JournalThumbnailPicker({
   const [images, setImages] = useState<FolderMedia[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const [referenceUrl, setReferenceUrl] = useState('')
+  const [resolvingReference, setResolvingReference] = useState(false)
+  const [referenceError, setReferenceError] = useState<string | null>(null)
+  const [referenceSuccess, setReferenceSuccess] = useState(false)
 
   useEffect(() => {
     if (!selectableFolders.some((folder) => folder.id === sourceFolderId)) {
@@ -90,14 +104,96 @@ function JournalThumbnailPicker({
     }
   }, [sourceFolderId])
 
+  async function handleUseReferenceUrl() {
+    const url = referenceUrl.trim()
+
+    if (!url || resolvingReference) return
+
+    try {
+      setResolvingReference(true)
+      setReferenceError(null)
+      setReferenceSuccess(false)
+
+      const response = await referencesApi.resolve(url)
+
+      if (!('mediaId' in response.data)) {
+        throw new Error('This URL is not a media reference.')
+      }
+
+      onSelect(null)
+      onSelectReference(response.data.id)
+
+      setReferenceSuccess(true)
+    } catch (err) {
+      console.error('Failed to resolve journal thumbnail reference:', err)
+      setReferenceError(
+        'Unable to use this reference URL. Make sure it is a valid, permanent CreAtlantis media reference.',
+      )
+    } finally {
+      setResolvingReference(false)
+    }
+  }
+
   return (
     <div className="flex w-full flex-col gap-3">
       <div>
         <h2 className="font-semibold">Journal thumbnail</h2>
         <p className="text-sm opacity-70">
-          Choose an existing image from one of your folders. This image will be
-          used as the journal cover without being added to its content.
+          Choose an existing image from one of your folders, or use a permanent
+          CreAtlantis media-reference URL. The image will be used as the journal
+          cover without being added to its content.
         </p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label
+          htmlFor="journal-thumbnail-reference-url"
+          className="text-sm font-semibold"
+        >
+          Use a reference URL
+        </label>
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="journal-thumbnail-reference-url"
+            type="url"
+            value={referenceUrl}
+            onChange={(event) => {
+              setReferenceUrl(event.target.value)
+              setReferenceError(null)
+              setReferenceSuccess(false)
+            }}
+            placeholder="Paste a permanent CreAtlantis media-reference URL"
+            className="border-hr-line bg-background min-w-0 flex-1 rounded-lg border p-3"
+          />
+
+          <button
+            type="button"
+            onClick={() => void handleUseReferenceUrl()}
+            disabled={!referenceUrl.trim() || resolvingReference}
+            className="submit"
+          >
+            {resolvingReference ? 'Checking...' : 'Use URL'}
+          </button>
+        </div>
+
+        {referenceError && (
+          <p role="alert" className="error-feedback text-sm">
+            {referenceError}
+          </p>
+        )}
+
+        {referenceSuccess && (
+          <p className="text-sm text-green-500">
+            Reference selected. Save the journal to apply it.
+          </p>
+        )}
+
+        {selectedReferenceId && !referenceSuccess && (
+          <p className="text-sm opacity-70">
+            A reference URL is currently selected.
+          </p>
+        )}
       </div>
 
       <div className="grid min-h-48 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -130,7 +226,12 @@ function JournalThumbnailPicker({
                   <button
                     key={image.id}
                     type="button"
-                    onClick={() => onSelect(selected ? null : image.id)}
+                    onClick={() => {
+                      onSelect(selected ? null : image.id)
+                      onSelectReference(null)
+                      setReferenceError(null)
+                      setReferenceSuccess(false)
+                    }}
                     aria-pressed={selected}
                     className={`flex min-w-0 flex-col gap-2 rounded-lg border p-2 text-left ${
                       selected ? 'border-primary' : 'border-white/10'
@@ -166,10 +267,15 @@ function JournalThumbnailPicker({
 
       <button
         type="button"
-        onClick={() => onSelect(null)}
-        aria-pressed={selectedMediaId === null}
+        onClick={() => {
+          onSelect(null)
+          onSelectReference(null)
+          setReferenceError(null)
+          setReferenceSuccess(false)
+        }}
+        aria-pressed={!selectedMediaId && !selectedReferenceId}
         className={`self-start rounded-lg border px-3 py-2 text-sm ${
-          selectedMediaId === null
+          !selectedMediaId && !selectedReferenceId
             ? 'border-primary text-primary'
             : 'border-white/10'
         }`}

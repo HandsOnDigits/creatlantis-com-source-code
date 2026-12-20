@@ -7,6 +7,8 @@ import {
   type Folder,
   type FolderContents,
   type FolderContentsPagination,
+  type FolderMedia as FolderMediaItem,
+  type FolderPost,
 } from '../../api/index'
 
 import { HorizontalHR } from '../HRLines'
@@ -73,6 +75,8 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
   >(null)
   const [inlineFolderName, setInlineFolderName] = useState('')
   const [creatingInlineFolder, setCreatingInlineFolder] = useState(false)
+  const [deletingPostId, setDeletingPostId] = useState<number | null>(null)
+  const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -401,6 +405,54 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
     }
   }
 
+  async function handleDeletePost(post: FolderPost) {
+    if (
+      deletingPostId !== null ||
+      !window.confirm(
+        `Permanently delete "${post.title || 'Untitled post'}"? This cannot be undone.`,
+      )
+    ) {
+      return
+    }
+
+    try {
+      setDeletingPostId(post.id)
+      setError(null)
+
+      await postsApi.delete(post.publicId)
+      await refreshContents()
+    } catch (err) {
+      console.error('Failed to delete post:', err)
+      setError('Unable to delete this post.')
+    } finally {
+      setDeletingPostId(null)
+    }
+  }
+
+  async function handleDeleteMedia(item: FolderMediaItem) {
+    if (
+      deletingMediaId !== null ||
+      !window.confirm(
+        `Permanently delete "${item.originalFilename}"? This cannot be undone.`,
+      )
+    ) {
+      return
+    }
+
+    try {
+      setDeletingMediaId(item.id)
+      setError(null)
+
+      await mediaApi.delete(item.id)
+      await refreshContents()
+    } catch (err) {
+      console.error('Failed to delete media:', err)
+      setError('Unable to delete this media.')
+    } finally {
+      setDeletingMediaId(null)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {showCreateForm && (
@@ -528,12 +580,6 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
 
           {selectedFolder && (
             <>
-              {contentsLoading && (
-                <p className="py-4 text-sm opacity-60">
-                  Loading folder contents...
-                </p>
-              )}
-
               {!contentsLoading && contents && (
                 <FolderContentsList
                   posts={contents.posts}
@@ -569,6 +615,10 @@ function ProfileFolders({ refreshKey }: ProfileFoldersProps) {
                   onCreateFolderForPost={(postId) =>
                     void handleCreateFolderForPost(postId)
                   }
+                  deletingPostId={deletingPostId}
+                  deletingMediaId={deletingMediaId}
+                  onDeletePost={(post) => void handleDeletePost(post)}
+                  onDeleteMedia={(item) => void handleDeleteMedia(item)}
                 />
               )}
             </>

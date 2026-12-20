@@ -21,6 +21,7 @@ export async function getPublicPostDetail(
       'createdAt',
       'authorId',
       'thumbnailMediaId',
+      'thumbnailReferenceId',
       'showTitleOnThumbnail',
       'contentWarningEnabled',
       'contentWarningText',
@@ -106,6 +107,7 @@ export async function getPublicPostDetail(
   const thumbnailMedia = post.thumbnailMediaId
     ? await db.orm.public.Media.where({
         id: post.thumbnailMediaId,
+        userId: post.authorId,
         status: 'READY',
       })
         .select('id', 'width', 'height', 'publicOriginalKey')
@@ -137,6 +139,49 @@ export async function getPublicPostDetail(
           format: variant.format,
           url: getMediaVariantUrl(variant.publicObjectKey!),
         })),
+    }
+  } else if (post.thumbnailReferenceId) {
+    const reference = await db.orm.public.MediaReference.where({
+      id: post.thumbnailReferenceId,
+      ownerId: post.authorId,
+      expiresAt: null,
+      revokedAt: null,
+    })
+      .select('id', 'mediaId', 'variantId')
+      .first()
+
+    if (reference?.variantId) {
+      const media = await db.orm.public.Media.where({
+        id: reference.mediaId,
+        userId: post.authorId,
+        status: 'READY',
+      })
+        .select('id', 'width', 'height')
+        .first()
+
+      const variant = await db.orm.public.MediaVariant.where({
+        id: reference.variantId,
+        mediaId: reference.mediaId,
+      })
+        .select('width', 'height', 'format', 'publicObjectKey')
+        .first()
+
+      if (media && variant?.publicObjectKey) {
+        thumbnail = {
+          id: media.id,
+          width: media.width,
+          height: media.height,
+          originalUrl: null,
+          variants: [
+            {
+              width: variant.width,
+              height: variant.height,
+              format: variant.format,
+              url: getMediaVariantUrl(variant.publicObjectKey),
+            },
+          ],
+        }
+      }
     }
   }
 

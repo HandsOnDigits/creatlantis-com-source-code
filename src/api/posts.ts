@@ -56,6 +56,7 @@ export interface Post {
   author?: PostAuthor | null
   images?: PostImage[]
   thumbnail?: PostImage | null
+  thumbnailReferenceId?: string | null
   showTitleOnThumbnail: boolean
 }
 
@@ -79,6 +80,7 @@ export interface CreatePostInput {
   triggerWarningCategories?: TriggerWarningCategory[]
   mediaIds?: string[]
   thumbnailMediaId?: string | null
+  thumbnailReferenceId?: string | null
   showTitleOnThumbnail?: boolean
   categoryIds?: number[]
   folderId?: string | null
@@ -94,6 +96,7 @@ export interface UpdatePostInput {
   tags?: string[]
   folderId?: string | null
   thumbnailMediaId?: string | null
+  thumbnailReferenceId?: string | null
   showTitleOnThumbnail?: boolean
   categoryIds?: number[]
 }
@@ -101,6 +104,7 @@ export interface UpdatePostInput {
 export interface EditablePost extends Post {
   publicationStatus: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'
   thumbnailMediaId: string | null
+  thumbnailReferenceId: string | null
   categories: {
     id: number
     name: string

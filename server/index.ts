@@ -28,11 +28,11 @@ import foldersRoutes from './folders/folders.routes'
 import referencesRoutes from './references/references.routes'
 import inviteRoutes from './invites/invites.routes'
 import { startReferenceCleanup } from './references/references.cleanup'
-import { startAccountCleanup } from './auth/account.cleanup'
 
 import { closeReportSubmissionPool } from './reports/report-submission.service'
 
 import { startMediaReservationCleanup } from './media/media.cleanup'
+import { startAccountCleanup } from './auth/account.cleanup'
 
 const app = express()
 const port = Number(process.env['API_PORT'] ?? 3000)

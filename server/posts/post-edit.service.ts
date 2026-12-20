@@ -21,7 +21,7 @@ export async function updatePost(
   const lockClient = await mainQueryPool.connect()
   let advisoryLockAcquired = false
   let destroyLockClient = false
-  let mediaIdsToReconcile = new Set<string>()
+  const mediaIdsToReconcile = new Set<string>()
 
   try {
     await lockClient.query('SELECT pg_advisory_lock($1, $2)', [
@@ -52,6 +52,7 @@ export async function updatePost(
           'publicationStatus',
           'folderId',
           'thumbnailMediaId',
+          'thumbnailReferenceId',
           'showTitleOnThumbnail',
         )
         .first()
@@ -85,10 +86,35 @@ export async function updatePost(
         throw new PostAlreadyInFolderError()
       }
 
-      if (
-        data.thumbnailMediaId !== undefined &&
-        data.thumbnailMediaId !== null
-      ) {
+      // Resolve the final thumbnail selection.
+      // A non-null media ID selects media and clears the reference.
+      // A non-null reference ID selects a reference and clears media.
+      // Explicit null without another selection clears the thumbnail.
+      // Omitting both fields preserves the current thumbnail.
+      const hasThumbnailMediaUpdate = data.thumbnailMediaId !== undefined
+      const hasThumbnailReferenceUpdate =
+        data.thumbnailReferenceId !== undefined
+
+      if (data.thumbnailMediaId != null && data.thumbnailReferenceId != null) {
+        throw new InvalidPostThumbnailError()
+      }
+
+      let finalThumbnailMediaId = existingPost.thumbnailMediaId
+      let finalThumbnailReferenceId = existingPost.thumbnailReferenceId
+
+      if (data.thumbnailMediaId != null) {
+        finalThumbnailMediaId = data.thumbnailMediaId
+        finalThumbnailReferenceId = null
+      } else if (data.thumbnailReferenceId != null) {
+        finalThumbnailMediaId = null
+        finalThumbnailReferenceId = data.thumbnailReferenceId
+      } else if (hasThumbnailMediaUpdate || hasThumbnailReferenceUpdate) {
+        finalThumbnailMediaId = null
+        finalThumbnailReferenceId = null
+      }
+
+      // Validate a selected media thumbnail.
+      if (data.thumbnailMediaId != null) {
         if (existingPost.type !== 'JOURNAL') {
           throw new InvalidPostThumbnailError()
         }
@@ -106,12 +132,58 @@ export async function updatePost(
         }
       }
 
+      // Validate a selected reference thumbnail.
+      let newThumbnailReferenceMediaId: string | null = null
+
+      if (data.thumbnailReferenceId != null) {
+        if (existingPost.type !== 'JOURNAL') {
+          throw new InvalidPostThumbnailError()
+        }
+
+        const reference = await tx.orm.public.MediaReference.where({
+          id: data.thumbnailReferenceId,
+          ownerId: userId,
+          expiresAt: null,
+          revokedAt: null,
+        })
+          .select('id', 'mediaId', 'variantId')
+          .first()
+
+        if (!reference || !reference.variantId) {
+          throw new InvalidPostThumbnailError()
+        }
+
+        const media = await tx.orm.public.Media.where({
+          id: reference.mediaId,
+          userId,
+          status: 'READY',
+        })
+          .select('id')
+          .first()
+
+        if (!media) {
+          throw new InvalidPostThumbnailError()
+        }
+
+        const variant = await tx.orm.public.MediaVariant.where({
+          id: reference.variantId,
+          mediaId: reference.mediaId,
+        })
+          .select('id', 'publicObjectKey')
+          .first()
+
+        if (!variant?.publicObjectKey) {
+          throw new InvalidPostThumbnailError()
+        }
+
+        newThumbnailReferenceMediaId = reference.mediaId
+      }
+
+      // The title overlay requires a journal thumbnail.
       if (data.showTitleOnThumbnail === true) {
         if (
           existingPost.type !== 'JOURNAL' ||
-          (data.thumbnailMediaId !== undefined
-            ? data.thumbnailMediaId === null
-            : existingPost.thumbnailMediaId === null)
+          (!finalThumbnailMediaId && !finalThumbnailReferenceId)
         ) {
           throw new InvalidPostThumbnailError()
         }
@@ -142,12 +214,31 @@ export async function updatePost(
         mediaIdsToReconcile.add(item.mediaId)
       }
 
+      // Reconcile old and new media-backed thumbnails.
       if (existingPost.thumbnailMediaId) {
         mediaIdsToReconcile.add(existingPost.thumbnailMediaId)
       }
 
-      if (data.thumbnailMediaId) {
-        mediaIdsToReconcile.add(data.thumbnailMediaId)
+      if (finalThumbnailMediaId) {
+        mediaIdsToReconcile.add(finalThumbnailMediaId)
+      }
+
+      // Reconcile media associated with the previous reference thumbnail.
+      if (existingPost.thumbnailReferenceId) {
+        const previousReference = await tx.orm.public.MediaReference.where({
+          id: existingPost.thumbnailReferenceId,
+        })
+          .select('mediaId')
+          .first()
+
+        if (previousReference) {
+          mediaIdsToReconcile.add(previousReference.mediaId)
+        }
+      }
+
+      // Reconcile media associated with the new reference thumbnail.
+      if (newThumbnailReferenceMediaId) {
+        mediaIdsToReconcile.add(newThumbnailReferenceMediaId)
       }
 
       // Update only explicitly supplied scalar fields.
@@ -160,6 +251,7 @@ export async function updatePost(
         triggerWarningCategories?: UpdatePostInput['triggerWarningCategories']
         folderId?: string | null
         thumbnailMediaId?: string | null
+        thumbnailReferenceId?: string | null
         showTitleOnThumbnail?: boolean
       } = {}
 
@@ -191,16 +283,23 @@ export async function updatePost(
         postUpdate.folderId = data.folderId
       }
 
-      if (data.thumbnailMediaId !== undefined) {
-        postUpdate.thumbnailMediaId = data.thumbnailMediaId
-
-        if (data.thumbnailMediaId === null) {
-          postUpdate.showTitleOnThumbnail = false
-        }
+      // Update both thumbnail columns together to keep them mutually exclusive.
+      if (hasThumbnailMediaUpdate || hasThumbnailReferenceUpdate) {
+        postUpdate.thumbnailMediaId = finalThumbnailMediaId
+        postUpdate.thumbnailReferenceId = finalThumbnailReferenceId
       }
 
       if (data.showTitleOnThumbnail !== undefined) {
         postUpdate.showTitleOnThumbnail = data.showTitleOnThumbnail
+      }
+
+      // Clearing the thumbnail also clears its title overlay.
+      if (
+        (hasThumbnailMediaUpdate || hasThumbnailReferenceUpdate) &&
+        !finalThumbnailMediaId &&
+        !finalThumbnailReferenceId
+      ) {
+        postUpdate.showTitleOnThumbnail = false
       }
 
       if (Object.keys(postUpdate).length > 0) {
@@ -319,6 +418,7 @@ export async function updatePost(
           'publicationStatus',
           'folderId',
           'thumbnailMediaId',
+          'thumbnailReferenceId',
           'showTitleOnThumbnail',
         )
         .first()

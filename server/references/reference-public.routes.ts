@@ -48,14 +48,63 @@ async function isJournalReferenceMedia(
   const post = await db.orm.public.Post.where({
     id: reference.postId,
     authorId: reference.ownerId,
-    thumbnailMediaId: mediaId,
     type: 'JOURNAL',
     publicationStatus: 'APPROVED',
+    thumbnailMediaId: mediaId,
   })
     .select('id')
     .first()
 
   return Boolean(post)
+}
+
+async function isJournalReferenceThumbnailVariant(
+  reference: NonNullable<Awaited<ReturnType<typeof getActiveJournalReference>>>,
+  mediaId: string,
+  variantId: string,
+): Promise<boolean> {
+  const post = await db.orm.public.Post.where({
+    id: reference.postId,
+    authorId: reference.ownerId,
+    type: 'JOURNAL',
+    publicationStatus: 'APPROVED',
+  })
+    .select('thumbnailReferenceId')
+    .first()
+
+  if (!post?.thumbnailReferenceId) return false
+
+  const thumbnailReference = await db.orm.public.MediaReference.where({
+    id: post.thumbnailReferenceId,
+    ownerId: reference.ownerId,
+    mediaId,
+    expiresAt: null,
+    revokedAt: null,
+    variantId,
+  })
+    .select('id')
+    .first()
+
+  if (!thumbnailReference) return false
+
+  const media = await db.orm.public.Media.where({
+    id: mediaId,
+    userId: reference.ownerId,
+    status: 'READY',
+  })
+    .select('id')
+    .first()
+
+  if (!media) return false
+
+  const variant = await db.orm.public.MediaVariant.where({
+    id: variantId,
+    mediaId,
+  })
+    .select('id', 'publicObjectKey')
+    .first()
+
+  return Boolean(variant?.publicObjectKey)
 }
 
 function sendJournalImage(
@@ -322,7 +371,25 @@ router.get('/journal/:token/variants/:variantId', async (req, res) => {
       return
     }
 
-    if (!(await isJournalReferenceMedia(reference, variant.mediaId))) {
+    const hasFullMediaAccess = await isJournalReferenceMedia(
+      reference,
+      variant.mediaId,
+    )
+
+    const isSelectedThumbnail =
+      !hasFullMediaAccess &&
+      (await isJournalReferenceThumbnailVariant(
+        reference,
+        variant.mediaId,
+        variant.id,
+      ))
+
+    if (!hasFullMediaAccess && !isSelectedThumbnail) {
+      res.sendStatus(404)
+      return
+    }
+
+    if (isSelectedThumbnail && !variant.publicObjectKey) {
       res.sendStatus(404)
       return
     }

@@ -5,13 +5,18 @@ import { db } from '../../src/prisma/db'
 import { mainQueryPool } from '../db/main-query.pool'
 
 import { requireAuth } from '../auth/auth.middleware'
+
 import {
   createOriginalDownloadUrl,
   createOriginalUploadUrl,
   deleteOriginalObject,
+  deletePublicObject,
   getOriginalObjectMetadata,
   getPublicObjectUrl,
 } from '../storage/b2.client'
+
+import { withMediaPublicationLock } from '../storage/media-publication-lock'
+
 import { isMediaPubliclyEligible } from '../storage/content-visibility.service'
 
 const router = Router()
@@ -610,6 +615,114 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
       status: 'UPLOADED',
     },
   })
+})
+
+// Permanently delete standalone media and all its stored objects.
+router.delete('/:id', requireAuth, async (req, res) => {
+  const mediaId = req.params.id
+  const userId = req.auth?.userId
+
+  if (!userId) {
+    return res.status(401).json({
+      error: 'Authentication required',
+    })
+  }
+
+  if (
+    typeof mediaId !== 'string' ||
+    !z.string().uuid().safeParse(mediaId).success
+  ) {
+    return res.status(400).json({
+      error: 'Invalid media ID',
+    })
+  }
+
+  try {
+    const result = await withMediaPublicationLock(userId, async () => {
+      const media = await db.orm.public.Media.where({
+        id: mediaId,
+        userId,
+      }).first()
+
+      if (!media) {
+        return 'NOT_FOUND' as const
+      }
+
+      // Never delete media that belongs to a post.
+      const postMedia = await db.orm.public.PostMedia.where({
+        mediaId,
+      }).first()
+
+      if (postMedia) {
+        return 'ATTACHED_TO_POST' as const
+      }
+
+      // DELETING is also accepted so a failed deletion can be retried.
+      if (media.status !== 'DELETING') {
+        await db.orm.public.Media.where({
+          id: mediaId,
+          userId,
+        }).update({
+          status: 'DELETING',
+        })
+      }
+
+      const variants = await db.orm.public.MediaVariant.where({
+        mediaId,
+      }).all()
+
+      // stagingCleanedAt means the staging original and variants
+      // have already been cleaned up.
+      if (!media.stagingCleanedAt) {
+        await deleteOriginalObject(media.originalKey)
+
+        for (const variant of variants) {
+          await deleteOriginalObject(variant.objectKey)
+        }
+      }
+
+      if (media.publicOriginalKey) {
+        await deletePublicObject(media.publicOriginalKey)
+      }
+
+      for (const variant of variants) {
+        if (variant.publicObjectKey) {
+          await deletePublicObject(variant.publicObjectKey)
+        }
+      }
+
+      // Relations configured with onDelete: Cascade / SetNull
+      // are handled by the database.
+      await db.orm.public.Media.where({
+        id: mediaId,
+        userId,
+        status: 'DELETING',
+      }).delete()
+
+      return 'DELETED' as const
+    })
+
+    if (result === 'NOT_FOUND') {
+      return res.status(404).json({
+        error: 'Media not found',
+      })
+    }
+
+    if (result === 'ATTACHED_TO_POST') {
+      return res.status(409).json({
+        error: 'Media attached to a post cannot be deleted independently.',
+      })
+    }
+
+    return res.status(204).send()
+  } catch (error) {
+    console.error('Failed to permanently delete media:', error)
+
+    // Keep DELETING status so the operation can be retried.
+    return res.status(500).json({
+      error: 'Failed to permanently delete media. Please try again.',
+    })
+  }
 })
 
 export default router

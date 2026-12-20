@@ -3,6 +3,8 @@
 import {
   foldersApi,
   profilesApi,
+  mediaApi,
+  postsApi,
   type Folder,
   type FolderContents,
   type FolderContentsPagination,
@@ -213,18 +215,14 @@ function PublicProfileFolders({
     }
   }
 
-  async function deletePrivateReferenceJournal(postId: number) {
-    if (
-      !ownerMode ||
-      contents?.folder.systemType !== 'PRIVATE_REFERENCES' ||
-      deletingJournalId !== null
-    ) {
-      return
-    }
+  async function deleteJournal(postId: number) {
+    const post = contents?.posts.find((item) => item.id === postId)
+
+    if (!ownerMode || !post || deletingJournalId !== null) return
 
     if (
       !window.confirm(
-        'Permanently delete this journal? Attached images will remain. This cannot be undone.',
+        `Permanently delete "${post.title || 'Untitled journal'}"? This cannot be undone.`,
       )
     ) {
       return
@@ -234,35 +232,32 @@ function PublicProfileFolders({
     setError(null)
 
     try {
-      await foldersApi.deletePrivateReferenceJournal(postId)
+      await postsApi.delete(post.publicId)
 
       setContents((current) =>
         current
           ? {
               ...current,
-              posts: current.posts.filter((post) => post.id !== postId),
+              posts: current.posts.filter((item) => item.id !== postId),
             }
           : current,
       )
-    } catch {
+    } catch (error) {
+      console.error('Failed to delete journal:', error)
       setError('Could not permanently delete this journal.')
     } finally {
       setDeletingJournalId(null)
     }
   }
 
-  async function deletePrivateReferenceImage(postId: number) {
-    if (
-      !ownerMode ||
-      contents?.folder.systemType !== 'PRIVATE_REFERENCES' ||
-      deletingImagePostId !== null
-    ) {
-      return
-    }
+  async function deleteImagePost(postId: number) {
+    const post = contents?.posts.find((item) => item.id === postId)
+
+    if (!ownerMode || !post || deletingImagePostId !== null) return
 
     if (
       !window.confirm(
-        'Permanently delete this image and its attached media files? This cannot be undone.',
+        `Permanently delete "${post.title || 'Untitled image post'}"? This cannot be undone.`,
       )
     ) {
       return
@@ -272,37 +267,30 @@ function PublicProfileFolders({
     setError(null)
 
     try {
-      await foldersApi.deletePrivateReferenceImage(postId)
+      await postsApi.delete(post.publicId)
 
       setContents((current) =>
         current
           ? {
               ...current,
-              posts: current.posts.filter((post) => post.id !== postId),
+              posts: current.posts.filter((item) => item.id !== postId),
             }
           : current,
       )
-    } catch {
-      setError(
-        'Could not permanently delete this image. Its media may still be used by a reference, download link, folder thumbnail, profile background, or another post.',
-      )
+    } catch (error) {
+      console.error('Failed to delete image post:', error)
+      setError('Could not permanently delete this image post.')
     } finally {
       setDeletingImagePostId(null)
     }
   }
 
-  async function deletePrivateReferenceMedia(mediaId: string) {
-    if (
-      !ownerMode ||
-      contents?.folder.systemType !== 'PRIVATE_REFERENCES' ||
-      deletingMediaId !== null
-    ) {
-      return
-    }
+  async function deleteMedia(mediaId: string) {
+    if (!ownerMode || deletingMediaId !== null) return
 
     if (
       !window.confirm(
-        'Permanently delete this media and its stored files? This cannot be undone. Media with existing references or post attachments cannot be deleted.',
+        'Permanently delete this media and its stored files? This cannot be undone.',
       )
     ) {
       return
@@ -312,17 +300,18 @@ function PublicProfileFolders({
     setError(null)
 
     try {
-      await foldersApi.deletePrivateReferenceMedia(mediaId)
+      await mediaApi.delete(mediaId)
 
       setContents((current) =>
         current
           ? {
               ...current,
-              media: current.media.filter((media) => media.id !== mediaId),
+              media: current.media.filter((item) => item.id !== mediaId),
             }
           : current,
       )
-    } catch {
+    } catch (error) {
+      console.error('Failed to delete media:', error)
       setError('Could not permanently delete this media.')
     } finally {
       setDeletingMediaId(null)
@@ -348,22 +337,14 @@ function PublicProfileFolders({
             })
           }}
           onLoadMore={(type) => void loadMore(type)}
-          canDeletePrivateReferenceJournals={
-            ownerMode && contents.folder.systemType === 'PRIVATE_REFERENCES'
-          }
-          onDeleteJournal={(postId) =>
-            void deletePrivateReferenceJournal(postId)
-          }
+          canDeletePrivateReferenceJournals={ownerMode}
+          onDeleteJournal={(postId) => void deleteJournal(postId)}
           deletingJournalId={deletingJournalId}
-          canDeletePrivateReferenceMedia={
-            ownerMode && contents.folder.systemType === 'PRIVATE_REFERENCES'
-          }
-          onDeleteMedia={(mediaId) => void deletePrivateReferenceMedia(mediaId)}
+          canDeletePrivateReferenceMedia={ownerMode}
+          onDeleteMedia={(mediaId) => void deleteMedia(mediaId)}
           deletingMediaId={deletingMediaId}
-          canDeletePrivateReferenceImages={
-            ownerMode && contents.folder.systemType === 'PRIVATE_REFERENCES'
-          }
-          onDeleteImage={(postId) => void deletePrivateReferenceImage(postId)}
+          canDeletePrivateReferenceImages={ownerMode}
+          onDeleteImage={(postId) => void deleteImagePost(postId)}
           deletingImagePostId={deletingImagePostId}
         />
       </>

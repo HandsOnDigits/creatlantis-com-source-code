@@ -1169,6 +1169,13 @@
                   "kind": "scalar"
                 }
               },
+              "showTitleOnThumbnail": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "sortOrder": {
                 "nullable": false,
                 "type": {
@@ -1392,6 +1399,9 @@
                 },
                 "parentId": {
                   "column": "parentId"
+                },
+                "showTitleOnThumbnail": {
+                  "column": "showTitleOnThumbnail"
                 },
                 "sortOrder": {
                   "column": "sortOrder"
@@ -2317,6 +2327,21 @@
                   "namespace": "public"
                 }
               },
+              "thumbnailForPosts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "thumbnailReferenceId"
+                  ]
+                },
+                "to": {
+                  "model": "Post",
+                  "namespace": "public"
+                }
+              },
               "variant": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -2854,6 +2879,13 @@
                   "kind": "scalar"
                 }
               },
+              "thumbnailReferenceId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "title": {
                 "nullable": false,
                 "type": {
@@ -3067,6 +3099,22 @@
                   "namespace": "public"
                 }
               },
+              "thumbnailReference": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "thumbnailReferenceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "MediaReference",
+                  "namespace": "public"
+                }
+              },
               "views": {
                 "cardinality": "1:N",
                 "on": {
@@ -3129,6 +3177,9 @@
                 },
                 "thumbnailMediaId": {
                   "column": "thumbnailMediaId"
+                },
+                "thumbnailReferenceId": {
+                  "column": "thumbnailReferenceId"
                 },
                 "title": {
                   "column": "title"
@@ -6196,6 +6247,15 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "showTitleOnThumbnail": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "sortOrder": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -7799,6 +7859,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "thumbnailReferenceId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "title": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -7902,6 +7967,26 @@
                     "namespaceId": "public",
                     "tableName": "Media"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Post_thumbnailReferenceId_idx_829be06d"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "thumbnailReferenceId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Post"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaReference"
+                  }
                 }
               ],
               "indexes": [
@@ -7927,6 +8012,14 @@
                   ],
                   "name": "Post_thumbnailMediaId_idx_60206f05",
                   "prefix": "Post_thumbnailMediaId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "thumbnailReferenceId"
+                  ],
+                  "name": "Post_thumbnailReferenceId_idx_829be06d",
+                  "prefix": "Post_thumbnailReferenceId_idx",
                   "unique": false
                 }
               ],
@@ -9846,7 +9939,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "07e7e7d7888806955b217068a1281de3179fb37318c8e9bfcc17c5f240c4a7f3"
+    "storageHash": "73f2cad70b2ef534153095d071f03a507375a1d0a38b2050d9268d6b9f1cde16"
   },
   "execution": {
     "executionHash": "b8a9dfd042cf6e25720b897b5ac7a76f98a31f48ebdf312fe3ac4fd99d78b372",

@@ -19,6 +19,7 @@ export async function createPost(userId: number, data: CreatePostInput) {
     triggerWarningCategories,
     mediaIds,
     thumbnailMediaId,
+    thumbnailReferenceId,
     showTitleOnThumbnail,
     categoryIds,
     tags,
@@ -32,7 +33,10 @@ export async function createPost(userId: number, data: CreatePostInput) {
   let destroyLockClient = false
 
   try {
-    if (showTitleOnThumbnail && (type !== 'JOURNAL' || !thumbnailMediaId)) {
+    const hasThumbnail =
+      Boolean(thumbnailMediaId) || Boolean(thumbnailReferenceId)
+
+    if (showTitleOnThumbnail && (type !== 'JOURNAL' || !hasThumbnail)) {
       throw new InvalidPostThumbnailError()
     }
 
@@ -57,7 +61,7 @@ export async function createPost(userId: number, data: CreatePostInput) {
         }
       }
 
-      // Validate that every media file belongs to the user and is READY.
+      // Validate that every attached media file belongs to the user and is READY.
       for (const mediaId of mediaIds) {
         const media = await tx.orm.public.Media.where({
           id: mediaId,
@@ -72,8 +76,12 @@ export async function createPost(userId: number, data: CreatePostInput) {
         }
       }
 
-      // Validate the optional journal thumbnail.
+      // Validate the optional journal thumbnail media.
       if (thumbnailMediaId) {
+        if (type !== 'JOURNAL' || thumbnailReferenceId) {
+          throw new InvalidPostThumbnailError()
+        }
+
         const thumbnail = await tx.orm.public.Media.where({
           id: thumbnailMediaId,
           userId,
@@ -83,6 +91,49 @@ export async function createPost(userId: number, data: CreatePostInput) {
           .first()
 
         if (!thumbnail) {
+          return null
+        }
+      }
+
+      // Validate the optional journal thumbnail reference.
+      if (thumbnailReferenceId) {
+        if (type !== 'JOURNAL' || thumbnailMediaId) {
+          throw new InvalidPostThumbnailError()
+        }
+
+        const reference = await tx.orm.public.MediaReference.where({
+          id: thumbnailReferenceId,
+          ownerId: userId,
+          expiresAt: null,
+          revokedAt: null,
+        })
+          .select('id', 'mediaId', 'variantId')
+          .first()
+
+        if (!reference) {
+          return null
+        }
+
+        const referencedMedia = await tx.orm.public.Media.where({
+          id: reference.mediaId,
+          userId,
+          status: 'READY',
+        })
+          .select('id')
+          .first()
+
+        if (!referencedMedia) {
+          return null
+        }
+
+        const variant = await tx.orm.public.MediaVariant.where({
+          id: reference.variantId,
+          mediaId: reference.mediaId,
+        })
+          .select('id', 'publicObjectKey')
+          .first()
+
+        if (!variant?.publicObjectKey) {
           return null
         }
       }
@@ -121,6 +172,7 @@ export async function createPost(userId: number, data: CreatePostInput) {
         authorId: userId,
         folderId: folderId ?? null,
         thumbnailMediaId: thumbnailMediaId ?? null,
+        thumbnailReferenceId: thumbnailReferenceId ?? null,
         showTitleOnThumbnail: showTitleOnThumbnail ?? false,
         publicationStatus: 'PENDING_APPROVAL',
       })

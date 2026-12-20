@@ -64,37 +64,37 @@ function CreateShareLink({
   }
 
   return (
-    <div
-      className={`flex min-w-0 items-center justify-between gap-2 ${className}`}
-    >
-      <label className="opacity-70">{label}</label>
+    <div className={`flex min-w-0 flex-col gap-2 ${className}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="text-sm opacity-70">{label}</label>
 
-      {showExpiry && (
-        <select
-          value={expiresIn ?? 'never'}
-          onChange={(event) => {
-            const value = event.target.value
-            setExpiresIn(
-              value === 'never' ? null : (value as MediaReferenceExpiry),
-            )
-            setUrl('')
-            setCopied(false)
-          }}
-          className="bg-background-blend border-style p-2"
-          disabled={loading || disabled}
-        >
-          <option value="1h">1 hour</option>
-          <option value="24h">24 hours</option>
-          <option value="7d">7 days</option>
-          <option value="never">Never</option>
-        </select>
-      )}
+        {showExpiry && (
+          <select
+            value={expiresIn ?? 'never'}
+            onChange={(event) => {
+              const value = event.target.value
+              setExpiresIn(
+                value === 'never' ? null : (value as MediaReferenceExpiry),
+              )
+              setUrl('')
+              setCopied(false)
+            }}
+            className="bg-background-blend border-style p-2"
+            disabled={loading || disabled}
+          >
+            <option value="1h">1 hour</option>
+            <option value="24h">24 hours</option>
+            <option value="7d">7 days</option>
+            <option value="never">Never</option>
+          </select>
+        )}
+      </div>
 
       <button
         type="button"
         onClick={() => void createLink()}
         disabled={loading || disabled}
-        className="edit"
+        className="edit self-start"
       >
         {loading ? 'Creating link...' : createLabel}
       </button>

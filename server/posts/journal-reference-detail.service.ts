@@ -26,6 +26,7 @@ export async function getJournalReferenceDetail(
       'createdAt',
       'authorId',
       'thumbnailMediaId',
+      'thumbnailReferenceId',
       'showTitleOnThumbnail',
       'contentWarningEnabled',
       'contentWarningText',
@@ -100,37 +101,80 @@ export async function getJournalReferenceDetail(
     }),
   )
 
-  const thumbnailMedia = post.thumbnailMediaId
-    ? await db.orm.public.Media.where({
-        id: post.thumbnailMediaId,
+  let thumbnail = null
+
+  if (post.thumbnailMediaId) {
+    const media = await db.orm.public.Media.where({
+      id: post.thumbnailMediaId,
+      userId: ownerId,
+      status: 'READY',
+    })
+      .select('id', 'width', 'height')
+      .first()
+
+    if (media) {
+      const variants = await db.orm.public.MediaVariant.where({
+        mediaId: media.id,
+      })
+        .orderBy((variant) => variant.width.asc())
+        .select('id', 'width', 'height', 'format')
+        .all()
+
+      thumbnail = {
+        id: media.id,
+        width: media.width,
+        height: media.height,
+        originalUrl: `/api/references/journal/${token}/media/${media.id}`,
+        variants: variants.map((variant) => ({
+          width: variant.width,
+          height: variant.height,
+          format: variant.format,
+          url: `/api/references/journal/${token}/variants/${variant.id}`,
+        })),
+      }
+    }
+  } else if (post.thumbnailReferenceId) {
+    const reference = await db.orm.public.MediaReference.where({
+      id: post.thumbnailReferenceId,
+      ownerId,
+      expiresAt: null,
+      revokedAt: null,
+    })
+      .select('id', 'mediaId', 'variantId')
+      .first()
+
+    if (reference?.variantId) {
+      const media = await db.orm.public.Media.where({
+        id: reference.mediaId,
         userId: ownerId,
         status: 'READY',
       })
         .select('id', 'width', 'height')
         .first()
-    : null
 
-  let thumbnail = null
+      const variant = await db.orm.public.MediaVariant.where({
+        id: reference.variantId,
+        mediaId: reference.mediaId,
+      })
+        .select('id', 'width', 'height', 'format', 'publicObjectKey')
+        .first()
 
-  if (thumbnailMedia) {
-    const variants = await db.orm.public.MediaVariant.where({
-      mediaId: thumbnailMedia.id,
-    })
-      .orderBy((variant) => variant.width.asc())
-      .select('id', 'width', 'height', 'format')
-      .all()
-
-    thumbnail = {
-      id: thumbnailMedia.id,
-      width: thumbnailMedia.width,
-      height: thumbnailMedia.height,
-      originalUrl: `/api/references/journal/${token}/media/${thumbnailMedia.id}`,
-      variants: variants.map((variant) => ({
-        width: variant.width,
-        height: variant.height,
-        format: variant.format,
-        url: `/api/references/journal/${token}/variants/${variant.id}`,
-      })),
+      if (media && variant?.publicObjectKey) {
+        thumbnail = {
+          id: media.id,
+          width: variant.width,
+          height: variant.height,
+          originalUrl: null,
+          variants: [
+            {
+              width: variant.width,
+              height: variant.height,
+              format: variant.format,
+              url: `/api/references/journal/${token}/variants/${variant.id}`,
+            },
+          ],
+        }
+      }
     }
   }
 

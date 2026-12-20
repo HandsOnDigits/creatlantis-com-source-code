@@ -332,12 +332,12 @@ model Media {
   postMedia  PostMedia[]
   references MediaReference[]
 
-  folder              Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
-  folderId            String?
-  thumbnailForFolders Folder[] @relation("FolderThumbnail")
+  folder   Folder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  folderId String?
 
-  profileBackgrounds ProfileCustomization[] @relation("ProfileBackgroundMedia")
-  thumbnailForPosts  Post[]                 @relation("PostThumbnail")
+  thumbnailForFolders Folder[]               @relation("FolderThumbnail")
+  profileBackgrounds  ProfileCustomization[] @relation("ProfileBackgroundMedia")
+  thumbnailForPosts   Post[]                 @relation("PostThumbnail")
 
   @@index([userId, createdAt])
   @@index([status, nextAttemptAt])
@@ -386,6 +386,7 @@ model MediaReference {
 
   createdAt           TimestamptzString      @default(now())
   thumbnailForFolders Folder[]               @relation("FolderThumbnailReference")
+  thumbnailForPosts   Post[]                 @relation("PostThumbnailReference")
   profileBackgrounds  ProfileCustomization[] @relation("ProfileBackgroundReference")
 
   @@index([ownerId, createdAt])
@@ -472,8 +473,6 @@ model Post {
 
   media PostMedia[]
 
-  journalReferences JournalReference[]
-
   categories CategoryPost[]
   tags       PostTag[]
 
@@ -483,15 +482,23 @@ model Post {
   views     PostView[]
   comments  Comment[]
 
-  folder              Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
-  folderId            String?
-  thumbnailForFolders Folder[] @relation("FolderThumbnailPost")
+  folder   Folder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  folderId String?
+
+  journalReferences JournalReference[]
 
   thumbnailMediaId     String?
-  thumbnailMedia       Media?  @relation("PostThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  thumbnailMedia       Media?          @relation("PostThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  thumbnailReferenceId String?
+  thumbnailReference   MediaReference? @relation("PostThumbnailReference", fields: [thumbnailReferenceId], references: [id], onDelete: SetNull)
+
   showTitleOnThumbnail Boolean @default(false)
 
+  // Folders that use this journal as their thumbnail.
+  thumbnailForFolders Folder[] @relation("FolderThumbnailPost")
+
   @@index([thumbnailMediaId])
+  @@index([thumbnailReferenceId])
 }
 
 model PostMedia {
@@ -786,17 +793,21 @@ model Folder {
   parentId String?
   children Folder[] @relation("FolderHierarchy")
 
-  name                 String
-  description          String?
-  visibility           FolderVisibility  @default(PRIVATE)
-  sortOrder            Int               @default(0)
+  name        String
+  description String?
+  visibility  FolderVisibility @default(PRIVATE)
+  sortOrder   Int              @default(0)
+
   thumbnailMediaId     String?
-  thumbnailMedia       Media?            @relation("FolderThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  thumbnailMedia       Media?          @relation("FolderThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
   thumbnailReferenceId String?
-  thumbnailReference   MediaReference?   @relation("FolderThumbnailReference", fields: [thumbnailReferenceId], references: [id], onDelete: SetNull)
+  thumbnailReference   MediaReference? @relation("FolderThumbnailReference", fields: [thumbnailReferenceId], references: [id], onDelete: SetNull)
   thumbnailPostId      Int?
-  thumbnailPost        Post?             @relation("FolderThumbnailPost", fields: [thumbnailPostId], references: [id], onDelete: SetNull)
-  systemType           FolderSystemType?
+  thumbnailPost        Post?           @relation("FolderThumbnailPost", fields: [thumbnailPostId], references: [id], onDelete: SetNull)
+
+  showTitleOnThumbnail Boolean @default(false)
+
+  systemType FolderSystemType?
 
   posts              Post[]
   media              Media[]

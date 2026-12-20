@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'07e7e7d7888806955b217068a1281de3179fb37318c8e9bfcc17c5f240c4a7f3'>;
+  StorageHashBase<'73f2cad70b2ef534153095d071f03a507375a1d0a38b2050d9268d6b9f1cde16'>;
 export type ExecutionHash =
   ExecutionHashBase<'b8a9dfd042cf6e25720b897b5ac7a76f98a31f48ebdf312fe3ac4fd99d78b372'>;
 export type ProfileHash =
@@ -747,6 +747,7 @@ export namespace Models {
     name: FieldOutputTypes['public']['Folder']['name'];
     ownerId: FieldOutputTypes['public']['Folder']['ownerId'];
     parentId: FieldOutputTypes['public']['Folder']['parentId'];
+    showTitleOnThumbnail: FieldOutputTypes['public']['Folder']['showTitleOnThumbnail'];
     sortOrder: FieldOutputTypes['public']['Folder']['sortOrder'];
     systemType: FieldOutputTypes['public']['Folder']['systemType'];
     thumbnailMediaId: FieldOutputTypes['public']['Folder']['thumbnailMediaId'];
@@ -873,9 +874,15 @@ export namespace Models {
     owner: public_User;
     profileBackgrounds: public_ProfileCustomization[];
     thumbnailForFolders: public_Folder[];
+    thumbnailForPosts: public_Post[];
     variant: public_MediaVariant;
     readonly [RelationKeys]?:
-      'media' | 'owner' | 'profileBackgrounds' | 'thumbnailForFolders' | 'variant';
+      | 'media'
+      | 'owner'
+      | 'profileBackgrounds'
+      | 'thumbnailForFolders'
+      | 'thumbnailForPosts'
+      | 'variant';
   };
   export type public_MediaVariant = {
     createdAt: FieldOutputTypes['public']['MediaVariant']['createdAt'];
@@ -931,6 +938,7 @@ export namespace Models {
     reviewedByAdminId: FieldOutputTypes['public']['Post']['reviewedByAdminId'];
     showTitleOnThumbnail: FieldOutputTypes['public']['Post']['showTitleOnThumbnail'];
     thumbnailMediaId: FieldOutputTypes['public']['Post']['thumbnailMediaId'];
+    thumbnailReferenceId: FieldOutputTypes['public']['Post']['thumbnailReferenceId'];
     title: FieldOutputTypes['public']['Post']['title'];
     triggerWarningCategories: FieldOutputTypes['public']['Post']['triggerWarningCategories'];
     type: FieldOutputTypes['public']['Post']['type'];
@@ -946,6 +954,7 @@ export namespace Models {
     tags: public_PostTag[];
     thumbnailForFolders: public_Folder[];
     thumbnailMedia: public_Media | null;
+    thumbnailReference: public_MediaReference | null;
     views: public_PostView[];
     readonly [RelationKeys]?:
       | 'author'
@@ -959,6 +968,7 @@ export namespace Models {
       | 'tags'
       | 'thumbnailForFolders'
       | 'thumbnailMedia'
+      | 'thumbnailReference'
       | 'views';
   };
   export type public_PostFavorite = {
@@ -1895,6 +1905,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly showTitleOnThumbnail: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                   readonly many: false;
                 };
                 readonly sortOrder: {
@@ -3125,6 +3145,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly thumbnailReferenceId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly title: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -3179,6 +3205,12 @@ type ContractBase = Omit<
                   readonly columns: readonly ['thumbnailMediaId'];
                   readonly unique: false;
                 },
+                {
+                  readonly name: 'Post_thumbnailReferenceId_idx_829be06d';
+                  readonly prefix: 'Post_thumbnailReferenceId_idx';
+                  readonly columns: readonly ['thumbnailReferenceId'];
+                  readonly unique: false;
+                },
               ];
               foreignKeys: readonly [
                 {
@@ -3214,6 +3246,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Media';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Post';
+                    readonly columns: readonly ['thumbnailReferenceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MediaReference';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -5324,6 +5368,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly showTitleOnThumbnail: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly sortOrder: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -5463,6 +5511,7 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly ownerId: { readonly column: 'ownerId' };
                 readonly parentId: { readonly column: 'parentId' };
+                readonly showTitleOnThumbnail: { readonly column: 'showTitleOnThumbnail' };
                 readonly sortOrder: { readonly column: 'sortOrder' };
                 readonly systemType: { readonly column: 'systemType' };
                 readonly thumbnailMediaId: { readonly column: 'thumbnailMediaId' };
@@ -6056,6 +6105,14 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['thumbnailReferenceId'];
                 };
               };
+              readonly thumbnailForPosts: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['thumbnailReferenceId'];
+                };
+              };
               readonly variant: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -6374,6 +6431,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly thumbnailReferenceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly title: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -6517,6 +6578,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly thumbnailReference: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MediaReference';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['thumbnailReferenceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly views: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -6548,6 +6621,7 @@ type ContractBase = Omit<
                 readonly reviewedByAdminId: { readonly column: 'reviewedByAdminId' };
                 readonly showTitleOnThumbnail: { readonly column: 'showTitleOnThumbnail' };
                 readonly thumbnailMediaId: { readonly column: 'thumbnailMediaId' };
+                readonly thumbnailReferenceId: { readonly column: 'thumbnailReferenceId' };
                 readonly title: { readonly column: 'title' };
                 readonly triggerWarningCategories: { readonly column: 'triggerWarningCategories' };
                 readonly type: { readonly column: 'type' };

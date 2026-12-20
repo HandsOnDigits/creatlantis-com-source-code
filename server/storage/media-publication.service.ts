@@ -3,7 +3,8 @@ import type { db } from '../../src/prisma/db'
 
 import {
   getFolderAffectedMediaIds,
-  isMediaPubliclyEligible,
+  getPubliclyEligibleVariantIds,
+  isMediaFullyPubliclyEligible,
 } from './content-visibility.service'
 
 import {
@@ -241,9 +242,97 @@ export async function transferMediaToPublic(
   }).update({ stagingCleanedAt: new Date().toISOString() })
 }
 
+export async function transferSelectedVariantsToPublic(
+  database: Database,
+  mediaId: string,
+  variantIds: string[],
+): Promise<void> {
+  const { media, variants } = await getMediaTransferRecord(
+    database,
+    mediaId,
+    true,
+  )
+
+  const selectedIds = new Set(variantIds)
+
+  for (const variant of variants) {
+    if (!selectedIds.has(variant.id)) {
+      continue
+    }
+
+    let publicKey = variant.publicObjectKey
+
+    if (!publicKey) {
+      const extension = variant.format === 'WEBP' ? 'webp' : 'avif'
+      const candidate = createPublicObjectKey(
+        media.id,
+        'variants',
+        `${variant.width}.${extension}`,
+      )
+
+      await database.orm.public.MediaVariant.where({
+        id: variant.id,
+        publicObjectKey: null,
+      }).update({ publicObjectKey: candidate })
+
+      const updated = await database.orm.public.MediaVariant.where({
+        id: variant.id,
+      })
+        .select('publicObjectKey')
+        .first()
+
+      if (!updated?.publicObjectKey) {
+        throw new Error(
+          `Could not reserve the public key for variant ${variant.id}.`,
+        )
+      }
+
+      publicKey = updated.publicObjectKey
+    }
+
+    const contentType = variant.format === 'WEBP' ? 'image/webp' : 'image/avif'
+
+    const exists = await verifyPublicObject(
+      publicKey,
+      Number(variant.size),
+      contentType,
+    )
+
+    if (exists) {
+      continue
+    }
+
+    const buffer = await downloadOriginalBuffer(
+      variant.objectKey,
+      MAX_ORIGINAL_SIZE,
+    )
+
+    if (BigInt(buffer.byteLength) !== variant.size) {
+      throw new Error(
+        `Variant ${variant.id} size does not match its database record.`,
+      )
+    }
+
+    await uploadPublicObject(publicKey, buffer, contentType)
+
+    const verified = await verifyPublicObject(
+      publicKey,
+      buffer.byteLength,
+      contentType,
+    )
+
+    if (!verified) {
+      throw new Error(
+        `Public variant ${variant.id} could not be verified after upload.`,
+      )
+    }
+  }
+}
+
 export async function revokeMediaFromPublic(
   database: Database,
   mediaId: string,
+  preserveVariantIds: string[] = [],
 ): Promise<void> {
   const { media, variants } = await getMediaTransferRecord(
     database,
@@ -297,7 +386,9 @@ export async function revokeMediaFromPublic(
     }
   }
 
-  // Restore every missing variant before revoking any public objects.
+  const preservedIds = new Set(preserveVariantIds)
+
+  // Restore every missing variant to staging before deleting public copies.
   for (const variant of variants) {
     const contentType = variant.format === 'WEBP' ? 'image/webp' : 'image/avif'
     const size = Number(variant.size)
@@ -340,7 +431,7 @@ export async function revokeMediaFromPublic(
     }
   }
 
-  // All staging objects are now verified. Public copies can be removed.
+  // All staging objects are now verified. Remove the public original.
   if (media.publicOriginalKey) {
     await deletePublicObject(media.publicOriginalKey)
 
@@ -350,8 +441,9 @@ export async function revokeMediaFromPublic(
     }).update({ publicOriginalKey: null })
   }
 
+  // Remove public variants except those explicitly preserved.
   for (const variant of variants) {
-    if (!variant.publicObjectKey) {
+    if (!variant.publicObjectKey || preservedIds.has(variant.id)) {
       continue
     }
 
@@ -380,13 +472,33 @@ export async function reconcileMediaPublication(
   const withLock = await resolveMediaPublicationLock(lock)
 
   await withLock(media.userId, async () => {
-    const eligible = await isMediaPubliclyEligible(database, mediaId)
+    const fullyEligible = await isMediaFullyPubliclyEligible(database, mediaId)
 
-    if (eligible) {
+    if (fullyEligible) {
       await transferMediaToPublic(database, mediaId)
-    } else {
-      await revokeMediaFromPublic(database, mediaId)
+      return
     }
+
+    const selectedVariantIds = await getPubliclyEligibleVariantIds(
+      database,
+      mediaId,
+    )
+
+    if (selectedVariantIds.length > 0) {
+      // Restore staging first, then remove the original and unrelated
+      // public variants while preserving the selected thumbnail variants.
+      await revokeMediaFromPublic(database, mediaId, selectedVariantIds)
+
+      await transferSelectedVariantsToPublic(
+        database,
+        mediaId,
+        selectedVariantIds,
+      )
+
+      return
+    }
+
+    await revokeMediaFromPublic(database, mediaId)
   })
 }
 
@@ -406,9 +518,13 @@ export async function recoverMissingMediaPublicObjects(
   const withLock = await resolveMediaPublicationLock(lock)
 
   await withLock(owner.userId, async () => {
-    const eligible = await isMediaPubliclyEligible(database, mediaId)
+    const fullyEligible = await isMediaFullyPubliclyEligible(database, mediaId)
 
-    if (!eligible) {
+    const selectedVariantIds = fullyEligible
+      ? []
+      : await getPubliclyEligibleVariantIds(database, mediaId)
+
+    if (!fullyEligible && selectedVariantIds.length === 0) {
       return
     }
 
@@ -418,25 +534,35 @@ export async function recoverMissingMediaPublicObjects(
       true,
     )
 
-    if (!media.publicOriginalKey) {
-      throw new Error(
-        `Cannot recover media ${mediaId}: public original key is missing.`,
+    if (fullyEligible) {
+      if (!media.publicOriginalKey) {
+        throw new Error(
+          `Cannot recover media ${mediaId}: public original key is missing.`,
+        )
+      }
+
+      const originalExists = await verifyPublicObject(
+        media.publicOriginalKey,
+        Number(media.originalSize),
+        media.originalMimeType,
       )
+
+      if (!originalExists) {
+        throw new Error(
+          `Public original is missing for media ${mediaId}. Staging recovery is disabled.`,
+        )
+      }
     }
 
-    const originalExists = await verifyPublicObject(
-      media.publicOriginalKey,
-      Number(media.originalSize),
-      media.originalMimeType,
-    )
-
-    if (!originalExists) {
-      throw new Error(
-        `Public original is missing for media ${mediaId}. Staging recovery is disabled.`,
-      )
-    }
+    const requiredVariantIds = fullyEligible
+      ? new Set(variants.map((variant) => variant.id))
+      : new Set(selectedVariantIds)
 
     for (const variant of variants) {
+      if (!requiredVariantIds.has(variant.id)) {
+        continue
+      }
+
       if (!variant.publicObjectKey) {
         throw new Error(
           `Cannot verify media ${mediaId}: public key is missing for variant ${variant.id}.`,
@@ -489,7 +615,7 @@ export async function cleanupEligibleMediaStaging(
   const withLock = await resolveMediaPublicationLock(lock)
 
   return withLock(owner.userId, async () => {
-    if (!(await isMediaPubliclyEligible(database, mediaId))) {
+    if (!(await isMediaFullyPubliclyEligible(database, mediaId))) {
       return false
     }
 

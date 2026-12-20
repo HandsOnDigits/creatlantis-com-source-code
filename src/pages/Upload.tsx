@@ -78,6 +78,9 @@ function Upload() {
   const [selectedFolderId, setSelectedFolderId] = useState('')
 
   const [thumbnailMediaId, setThumbnailMediaId] = useState<string | null>(null)
+  const [thumbnailReferenceId, setThumbnailReferenceId] = useState<
+    string | null
+  >(null)
   const [showTitleOnThumbnail, setShowTitleOnThumbnail] = useState(false)
 
   useEffect(() => {
@@ -152,6 +155,7 @@ function Upload() {
   useEffect(() => {
     if (type !== PostType.Journal) {
       setThumbnailMediaId(null)
+      setThumbnailReferenceId(null)
       setShowTitleOnThumbnail(false)
     }
   }, [type])
@@ -215,8 +219,11 @@ function Upload() {
         folderId: selectedFolderId || null,
         thumbnailMediaId:
           postType === PostType.Journal ? thumbnailMediaId : null,
+        thumbnailReferenceId:
+          postType === PostType.Journal ? thumbnailReferenceId : null,
         showTitleOnThumbnail:
-          postType === PostType.Journal && thumbnailMediaId
+          postType === PostType.Journal &&
+          Boolean(thumbnailMediaId || thumbnailReferenceId)
             ? showTitleOnThumbnail
             : false,
       })
@@ -234,6 +241,7 @@ function Upload() {
       setTriggerWarningCategories([])
       setFile(null)
       setThumbnailMediaId(null)
+      setThumbnailReferenceId(null)
       setShowTitleOnThumbnail(false)
 
       const fileInput = document.getElementById(
@@ -483,7 +491,28 @@ function Upload() {
                     setShowTitleOnThumbnail(false)
                   }
                 }}
+                selectedReferenceId={thumbnailReferenceId}
+                onSelectReference={(referenceId) => {
+                  setThumbnailReferenceId(referenceId)
+
+                  if (!referenceId) {
+                    setShowTitleOnThumbnail(false)
+                  }
+                }}
               />
+
+              {(thumbnailMediaId || thumbnailReferenceId) && (
+                <label className="flex cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={showTitleOnThumbnail}
+                    onChange={(event) =>
+                      setShowTitleOnThumbnail(event.target.checked)
+                    }
+                  />
+                  Show title on thumbnail
+                </label>
+              )}
 
               {thumbnailMediaId && (
                 <label className="flex cursor-pointer items-center gap-3">

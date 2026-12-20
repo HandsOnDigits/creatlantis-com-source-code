@@ -38,6 +38,9 @@ function EditPost() {
 
   const [folders, setFolders] = useState<Folder[]>([])
   const [thumbnailMediaId, setThumbnailMediaId] = useState<string | null>(null)
+  const [thumbnailReferenceId, setThumbnailReferenceId] = useState<
+    string | null
+  >(null)
   const [showTitleOnThumbnail, setShowTitleOnThumbnail] = useState(false)
 
   const [loading, setLoading] = useState(true)
@@ -71,6 +74,7 @@ function EditPost() {
         setCategories(categoryResponse.data)
         setFolders(folderResponse.data)
         setThumbnailMediaId(loadedPost.thumbnailMediaId)
+        setThumbnailReferenceId(loadedPost.thumbnailReferenceId ?? null)
         setShowTitleOnThumbnail(loadedPost.showTitleOnThumbnail)
         setTitle(loadedPost.title)
         setContent(loadedPost.content ?? '')
@@ -125,8 +129,11 @@ function EditPost() {
           .filter(Boolean),
         categoryIds: selectedCategoryIds,
         thumbnailMediaId: post.type === 'JOURNAL' ? thumbnailMediaId : null,
+        thumbnailReferenceId:
+          post.type === 'JOURNAL' ? thumbnailReferenceId : null,
         showTitleOnThumbnail:
-          post.type === 'JOURNAL' && thumbnailMediaId
+          post.type === 'JOURNAL' &&
+          Boolean(thumbnailMediaId || thumbnailReferenceId)
             ? showTitleOnThumbnail
             : false,
       })
@@ -274,9 +281,11 @@ function EditPost() {
                     setShowTitleOnThumbnail(false)
                   }
                 }}
+                selectedReferenceId={thumbnailReferenceId}
+                onSelectReference={setThumbnailReferenceId}
               />
 
-              {thumbnailMediaId && (
+              {(thumbnailMediaId || thumbnailReferenceId) && (
                 <label className="flex cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"

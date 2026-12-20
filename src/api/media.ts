@@ -264,4 +264,8 @@ export const mediaApi = {
       `/api/media${search ? `?${search}` : ''}`,
     )
   },
+
+  async delete(id: string) {
+    return api.delete<void>(`/api/media/${id}`)
+  },
 }

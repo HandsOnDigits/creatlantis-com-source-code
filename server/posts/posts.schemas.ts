@@ -41,6 +41,7 @@ export const createPostSchema = z
     mediaIds: z.array(z.string().uuid()).max(20).default([]),
     thumbnailMediaId: z.string().uuid().nullable().optional(),
     showTitleOnThumbnail: z.boolean().optional(),
+    thumbnailReferenceId: z.string().uuid().nullable().optional(),
     categoryIds: z.array(z.number().int().positive()).max(50).default([]),
     folderId: z.string().uuid().nullable().optional(),
     tags: z
@@ -80,10 +81,6 @@ export const createPostSchema = z
     message: 'Duplicate media IDs are not allowed',
     path: ['mediaIds'],
   })
-  .refine((data) => data.type === 'JOURNAL' || data.thumbnailMediaId == null, {
-    message: 'Only journal posts can have a thumbnail',
-    path: ['thumbnailMediaId'],
-  })
   .refine(
     (data) => data.type === 'JOURNAL' || data.showTitleOnThumbnail !== true,
     {
@@ -93,7 +90,26 @@ export const createPostSchema = z
   )
   .refine(
     (data) =>
-      data.showTitleOnThumbnail !== true || data.thumbnailMediaId != null,
+      data.type === 'JOURNAL' ||
+      (data.thumbnailMediaId == null && data.thumbnailReferenceId == null),
+    {
+      message: 'Only journal posts can have a thumbnail',
+      path: ['thumbnailReferenceId'],
+    },
+  )
+  .refine(
+    (data) =>
+      data.thumbnailMediaId == null || data.thumbnailReferenceId == null,
+    {
+      message: 'Only one thumbnail source can be selected',
+      path: ['thumbnailReferenceId'],
+    },
+  )
+  .refine(
+    (data) =>
+      data.showTitleOnThumbnail !== true ||
+      (data.type === 'JOURNAL' &&
+        (data.thumbnailMediaId != null || data.thumbnailReferenceId != null)),
     {
       message: 'A thumbnail is required to show the title on it',
       path: ['showTitleOnThumbnail'],
@@ -123,6 +139,7 @@ export const updatePostSchema = z
     triggerWarningCategories: triggerWarningCategoriesSchema.optional(),
 
     thumbnailMediaId: z.string().uuid().nullable().optional(),
+    thumbnailReferenceId: z.string().uuid().nullable().optional(),
     showTitleOnThumbnail: z.boolean().optional(),
 
     tags: z
@@ -176,7 +193,7 @@ export class PostAlreadyInFolderError extends Error {
 
 export class InvalidPostThumbnailError extends Error {
   constructor() {
-    super('Invalid thumbnail media ID.')
+    super('Invalid thumbnail media or reference.')
     this.name = 'InvalidPostThumbnailError'
   }
 }
