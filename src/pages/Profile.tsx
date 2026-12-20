@@ -520,40 +520,42 @@ function Profile() {
           />
         )}
 
-        {/* Content tab */}
-        {activeTab === 'content' && (
-          <ContentTab
-            posts={contentPosts}
-            loading={contentLoading}
-            hasMore={contentHasMore}
-            showFolders={isOwnProfile}
-            username={username ?? ''}
-            onLoadMore={loadMoreContent}
-            onPostMoved={(postId) => {
-              removeContentPost(postId)
-              setFolderRefreshKey((current) => current + 1)
-            }}
-            onPostDeleted={(postId) => {
-              removeContentPost(postId)
-              setFolderRefreshKey((current) => current + 1)
-            }}
-            folderRefreshKey={folderRefreshKey}
-          />
-        )}
+        <div className="bg-bg">
+          {/* Content tab */}
+          {activeTab === 'content' && (
+            <ContentTab
+              posts={contentPosts}
+              loading={contentLoading}
+              hasMore={contentHasMore}
+              showFolders={isOwnProfile}
+              username={username ?? ''}
+              onLoadMore={loadMoreContent}
+              onPostMoved={(postId) => {
+                removeContentPost(postId)
+                setFolderRefreshKey((current) => current + 1)
+              }}
+              onPostDeleted={(postId) => {
+                removeContentPost(postId)
+                setFolderRefreshKey((current) => current + 1)
+              }}
+              folderRefreshKey={folderRefreshKey}
+            />
+          )}
 
-        {/* Faves tab */}
-        {activeTab === 'faves' && showFaves && (
-          <ContentTab
-            posts={favoritePosts}
-            loading={favoritesLoading}
-            hasMore={false}
-            onLoadMore={() => {}}
-            emptyMessage="No favorite posts yet."
-            onPostMoved={() => {}}
-            onPostDeleted={() => {}}
-            folderRefreshKey={folderRefreshKey}
-          />
-        )}
+          {/* Faves tab */}
+          {activeTab === 'faves' && showFaves && (
+            <ContentTab
+              posts={favoritePosts}
+              loading={favoritesLoading}
+              hasMore={false}
+              onLoadMore={() => {}}
+              emptyMessage="No favorite posts yet."
+              onPostMoved={() => {}}
+              onPostDeleted={() => {}}
+              folderRefreshKey={folderRefreshKey}
+            />
+          )}
+        </div>
 
         {/* References tab */}
         {activeTab === 'references' && isOwnProfile && <ReferencesTab />}

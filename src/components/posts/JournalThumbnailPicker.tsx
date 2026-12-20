@@ -233,11 +233,11 @@ function JournalThumbnailPicker({
                       setReferenceSuccess(false)
                     }}
                     aria-pressed={selected}
-                    className={`flex min-w-0 flex-col gap-2 rounded-lg border p-2 text-left ${
+                    className={`flex size-fit flex-col gap-2 rounded-lg border p-2 text-left ${
                       selected ? 'border-primary' : 'border-white/10'
                     }`}
                   >
-                    <div className="bg-hr-line/20 flex aspect-video w-full items-center justify-center overflow-hidden rounded">
+                    <div className="bg-hr-line/20 flex aspect-video w-full items-center justify-center overflow-hidden">
                       {previewUrl ? (
                         <img
                           src={previewUrl}

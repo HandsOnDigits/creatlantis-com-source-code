@@ -1,7 +1,7 @@
 ﻿import { api, ApiError } from './client'
 import type { MediaContentType } from './shared'
 
-const MAX_MEDIA_FILE_SIZE = 10 * 1024 * 1024
+const MAX_MEDIA_FILE_SIZE = 12 * 1024 * 1024
 
 const ALLOWED_MEDIA_TYPES: MediaContentType[] = [
   'image/jpeg',
@@ -139,7 +139,7 @@ export const mediaApi = {
     return response.data
   },
 
-  // Poll until media processing finishes.
+  // Poll until media processing and publication finish.
   async waitForProcessing(
     id: string,
     options: {
@@ -155,7 +155,19 @@ export const mediaApi = {
     let previousStatus: MediaStatus | null = null
 
     while (Date.now() - startedAt < timeout) {
-      const media = await this.getStatus(id)
+      let media: MediaStatusResponse
+
+      try {
+        media = await this.getStatus(id)
+      } catch (error) {
+        // Publication may still be in progress. Retry temporary conflicts.
+        if (error instanceof ApiError && error.status === 409) {
+          await new Promise((resolve) => setTimeout(resolve, interval))
+          continue
+        }
+
+        throw error
+      }
 
       if (media.status !== previousStatus) {
         options.onStatusChange?.(media.status)
@@ -206,7 +218,7 @@ export const mediaApi = {
     }
 
     if (file.size <= 0 || file.size > MAX_MEDIA_FILE_SIZE) {
-      throw new Error('File must be between 1 byte and 10 MB')
+      throw new Error('File must be between 1 byte and 12 MB')
     }
 
     const upload = await this.createUpload({

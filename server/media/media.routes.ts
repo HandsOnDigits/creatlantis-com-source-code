@@ -4,6 +4,9 @@ import { randomUUID } from 'node:crypto'
 import { db } from '../../src/prisma/db'
 import { mainQueryPool } from '../db/main-query.pool'
 
+import { verifyStagingObject } from '../storage/b2.staging'
+import { verifyPublicObject } from '../storage/b2.public'
+
 import { requireAuth } from '../auth/auth.middleware'
 
 import {
@@ -17,11 +20,15 @@ import {
 
 import { withMediaPublicationLock } from '../storage/media-publication-lock'
 
-import { isMediaPubliclyEligible } from '../storage/content-visibility.service'
+import {
+  isMediaPubliclyEligible,
+  isMediaFullyPubliclyEligible,
+  getPubliclyEligibleVariantIds,
+} from '../storage/content-visibility.service'
 
 const router = Router()
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024
+const MAX_FILE_SIZE = 12 * 1024 * 1024
 const RESERVATION_LIFETIME_MS = 15 * 60 * 1000
 
 const allowedContentTypes = ['image/jpeg', 'image/png', 'image/webp'] as const
@@ -91,6 +98,7 @@ router.get('/', requireAuth, async (req, res) => {
       })
         .orderBy((variant) => variant.width.asc())
         .select(
+          'id',
           'width',
           'height',
           'format',
@@ -100,36 +108,67 @@ router.get('/', requireAuth, async (req, res) => {
         )
         .all()
 
+      const fullyPublic = await isMediaFullyPubliclyEligible(db, id)
+
+      const publiclyEligibleVariantIds = new Set(
+        fullyPublic
+          ? variants.map((variant) => variant.id)
+          : await getPubliclyEligibleVariantIds(db, id),
+      )
+
       const variantData = await Promise.all(
         variants.map(async (variant) => {
-          if (isPublic) {
+          const size = Number(variant.size)
+          const contentType = `image/${variant.format.toLowerCase()}`
+
+          if (publiclyEligibleVariantIds.has(variant.id)) {
             if (!variant.publicObjectKey) return null
+
+            const available = await verifyPublicObject(
+              variant.publicObjectKey,
+              size,
+              contentType,
+            )
+
+            if (!available) return null
 
             return {
               format: variant.format,
               width: variant.width,
               height: variant.height,
-              size: Number(variant.size),
+              size,
               url: getPublicObjectUrl(variant.publicObjectKey),
               expiresIn: null,
             }
           }
 
+          const available = await verifyStagingObject(
+            variant.objectKey,
+            size,
+            contentType,
+          )
+
+          if (!available) return null
+
           return {
             format: variant.format,
             width: variant.width,
             height: variant.height,
-            size: Number(variant.size),
+            size,
             url: await createOriginalDownloadUrl(variant.objectKey),
             expiresIn: 120,
           }
         }),
       )
 
+      if (variantData.some((variant) => variant === null)) {
+        return null
+      }
+
       return {
         ...item,
         isPubliclyEligible: isPublic,
-        variants: variantData.filter((variant) => variant !== null),
+        variants: variantData,
       }
     }),
   )
@@ -166,87 +205,133 @@ router.get('/:id/status', requireAuth, async (req, res) => {
     })
   }
 
-  const media = await db.orm.public.Media.where({
-    id: mediaId,
-  }).first()
+  try {
+    const result = await (async () => {
+      const media = await db.orm.public.Media.where({
+        id: mediaId,
+        userId,
+      }).first()
 
-  if (!media || media.userId !== userId || media.status === 'DELETING') {
-    return res.status(404).json({
-      error: 'Media not found',
-    })
-  }
+      if (!media || media.status === 'DELETING') {
+        return { status: 404 as const }
+      }
 
-  const postMedia = await db.orm.public.PostMedia.where({
-    mediaId,
-  }).first()
+      const postMedia = await db.orm.public.PostMedia.where({
+        mediaId,
+      }).first()
 
-  const post = postMedia
-    ? await db.orm.public.Post.where({
-        id: postMedia.postId,
-      })
-        .select('publicationStatus')
-        .first()
-    : null
+      const post = postMedia
+        ? await db.orm.public.Post.where({
+            id: postMedia.postId,
+          })
+            .select('publicationStatus')
+            .first()
+        : null
 
-  if (post?.publicationStatus === 'REJECTED') {
-    return res.status(404).json({
-      error: 'Media not found',
-    })
-  }
+      if (post?.publicationStatus === 'REJECTED') {
+        return { status: 404 as const }
+      }
 
-  const variants = await db.orm.public.MediaVariant.where({ mediaId })
-    .orderBy((variant) => variant.width.asc())
-    .all()
+      const variants = await db.orm.public.MediaVariant.where({ mediaId })
+        .orderBy((variant) => variant.width.asc())
+        .all()
 
-  const isPubliclyEligible = await isMediaPubliclyEligible(db, mediaId)
+      const fullyPublic = await isMediaFullyPubliclyEligible(db, mediaId)
 
-  if (
-    isPubliclyEligible &&
-    variants.some((variant) => !variant.publicObjectKey)
-  ) {
-    return res.status(409).json({
-      error: 'Published media is not fully available yet.',
-    })
-  }
+      const publiclyEligibleVariantIds = new Set(
+        fullyPublic
+          ? variants.map((variant) => variant.id)
+          : await getPubliclyEligibleVariantIds(db, mediaId),
+      )
 
-  const variantData = await Promise.all(
-    variants.map(async (variant) => {
-      if (isPubliclyEligible) {
-        return {
-          format: variant.format,
-          width: variant.width,
-          height: variant.height,
-          size: Number(variant.size),
-          url: getPublicObjectUrl(variant.publicObjectKey!),
-          expiresIn: null,
-        }
+      const variantData = await Promise.all(
+        variants.map(async (variant) => {
+          const size = Number(variant.size)
+          const contentType = `image/${variant.format.toLowerCase()}`
+
+          if (publiclyEligibleVariantIds.has(variant.id)) {
+            if (!variant.publicObjectKey) return null
+
+            const available = await verifyPublicObject(
+              variant.publicObjectKey,
+              size,
+              contentType,
+            )
+
+            if (!available) return null
+
+            return {
+              format: variant.format,
+              width: variant.width,
+              height: variant.height,
+              size,
+              url: getPublicObjectUrl(variant.publicObjectKey),
+              expiresIn: null,
+            }
+          }
+
+          const available = await verifyStagingObject(
+            variant.objectKey,
+            size,
+            contentType,
+          )
+
+          if (!available) return null
+
+          return {
+            format: variant.format,
+            width: variant.width,
+            height: variant.height,
+            size,
+            url: await createOriginalDownloadUrl(variant.objectKey),
+            expiresIn: 120,
+          }
+        }),
+      )
+
+      if (variantData.some((variant) => variant === null)) {
+        return { status: 409 as const }
       }
 
       return {
-        format: variant.format,
-        width: variant.width,
-        height: variant.height,
-        size: Number(variant.size),
-        url: await createOriginalDownloadUrl(variant.objectKey),
-        expiresIn: 120,
+        status: 200 as const,
+        data: {
+          id: media.id,
+          status: media.status,
+          width: media.width,
+          height: media.height,
+          processingAttempts: media.processingAttempts,
+          processingError: media.processingError,
+          processedAt: media.processedAt,
+          variants: variantData,
+        },
       }
-    }),
-  )
+    })()
 
-  res.setHeader('Cache-Control', 'no-store')
+    if (result.status === 404) {
+      return res.status(404).json({
+        error: 'Media not found',
+      })
+    }
 
-  return res.status(200).json({
-    data: {
-      id: media.id,
-      status: media.status,
-      width: media.width,
-      height: media.height,
-      processingAttempts: media.processingAttempts,
-      processingError: media.processingError,
-      processedAt: media.processedAt,
-      variants: variantData,
-    },
-  })
+    if (result.status === 409) {
+      return res.status(409).json({
+        error: 'Published media is not fully available yet.',
+      })
+    }
+
+    res.setHeader('Cache-Control', 'no-store')
+
+    return res.status(200).json({
+      data: result.data,
+    })
+  } catch (error) {
+    console.error('Failed to retrieve media status:', error)
+
+    return res.status(500).json({
+      error: 'Failed to retrieve media status.',
+    })
+  }
 })
 
 // Retrieve an original image.
@@ -271,9 +356,10 @@ router.get('/:id/original', requireAuth, async (req, res) => {
 
   const media = await db.orm.public.Media.where({
     id: mediaId,
+    userId,
   }).first()
 
-  if (!media || media.userId !== userId || media.status === 'DELETING') {
+  if (!media || media.status === 'DELETING') {
     return res.status(404).json({
       error: 'Media not found',
     })
@@ -297,15 +383,27 @@ router.get('/:id/original', requireAuth, async (req, res) => {
     })
   }
 
-  const isPubliclyEligible = await isMediaPubliclyEligible(db, mediaId)
+  const fullyPublic = await isMediaFullyPubliclyEligible(db, mediaId)
 
   let downloadUrl: string
   let expiresIn: number | null
 
-  if (isPubliclyEligible) {
+  if (fullyPublic) {
     if (!media.publicOriginalKey) {
-      return res.status(404).json({
-        error: 'Original image not found',
+      return res.status(409).json({
+        error: 'Published original image is not available yet.',
+      })
+    }
+
+    const available = await verifyPublicObject(
+      media.publicOriginalKey,
+      Number(media.originalSize),
+      media.originalMimeType,
+    )
+
+    if (!available) {
+      return res.status(409).json({
+        error: 'Published original image is not available yet.',
       })
     }
 
@@ -315,6 +413,18 @@ router.get('/:id/original', requireAuth, async (req, res) => {
     if (!media.originalFileId) {
       return res.status(404).json({
         error: 'Original image not found',
+      })
+    }
+
+    const available = await verifyStagingObject(
+      media.originalKey,
+      Number(media.originalSize),
+      media.originalMimeType,
+    )
+
+    if (!available) {
+      return res.status(409).json({
+        error: 'Original image is not available yet.',
       })
     }
 

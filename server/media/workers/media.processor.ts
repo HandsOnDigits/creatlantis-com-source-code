@@ -12,7 +12,7 @@ import {
 import type { MediaJob } from './media.worker'
 import { ALLOWED_TYPES } from '../media.constants'
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024
 const MAX_IMAGE_PIXELS = 40_000_000
 
 const VARIANT_WIDTHS = [320, 960, 1600] as const

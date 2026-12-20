@@ -25,7 +25,7 @@ export type MediaPublicationLock = <T>(
   operation: () => Promise<T>,
 ) => Promise<T>
 
-const MAX_ORIGINAL_SIZE = 10 * 1024 * 1024
+const MAX_ORIGINAL_SIZE = 12 * 1024 * 1024
 
 async function resolveMediaPublicationLock(
   lock?: MediaPublicationLock,

@@ -17,9 +17,9 @@ import {
   type PostImageVariant,
 } from '../api/index'
 
-import { Image, Journal } from '../components/PostElements'
 import PostComments from './PostComments'
 
+import { Image, Journal } from '../components/PostElements'
 import NumberDisplay from '../components/NumberDisplay'
 import Favorite from '../components/Favorite'
 import { usePostFeedback } from './post/usePostFeedback'
@@ -272,7 +272,7 @@ function Post() {
                     width={post.thumbnail.width}
                     height={post.thumbnail.height}
                     alt={`${post.title ?? 'Journal'} thumbnail`}
-                    className="absolute top-0 right-0 -z-1 object-cover"
+                    className="absolute -top-1/8 right-0 -z-1 object-cover"
                   />
                 )}
 
@@ -457,7 +457,7 @@ function Post() {
 
           {/* Image Interaction Area */}
           <div
-            className="flex h-full w-full touch-none items-center justify-center overflow-hidden select-none"
+            className="flex size-full touch-none items-center justify-center overflow-hidden select-none"
             style={{
               cursor: zoom > 1 ? 'grab' : 'zoom-in',
             }}

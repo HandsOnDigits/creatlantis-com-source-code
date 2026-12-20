@@ -11,8 +11,8 @@ import { downloadOriginalBuffer } from '../storage/b2.staging'
 const router = Router()
 
 const MAX_THUMBNAIL_SIZE = 10 * 1024 * 1024
-const MAX_DOWNLOAD_SIZE = 10 * 1024 * 1024
-const MAX_JOURNAL_MEDIA_SIZE = 10 * 1024 * 1024
+const MAX_DOWNLOAD_SIZE = 12 * 1024 * 1024
+const MAX_JOURNAL_MEDIA_SIZE = 12 * 1024 * 1024
 
 const allowedJournalImageTypes = new Set([
   'image/jpeg',

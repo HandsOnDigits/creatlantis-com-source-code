@@ -296,22 +296,43 @@ function PublicProfileFolders({
       return
     }
 
+    const mediaIndex =
+      contents?.media.findIndex((item) => item.id === mediaId) ?? -1
+    const deletedMedia =
+      mediaIndex >= 0 ? contents?.media[mediaIndex] : undefined
+
     setDeletingMediaId(mediaId)
     setError(null)
 
+    // Remove immediately from the UI.
+    setContents((current) =>
+      current
+        ? {
+            ...current,
+            media: current.media.filter((item) => item.id !== mediaId),
+          }
+        : current,
+    )
+
     try {
       await mediaApi.delete(mediaId)
-
-      setContents((current) =>
-        current
-          ? {
-              ...current,
-              media: current.media.filter((item) => item.id !== mediaId),
-            }
-          : current,
-      )
     } catch (error) {
       console.error('Failed to delete media:', error)
+
+      // Restore the item if deletion failed.
+      if (deletedMedia) {
+        setContents((current) => {
+          if (!current || current.media.some((item) => item.id === mediaId)) {
+            return current
+          }
+
+          const media = [...current.media]
+          media.splice(mediaIndex, 0, deletedMedia)
+
+          return { ...current, media }
+        })
+      }
+
       setError('Could not permanently delete this media.')
     } finally {
       setDeletingMediaId(null)

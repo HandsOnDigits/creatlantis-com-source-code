@@ -7,7 +7,7 @@ import {
   verifyPublicObject,
 } from '../storage/b2.public'
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024
 const MAX_IMAGE_PIXELS = 40_000_000
 const THUMBNAIL_WIDTH = 320
 
