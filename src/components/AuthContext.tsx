@@ -6,7 +6,13 @@
   type ReactNode,
 } from 'react'
 
-import { api, ApiError, clearAccessToken, setAccessToken } from '../api/index'
+import {
+  api,
+  ApiError,
+  clearAccessToken,
+  setAccessToken,
+  type TriggerWarningCategory,
+} from '../api/index'
 
 interface ApiResponse<T> {
   data: T
@@ -30,6 +36,7 @@ export interface RegisterInput {
   password: string
   inviteKey: string
   name?: string
+  disabledTriggerWarningCategories: TriggerWarningCategory[]
 }
 
 export interface LoginInput {

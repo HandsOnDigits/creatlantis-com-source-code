@@ -2,7 +2,13 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth, AuthStatus } from '../components/AuthContext'
 
-import { VerticalHR } from '../components/HRLines'
+import {
+  TRIGGER_WARNING_CATEGORIES,
+  TRIGGER_WARNING_CATEGORY_LABELS,
+  type TriggerWarningCategory,
+} from '../api/index'
+
+import { HorizontalHR, VerticalHR } from '../components/HRLines'
 
 function Register() {
   const { register, status } = useAuth()
@@ -12,6 +18,10 @@ function Register() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [inviteKey, setInviteKey] = useState('')
+  const [
+    disabledTriggerWarningCategories,
+    setDisabledTriggerWarningCategories,
+  ] = useState<TriggerWarningCategory[]>([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -34,6 +44,7 @@ function Register() {
         username,
         password,
         inviteKey,
+        disabledTriggerWarningCategories,
       })
 
       navigate('/login', {
@@ -112,6 +123,42 @@ function Register() {
             maxLength={128}
             required
           />
+        </div>
+
+        <HorizontalHR />
+
+        <div className="flex flex-col gap-3 px-8">
+          <div>
+            <h2 className="font-semibold">Content preferences</h2>
+            <p className="text-sm opacity-70">
+              Choose which trigger warning categories you want to disable.
+              Disabled categories won't trigger content warnings or blur
+              protection. You can change these preferences later in Settings.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {TRIGGER_WARNING_CATEGORIES.map((category) => (
+              <label
+                key={category}
+                className="flex cursor-pointer items-center gap-2"
+              >
+                <input
+                  type="checkbox"
+                  checked={disabledTriggerWarningCategories.includes(category)}
+                  onChange={(event) => {
+                    setDisabledTriggerWarningCategories((current) =>
+                      event.target.checked
+                        ? [...current, category]
+                        : current.filter((item) => item !== category),
+                    )
+                  }}
+                  className="h-4 w-4 accent-current"
+                />
+                <span>{TRIGGER_WARNING_CATEGORY_LABELS[category]}</span>
+              </label>
+            ))}
+          </div>
         </div>
 
         {error && (

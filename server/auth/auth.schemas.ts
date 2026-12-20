@@ -27,6 +27,28 @@ export const registerSchema = z.object({
     ),
 
   name: z.string().trim().min(1).max(100).optional(),
+
+  disabledTriggerWarningCategories: z
+    .array(
+      z.enum([
+        'VIOLENCE',
+        'GORE',
+        'NUDITY',
+        'SEXUAL_CONTENT',
+        'SELF_HARM',
+        'SUICIDE',
+        'DRUGS',
+        'ALCOHOL',
+        'FLASHING_LIGHTS',
+        'PHOBIAS',
+      ]),
+    )
+    .max(10)
+    .default([])
+    .refine(
+      (categories) => new Set(categories).size === categories.length,
+      'Duplicate trigger warning categories are not allowed',
+    ),
 })
 
 export const loginSchema = z.object({

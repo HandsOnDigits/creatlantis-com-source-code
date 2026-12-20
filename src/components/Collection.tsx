@@ -245,25 +245,32 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
                         post.triggerWarningCategories ?? []
                       }
                     >
-                      <Link to={`/posts/${post.publicId}`} className="block">
-                        <h3
-                          className="mb-2 truncate font-semibold"
-                          title={post.title}
-                        >
-                          {post.title}
-                        </h3>
+                      <div className="block">
+                        <Link to={`/posts/${post.publicId}`} className="block">
+                          <h3
+                            className="mb-2 truncate font-semibold"
+                            title={post.title}
+                          >
+                            {post.title}
+                          </h3>
+                        </Link>
 
                         {post.type === 'IMAGE' && (
                           <div className="space-y-4">
                             {(post.images ?? []).map((media) => (
-                              <Image
+                              <Link
                                 key={media.id}
-                                variants={media.variants}
-                                originalUrl={media.originalUrl}
-                                width={media.width}
-                                height={media.height}
-                                alt={post.title}
-                              />
+                                to={`/posts/${post.publicId}`}
+                                className="block"
+                              >
+                                <Image
+                                  variants={media.variants}
+                                  originalUrl={media.originalUrl}
+                                  width={media.width}
+                                  height={media.height}
+                                  alt={post.title}
+                                />
+                              </Link>
                             ))}
                           </div>
                         )}
@@ -274,7 +281,10 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
 
                         {post.type === 'JOURNAL' &&
                           (post.thumbnail ? (
-                            <div className="relative block justify-center overflow-hidden rounded">
+                            <Link
+                              to={`/posts/${post.publicId}`}
+                              className="relative block justify-center overflow-hidden rounded"
+                            >
                               <Image
                                 variants={post.thumbnail.variants}
                                 originalUrl={post.thumbnail.originalUrl}
@@ -289,11 +299,11 @@ function Collection({ collectionType, search, sort }: CollectionProps) {
                                   {post.title}
                                 </span>
                               )}
-                            </div>
+                            </Link>
                           ) : (
                             <Journal contentHtml={post.contentHtml ?? ''} />
                           ))}
-                      </Link>
+                      </div>
                     </PostReveal>
                   </article>
                 )

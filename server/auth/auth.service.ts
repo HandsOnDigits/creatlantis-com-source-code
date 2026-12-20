@@ -145,6 +145,11 @@ export async function registerUser(input: RegisterInput) {
       passwordHash,
     })
 
+    await tx.orm.public.ContentPreferences.create({
+      userId: user.id,
+      disabledTriggerWarningCategories: input.disabledTriggerWarningCategories,
+    })
+
     await tx.orm.public.Folder.create({
       ownerId: user.id,
       parentId: null,
