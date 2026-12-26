@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 
 import {
   TRIGGER_WARNING_CATEGORY_LABELS,
+  referencesApi,
   type FolderContents,
   type FolderContentsPagination,
   type TriggerWarningCategory,
@@ -10,6 +11,7 @@ import {
 import { Image, Journal } from '../PostElements'
 import RevealOverlay from '../posts/RevealOverlay'
 import { useContentPreferences } from '../ContentPreferencesContext'
+import CreateShareLink from '../references/CreateShareLink'
 
 interface PublicProfileFolderContentsProps {
   contents: FolderContents
@@ -28,6 +30,7 @@ interface PublicProfileFolderContentsProps {
   canDeletePrivateReferenceImages: boolean
   onDeleteImage: (postId: number) => void
   deletingImagePostId: number | null
+  canCreateReferences: boolean
 }
 
 function PublicProfileFolderContents({
@@ -47,6 +50,7 @@ function PublicProfileFolderContents({
   canDeletePrivateReferenceImages,
   onDeleteImage,
   deletingImagePostId,
+  canCreateReferences,
 }: PublicProfileFolderContentsProps) {
   const { disabledTriggerWarningCategories } = useContentPreferences()
 
@@ -185,6 +189,45 @@ function PublicProfileFolderContents({
                     )}
                   </RevealOverlay>
 
+                  {canCreateReferences &&
+                    post.type === 'IMAGE' &&
+                    post.images[0] && (
+                      <CreateShareLink
+                        label="View image link"
+                        createLabel="Create view link"
+                        createdLabel="View image link created"
+                        showExpiry={false}
+                        create={() => referencesApi.create(post.images[0].id)}
+                      />
+                    )}
+
+                  {canCreateReferences && post.type === 'JOURNAL' && (
+                    <CreateShareLink
+                      label="Read journal link expiry"
+                      createLabel="Create journal link"
+                      createdLabel="Journal link created"
+                      create={(expiresIn) =>
+                        referencesApi.createJournal(post.id, expiresIn)
+                      }
+                    />
+                  )}
+
+                  {canCreateReferences &&
+                    post.type === 'IMAGE' &&
+                    post.images[0] && (
+                      <CreateShareLink
+                        label="Download link expiry"
+                        createLabel="Create download link"
+                        createdLabel="Download link created"
+                        create={(expiresIn) =>
+                          referencesApi.createDownload(
+                            post.images[0].id,
+                            expiresIn,
+                          )
+                        }
+                      />
+                    )}
+
                   {canDeletePrivateReferenceJournals &&
                     post.type === 'JOURNAL' && (
                       <button
@@ -234,6 +277,27 @@ function PublicProfileFolderContents({
                   height={media.height}
                   alt={media.originalFilename}
                 />
+
+                {canCreateReferences && (
+                  <CreateShareLink
+                    label="View image link"
+                    createLabel="Create view link"
+                    createdLabel="View image link created"
+                    showExpiry={false}
+                    create={() => referencesApi.create(media.id)}
+                  />
+                )}
+
+                {canCreateReferences && (
+                  <CreateShareLink
+                    label="Download link expiry"
+                    createLabel="Create download link"
+                    createdLabel="Download link created"
+                    create={(expiresIn) =>
+                      referencesApi.createDownload(media.id, expiresIn)
+                    }
+                  />
+                )}
 
                 <p
                   className="truncate text-sm font-medium"

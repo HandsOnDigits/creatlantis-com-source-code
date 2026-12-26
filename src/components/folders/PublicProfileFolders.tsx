@@ -367,6 +367,7 @@ function PublicProfileFolders({
           canDeletePrivateReferenceImages={ownerMode}
           onDeleteImage={(postId) => void deleteImagePost(postId)}
           deletingImagePostId={deletingImagePostId}
+          canCreateReferences={ownerMode}
         />
       </>
     )

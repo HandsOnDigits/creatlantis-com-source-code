@@ -116,6 +116,66 @@ function ReferencePreview({
   )
 }
 
+export function ReferenceUrl({ url }: { url: string | null | undefined }) {
+  if (!url) return null
+
+  return (
+    <div className="min-w-0 space-y-2">
+      <p className="text-sm break-all">{url}</p>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className="edit"
+          onClick={() => void navigator.clipboard.writeText(url)}
+        >
+          Copy URL
+        </button>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="edit"
+        >
+          Open URL
+        </a>
+      </div>
+    </div>
+  )
+}
+
+function DownloadReferenceUrl({ referenceId }: { referenceId: string }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    void referencesApi
+      .getDownloadUrl(referenceId)
+      .then((response) => {
+        if (active) setUrl(response.data.url)
+      })
+      .catch((error) => {
+        console.error('Failed to retrieve download URL:', error)
+        if (active) setFailed(true)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [referenceId])
+
+  if (failed) {
+    return <p className="text-sm opacity-60">Could not retrieve URL.</p>
+  }
+
+  return url ? (
+    <ReferenceUrl url={url} />
+  ) : (
+    <p className="text-sm opacity-60">Loading reference URL...</p>
+  )
+}
+
 function MediaReferencesSection() {
   const [references, setReferences] = useState<MediaReference[]>([])
   const [downloadReferences, setDownloadReferences] = useState<
@@ -291,6 +351,8 @@ function MediaReferencesSection() {
                       <p>
                         Status: <b>{status}</b>
                       </p>
+
+                      <DownloadReferenceUrl referenceId={reference.id} />
                     </div>
 
                     <div className="flex shrink-0 gap-2">
@@ -377,6 +439,8 @@ function MediaReferencesSection() {
                         <p>
                           Status: <b>{status}</b>
                         </p>
+
+                        <ReferenceUrl url={reference.url} />
                       </div>
 
                       <div className="flex shrink-0 gap-2">

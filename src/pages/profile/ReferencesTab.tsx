@@ -2,7 +2,9 @@
 
 import { referencesApi, type JournalReference } from '../../api/references'
 import JournalReferencePreview from '../../components/references/JournalReferencePreview'
-import MediaReferencesSection from '../../components/references/MediaReferencesSection'
+import MediaReferencesSection, {
+  ReferenceUrl,
+} from '../../components/references/MediaReferencesSection'
 
 import { HorizontalHR } from '../../components/HRLines'
 
@@ -143,18 +145,7 @@ function ReferencesTab() {
                         </b>
                       </p>
 
-                      {reference.url && (
-                        <div className="break-all">
-                          <a
-                            href={reference.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline"
-                          >
-                            Open journal reference
-                          </a>
-                        </div>
-                      )}
+                      <ReferenceUrl url={reference.url} />
                     </div>
 
                     <div className="flex shrink-0 gap-2">
