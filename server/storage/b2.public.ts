@@ -4,6 +4,7 @@ import {
   getPublicClient,
   getPublicS3Config,
   publicBucketName,
+  resetPublicClient,
 } from './b2.config'
 
 export function getPublicObjectUrl(objectKey: string): string {
@@ -160,17 +161,15 @@ export async function downloadPublicObjectBuffer(
 }
 
 export async function deletePublicObject(fileName: string): Promise<void> {
-  const client = await getPublicClient()
+  let client = await getPublicClient()
+
+  const targets: Array<Parameters<typeof client.raw.deleteFileVersion>[2]> = []
+
   const bucketId = client.accountInfo.getAllowedBucketId()
 
   if (!bucketId) {
     throw new Error('Public key must be restricted to one bucket.')
   }
-
-  const apiUrl = client.accountInfo.getApiUrl()
-  const authToken = client.accountInfo.getAuthToken()
-
-  const targets: Array<Parameters<typeof client.raw.deleteFileVersion>[2]> = []
 
   let startFileName: Parameters<
     typeof client.raw.listFileVersions
@@ -180,35 +179,83 @@ export async function deletePublicObject(fileName: string): Promise<void> {
     typeof client.raw.listFileVersions
   >[2]['startFileId']
 
+  let refreshed = false
+
   // Collect every version before deleting anything.
   while (true) {
-    const response = await client.raw.listFileVersions(apiUrl, authToken, {
-      bucketId,
-      prefix: fileName,
-      maxFileCount: 1000,
-      ...(startFileName ? { startFileName } : {}),
-      ...(startFileId ? { startFileId } : {}),
-    })
+    try {
+      const response = await client.raw.listFileVersions(
+        client.accountInfo.getApiUrl(),
+        client.accountInfo.getAuthToken(),
+        {
+          bucketId,
+          prefix: fileName,
+          maxFileCount: 1000,
+          ...(startFileName ? { startFileName } : {}),
+          ...(startFileId ? { startFileId } : {}),
+        },
+      )
 
-    for (const version of response.files) {
-      if (version.fileName === fileName) {
-        targets.push({
-          fileName: version.fileName,
-          fileId: version.fileId,
-        })
+      for (const version of response.files) {
+        if (version.fileName === fileName) {
+          targets.push({
+            fileName: version.fileName,
+            fileId: version.fileId,
+          })
+        }
       }
-    }
 
-    if (!response.nextFileName || !response.nextFileId) {
-      break
-    }
+      if (!response.nextFileName || !response.nextFileId) {
+        break
+      }
 
-    startFileName = response.nextFileName
-    startFileId = response.nextFileId
+      startFileName = response.nextFileName
+      startFileId = response.nextFileId
+    } catch (error) {
+      if (
+        refreshed ||
+        typeof error !== 'object' ||
+        error === null ||
+        !('status' in error) ||
+        error.status !== 401
+      ) {
+        throw error
+      }
+
+      resetPublicClient()
+      client = await getPublicClient()
+      refreshed = true
+    }
   }
 
   // Delete every exact version, including historical versions and hide markers.
   for (const target of targets) {
-    await client.raw.deleteFileVersion(apiUrl, authToken, target)
+    try {
+      await client.raw.deleteFileVersion(
+        client.accountInfo.getApiUrl(),
+        client.accountInfo.getAuthToken(),
+        target,
+      )
+    } catch (error) {
+      if (
+        refreshed ||
+        typeof error !== 'object' ||
+        error === null ||
+        !('status' in error) ||
+        error.status !== 401
+      ) {
+        throw error
+      }
+
+      resetPublicClient()
+      client = await getPublicClient()
+      refreshed = true
+
+      await client.raw.deleteFileVersion(
+        client.accountInfo.getApiUrl(),
+        client.accountInfo.getAuthToken(),
+        target,
+      )
+    }
   }
 }

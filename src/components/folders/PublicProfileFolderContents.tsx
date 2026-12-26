@@ -255,9 +255,7 @@ function PublicProfileFolderContents({
                     disabled={deletingMediaId === media.id}
                     onClick={() => onDeleteMedia(media.id)}
                   >
-                    {deletingMediaId === media.id
-                      ? 'Deleting…'
-                      : 'Delete permanently'}
+                    {deletingMediaId === media.id ? 'Deleting…' : 'Delete'}
                   </button>
                 )}
               </article>

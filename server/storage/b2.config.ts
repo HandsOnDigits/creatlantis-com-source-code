@@ -11,11 +11,15 @@ function requiredEnv(name: string): string {
   return value
 }
 
-export const stagingApplicationKeyId = requiredEnv('B2_STAGING_APPLICATION_KEY_ID')
+export const stagingApplicationKeyId = requiredEnv(
+  'B2_STAGING_APPLICATION_KEY_ID',
+)
 export const stagingApplicationKey = requiredEnv('B2_STAGING_APPLICATION_KEY')
 export const stagingBucketName = requiredEnv('B2_STAGING_BUCKET')
 
-export const publicApplicationKeyId = requiredEnv('B2_PUBLIC_APPLICATION_KEY_ID')
+export const publicApplicationKeyId = requiredEnv(
+  'B2_PUBLIC_APPLICATION_KEY_ID',
+)
 export const publicApplicationKey = requiredEnv('B2_PUBLIC_APPLICATION_KEY')
 export const publicBucketName = requiredEnv('B2_PUBLIC_BUCKET')
 
@@ -54,6 +58,7 @@ export async function getPublicClient(): Promise<B2Client> {
     })
 
     await client.authorize()
+
     return client
   })()
 
@@ -68,4 +73,8 @@ export async function getPublicS3Config(): Promise<B2S3Config> {
     applicationKeyId: publicApplicationKeyId,
     applicationKey: publicApplicationKey,
   }
+}
+
+export function resetPublicClient(): void {
+  publicClientPromise = undefined
 }

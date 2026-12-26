@@ -231,9 +231,7 @@ function FolderContentsList({
                       }
                       className="delete"
                     >
-                      {deletingPostId === post.id
-                        ? 'Deleting...'
-                        : 'Delete permanently'}
+                      {deletingPostId === post.id ? 'Deleting...' : 'Delete'}
                     </button>
                   </div>
 
@@ -349,9 +347,7 @@ function FolderContentsList({
                   }
                   className="delete"
                 >
-                  {deletingMediaId === item.id
-                    ? 'Deleting...'
-                    : 'Delete permanently'}
+                  {deletingMediaId === item.id ? 'Deleting...' : 'Delete'}
                 </button>
               </article>
             )
