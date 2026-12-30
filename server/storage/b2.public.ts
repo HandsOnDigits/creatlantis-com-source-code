@@ -56,6 +56,38 @@ export async function uploadPublicObject(
   }
 }
 
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  maxAttempts = 3,
+): Promise<Response> {
+  let lastError: unknown
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await fetch(url, init)
+
+      if (response.status < 500 || attempt === maxAttempts) {
+        return response
+      }
+
+      lastError = new Error(`HTTP ${response.status}`)
+    } catch (error) {
+      lastError = error
+
+      if (attempt === maxAttempts) {
+        throw error
+      }
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, attempt * 500))
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error('Public object request failed.')
+}
+
 export async function verifyPublicObject(
   fileName: string,
   expectedContentLength: number,
@@ -63,7 +95,7 @@ export async function verifyPublicObject(
 ): Promise<boolean> {
   const url = getMediaVariantUrl(fileName)
 
-  const response = await fetch(url, {
+  const response = await fetchWithRetry(url, {
     method: 'HEAD',
     cache: 'no-store',
   })
