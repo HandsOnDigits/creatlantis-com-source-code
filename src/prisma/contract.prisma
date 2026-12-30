@@ -115,10 +115,11 @@ model User {
   contentPreferences ContentPreferences?
 
   // Account moderation
-  bannedAt      TimestamptzString?
-  banReason     String?
-  timeoutUntil  TimestamptzString?
-  timeoutReason String?
+  bannedAt         TimestamptzString?
+  banReason        String?
+  timeoutUntil     TimestamptzString?
+  timeoutReason    String?
+  warningsReceived UserWarning[]      @relation("UserWarningsReceived")
 
   posts                   Post[]
   sessions                Session[]
@@ -170,6 +171,29 @@ model User {
   commentsAuthored        Comment[]     @relation("CommentAuthor")
   profileCommentsReceived Comment[]     @relation("ProfileComments")
   commentLikes            CommentLike[]
+}
+
+model UserWarning {
+  id String @id @onCreate(uuid())
+
+  user   User @relation("UserWarningsReceived", fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+
+  // Mandatory explanation for the warning
+  reason String
+
+  // Admin database identity (not a main database User relation)
+  issuedByAdminId String
+
+  // Revocation preserves the original warning record
+  revokedAt        TimestamptzString?
+  revokedByAdminId String?
+  revocationReason String?
+
+  createdAt TimestamptzString @default(now())
+
+  @@index([userId, revokedAt, createdAt])
+  @@index([issuedByAdminId, createdAt])
 }
 
 model UserAvatar {

@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'73f2cad70b2ef534153095d071f03a507375a1d0a38b2050d9268d6b9f1cde16'>;
+  StorageHashBase<'9e505d860034db4c728857a9c6af9abd0eeff5106f873990377106ba544c21af'>;
 export type ExecutionHash =
-  ExecutionHashBase<'b8a9dfd042cf6e25720b897b5ac7a76f98a31f48ebdf312fe3ac4fd99d78b372'>;
+  ExecutionHashBase<'ad67f60ccae8577f962c6ec2cc3e6b9f5735f4acc0b69cef27d871b6297f9dff'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -1147,6 +1147,7 @@ export namespace Models {
     pushSubscriptions: public_PushSubscription[];
     sessions: public_Session[];
     uploadReservations: public_UploadReservation[];
+    warningsReceived: public_UserWarning[];
     readonly [RelationKeys]?:
       | 'avatar'
       | 'avatarUploadReservations'
@@ -1179,7 +1180,8 @@ export namespace Models {
       | 'profileViewsReceived'
       | 'pushSubscriptions'
       | 'sessions'
-      | 'uploadReservations';
+      | 'uploadReservations'
+      | 'warningsReceived';
   };
   export type public_UserAvatar = {
     createdAt: FieldOutputTypes['public']['UserAvatar']['createdAt'];
@@ -1220,6 +1222,18 @@ export namespace Models {
     follower: public_User;
     readonly [RelationKeys]?: 'followed' | 'follower';
   };
+  export type public_UserWarning = {
+    createdAt: FieldOutputTypes['public']['UserWarning']['createdAt'];
+    id: FieldOutputTypes['public']['UserWarning']['id'];
+    issuedByAdminId: FieldOutputTypes['public']['UserWarning']['issuedByAdminId'];
+    reason: FieldOutputTypes['public']['UserWarning']['reason'];
+    revocationReason: FieldOutputTypes['public']['UserWarning']['revocationReason'];
+    revokedAt: FieldOutputTypes['public']['UserWarning']['revokedAt'];
+    revokedByAdminId: FieldOutputTypes['public']['UserWarning']['revokedByAdminId'];
+    userId: FieldOutputTypes['public']['UserWarning']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
 }
 
 export declare const models: {
@@ -1258,6 +1272,7 @@ export declare const models: {
     UserAvatar: Models.public_UserAvatar;
     UserBlock: Models.public_UserBlock;
     UserFollow: Models.public_UserFollow;
+    UserWarning: Models.public_UserWarning;
   };
 };
 
@@ -4672,6 +4687,95 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly UserWarning: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly issuedByAdminId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly revocationReason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly revokedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly revokedByAdminId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'UserWarning_issuedByAdminId_createdAt_idx_255f7b0b';
+                  readonly prefix: 'UserWarning_issuedByAdminId_createdAt_idx';
+                  readonly columns: readonly ['issuedByAdminId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserWarning_userId_idx_a489d58a';
+                  readonly prefix: 'UserWarning_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UserWarning_userId_revokedAt_createdAt_idx_451911c2';
+                  readonly prefix: 'UserWarning_userId_revokedAt_createdAt_idx';
+                  readonly columns: readonly ['userId', 'revokedAt', 'createdAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UserWarning';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly AvatarStatus: {
@@ -4858,6 +4962,10 @@ type ContractBase = Omit<
     readonly UserFollow: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'UserFollow';
+    };
+    readonly UserWarning: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'UserWarning';
     };
   };
   readonly domain: {
@@ -7812,6 +7920,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly warningsReceived: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserWarning';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'User';
@@ -8059,6 +8178,73 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly followedId: { readonly column: 'followedId' };
                 readonly followerId: { readonly column: 'followerId' };
+              };
+            };
+          };
+          readonly UserWarning: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly issuedByAdminId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reason: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly revocationReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly revokedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly revokedByAdminId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'UserWarning';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly issuedByAdminId: { readonly column: 'issuedByAdminId' };
+                readonly reason: { readonly column: 'reason' };
+                readonly revocationReason: { readonly column: 'revocationReason' };
+                readonly revokedAt: { readonly column: 'revokedAt' };
+                readonly revokedByAdminId: { readonly column: 'revokedByAdminId' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -8580,6 +8766,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'UserBlock';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'UserWarning';
             readonly field: 'id';
             readonly namespace: 'public';
           };

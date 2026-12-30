@@ -139,6 +139,10 @@
     "UserFollow": {
       "model": "UserFollow",
       "namespace": "public"
+    },
+    "UserWarning": {
+      "model": "UserWarning",
+      "namespace": "public"
     }
   },
   "domain": {
@@ -4964,6 +4968,21 @@
                   "model": "UploadReservation",
                   "namespace": "public"
                 }
+              },
+              "warningsReceived": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "UserWarning",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -5406,6 +5425,114 @@
               },
               "namespaceId": "public",
               "table": "UserFollow"
+            }
+          },
+          "UserWarning": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "issuedByAdminId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reason": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "revocationReason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "revokedByAdminId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "issuedByAdminId": {
+                  "column": "issuedByAdminId"
+                },
+                "reason": {
+                  "column": "reason"
+                },
+                "revocationReason": {
+                  "column": "revocationReason"
+                },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
+                "revokedByAdminId": {
+                  "column": "revokedByAdminId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "UserWarning"
             }
           }
         }
@@ -9829,6 +9956,111 @@
                 ]
               },
               "uniques": []
+            },
+            "UserWarning": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "issuedByAdminId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "revocationReason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "revokedByAdminId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "UserWarning_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserWarning"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "issuedByAdminId",
+                    "createdAt"
+                  ],
+                  "name": "UserWarning_issuedByAdminId_createdAt_idx_255f7b0b",
+                  "prefix": "UserWarning_issuedByAdminId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "UserWarning_userId_idx_a489d58a",
+                  "prefix": "UserWarning_userId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId",
+                    "revokedAt",
+                    "createdAt"
+                  ],
+                  "name": "UserWarning_userId_revokedAt_createdAt_idx_451911c2",
+                  "prefix": "UserWarning_userId_revokedAt_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             }
           },
           "valueSet": {
@@ -9939,10 +10171,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "73f2cad70b2ef534153095d071f03a507375a1d0a38b2050d9268d6b9f1cde16"
+    "storageHash": "9e505d860034db4c728857a9c6af9abd0eeff5106f873990377106ba544c21af"
   },
   "execution": {
-    "executionHash": "b8a9dfd042cf6e25720b897b5ac7a76f98a31f48ebdf312fe3ac4fd99d78b372",
+    "executionHash": "ad67f60ccae8577f962c6ec2cc3e6b9f5735f4acc0b69cef27d871b6297f9dff",
     "mutations": {
       "defaults": [
         {
@@ -10404,6 +10636,17 @@
           },
           "ref": {
             "entry": "UserBlock",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "UserWarning",
             "field": "id",
             "namespace": "public"
           }

@@ -7,7 +7,10 @@ import { requireModerator } from '../middleware/require-moderator'
 
 import {
   banUser,
+  issueUserWarning,
+  listUserWarnings,
   removeUserTimeout,
+  revokeUserWarning,
   timeoutUser,
   unbanUser,
 } from './user-moderation.service'
@@ -22,6 +25,7 @@ router.use((_req, res, next) => {
 router.use(requireMfaVerifiedAdmin, requireModerator)
 
 const reasonSchema = z.string().trim().min(1).max(2000)
+const warningIdSchema = z.string().uuid()
 
 const timeoutSchema = z.object({
   until: z.string().datetime({ offset: true }),
@@ -45,8 +49,12 @@ function sendActionError(error: unknown, res: import('express').Response) {
   const message =
     error instanceof Error ? error.message : 'Moderation action failed.'
 
-  if (message === 'User not found.') {
+  if (message === 'User not found.' || message === 'Warning not found.') {
     return res.status(404).json({ error: message })
+  }
+
+  if (message === 'Warning already revoked.') {
+    return res.status(409).json({ error: message })
   }
 
   if (
@@ -231,6 +239,100 @@ router.post('/:id/remove-timeout', async (req, res) => {
 
   try {
     await removeUserTimeout(userId, parsed.data.reason)
+    return res.json({ success: true })
+  } catch (error) {
+    return sendActionError(error, res)
+  }
+})
+
+// List a user's warnings
+router.get('/:id/warnings', async (req, res) => {
+  const userId = parseUserId(req.params.id)
+
+  if (userId === null) {
+    return res.status(400).json({ error: 'Invalid user ID.' })
+  }
+
+  try {
+    const result = await listUserWarnings(userId)
+    return res.json(result)
+  } catch (error) {
+    return sendActionError(error, res)
+  }
+})
+
+// Issue a warning
+router.post('/:id/warnings', async (req, res) => {
+  const userId = parseUserId(req.params.id)
+
+  if (userId === null) {
+    return res.status(400).json({ error: 'Invalid user ID.' })
+  }
+
+  const parsed = reasonBodySchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'A valid reason is required.',
+      details: parsed.error.issues,
+    })
+  }
+
+  const adminId = req.adminAuth?.adminId
+
+  if (!adminId) {
+    return res.status(401).json({ error: 'Authentication required.' })
+  }
+
+  try {
+    const result = await issueUserWarning(userId, adminId, parsed.data.reason)
+
+    return res.json({
+      success: true,
+      ...result,
+    })
+  } catch (error) {
+    return sendActionError(error, res)
+  }
+})
+
+// Revoke a warning
+router.post('/:id/warnings/:warningId/revoke', async (req, res) => {
+  const userId = parseUserId(req.params.id)
+
+  if (userId === null) {
+    return res.status(400).json({ error: 'Invalid user ID.' })
+  }
+
+  const parsedWarningId = warningIdSchema.safeParse(req.params.warningId)
+
+  if (!parsedWarningId.success) {
+    return res.status(400).json({ error: 'Invalid warning ID.' })
+  }
+
+  const parsed = reasonBodySchema.safeParse(req.body)
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'A valid reason is required.',
+      details: parsed.error.issues,
+    })
+  }
+
+  const adminId = req.adminAuth?.adminId
+
+  if (!adminId) {
+    return res.status(401).json({ error: 'Authentication required.' })
+  }
+
+  try {
+    await revokeUserWarning(
+      userId,
+      parsedWarningId.data,
+      adminId,
+      parsed.data.reason,
+    )
+
     return res.json({ success: true })
   } catch (error) {
     return sendActionError(error, res)
