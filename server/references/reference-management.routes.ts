@@ -245,6 +245,11 @@ router.get('/downloads/:id/preview', async (req, res) => {
     }).first()
 
     if (!reference) {
+      console.error('[REFERENCE PREVIEW] Reference not found:', {
+        referenceId,
+        userId,
+      })
+
       return res.status(404).end()
     }
 
@@ -255,6 +260,12 @@ router.get('/downloads/:id/preview', async (req, res) => {
     }).first()
 
     if (!media) {
+      console.error('[REFERENCE PREVIEW] Media not found or not READY:', {
+        referenceId,
+        mediaId: reference.mediaId,
+        userId,
+      })
+
       return res.status(404).end()
     }
 
@@ -325,6 +336,11 @@ router.get('/:id/preview', async (req, res) => {
     }).first()
 
     if (!reference) {
+      console.error('[IMAGE REFERENCE PREVIEW] Reference not found:', {
+        referenceId,
+        userId,
+      })
+
       return res.status(404).end()
     }
 
@@ -343,51 +359,45 @@ router.get('/:id/preview', async (req, res) => {
     ])
 
     if (!media) {
+      console.error('[IMAGE REFERENCE PREVIEW] Media not found or not READY:', {
+        referenceId,
+        mediaId: reference.mediaId,
+        userId,
+      })
+
       return res.status(404).end()
     }
 
     let buffer: Buffer
     let contentType: string
 
-    // Prefer the generated WEBP variant.
-    if (variant?.publicObjectKey) {
+    // Always preview the exact variant selected by the reference.
+    if (!variant) {
+      console.error('[IMAGE REFERENCE PREVIEW] Referenced variant not found:', {
+        referenceId,
+        mediaId: media.id,
+        variantId: reference.variantId,
+      })
+
+      return res.status(404).end()
+    }
+
+    if (variant.size <= BigInt(0) || variant.size > BigInt(MAX_PREVIEW_SIZE)) {
+      return res.status(413).end()
+    }
+
+    if (variant.publicObjectKey) {
       buffer = await downloadPublicObjectBuffer(
         variant.publicObjectKey,
         Number(variant.size),
         'image/webp',
         MAX_PREVIEW_SIZE,
       )
-
-      contentType = 'image/webp'
     } else {
-      // Fall back to the published original.
-      if (!media.publicOriginalKey) {
-        return res.status(404).end()
-      }
-
-      const originalMimeType = media.originalMimeType.toLowerCase()
-
-      if (!allowedPreviewTypes.has(originalMimeType)) {
-        return res.status(415).end()
-      }
-
-      if (
-        media.originalSize === null ||
-        media.originalSize <= BigInt(0) ||
-        media.originalSize > BigInt(MAX_PREVIEW_SIZE)
-      ) {
-        return res.status(413).end()
-      }
-
-      buffer = await downloadPublicObjectBuffer(
-        media.publicOriginalKey,
-        Number(media.originalSize),
-        originalMimeType,
-        MAX_PREVIEW_SIZE,
-      )
-
-      contentType = originalMimeType
+      buffer = await downloadOriginalBuffer(variant.objectKey, MAX_PREVIEW_SIZE)
     }
+
+    contentType = 'image/webp'
 
     res.setHeader('Content-Type', contentType)
     res.setHeader('Content-Length', buffer.byteLength)
