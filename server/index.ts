@@ -27,6 +27,7 @@ import commentsRoutes from './comments/comments.routes'
 import foldersRoutes from './folders/folders.routes'
 import referencesRoutes from './references/references.routes'
 import inviteRoutes from './invites/invites.routes'
+import legalRoutes from './legal/legal.routes'
 import { startReferenceCleanup } from './references/references.cleanup'
 
 import { closeReportSubmissionPool } from './reports/report-submission.service'
@@ -74,6 +75,7 @@ app.use('/api', apiLimiter)
 
 // API routes
 app.use('/api/auth', authRoutes)
+app.use('/api/legal', legalRoutes)
 app.use('/api/users', usersRoutes)
 app.use('/api/profiles', profilesRoutes)
 app.use('/api/media', mediaRoutes)

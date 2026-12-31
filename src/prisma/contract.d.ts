@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9e505d860034db4c728857a9c6af9abd0eeff5106f873990377106ba544c21af'>;
+  StorageHashBase<'859cca90a5a07aef3bfc31b9d70e3664601ea286a150d4f432d516b6860a542c'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ad67f60ccae8577f962c6ec2cc3e6b9f5735f4acc0b69cef27d871b6297f9dff'>;
+  ExecutionHashBase<'edce0fc047751574670e5729896f77824e0877a3499e188769f305638332b4e6'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -315,6 +315,12 @@ type FieldTypeOverrides = {
           readonly input: 'PENDING' | 'ACCEPTED' | 'DECLINED';
         };
       };
+      readonly LegalDocumentAcknowledgment: {
+        readonly document: {
+          readonly output: 'TERMS_OF_USE' | 'PRIVACY_POLICY';
+          readonly input: 'TERMS_OF_USE' | 'PRIVACY_POLICY';
+        };
+      };
       readonly Media: {
         readonly status: {
           readonly output:
@@ -509,6 +515,12 @@ type ColumnTypeOverrides = {
       readonly status: {
         readonly output: 'PENDING' | 'ACCEPTED' | 'DECLINED';
         readonly input: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+      };
+    };
+    readonly LegalDocumentAcknowledgment: {
+      readonly document: {
+        readonly output: 'TERMS_OF_USE' | 'PRIVACY_POLICY';
+        readonly input: 'TERMS_OF_USE' | 'PRIVACY_POLICY';
       };
     };
     readonly Media: {
@@ -807,6 +819,15 @@ export namespace Models {
     owner: public_User;
     post: public_Post;
     readonly [RelationKeys]?: 'owner' | 'post';
+  };
+  export type public_LegalDocumentAcknowledgment = {
+    acknowledgedAt: FieldOutputTypes['public']['LegalDocumentAcknowledgment']['acknowledgedAt'];
+    document: FieldOutputTypes['public']['LegalDocumentAcknowledgment']['document'];
+    id: FieldOutputTypes['public']['LegalDocumentAcknowledgment']['id'];
+    userId: FieldOutputTypes['public']['LegalDocumentAcknowledgment']['userId'];
+    version: FieldOutputTypes['public']['LegalDocumentAcknowledgment']['version'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
   };
   export type public_Media = {
     createdAt: FieldOutputTypes['public']['Media']['createdAt'];
@@ -1129,6 +1150,7 @@ export namespace Models {
     friendRequestsReceived: public_FriendRequest[];
     friendRequestsSent: public_FriendRequest[];
     journalReferences: public_JournalReference[];
+    legalAcknowledgments: public_LegalDocumentAcknowledgment[];
     media: public_Media[];
     mediaDownloadReferences: public_MediaDownloadReference[];
     mediaReferences: public_MediaReference[];
@@ -1163,6 +1185,7 @@ export namespace Models {
       | 'friendRequestsReceived'
       | 'friendRequestsSent'
       | 'journalReferences'
+      | 'legalAcknowledgments'
       | 'media'
       | 'mediaDownloadReferences'
       | 'mediaReferences'
@@ -1249,6 +1272,7 @@ export declare const models: {
     FriendRequest: Models.public_FriendRequest;
     InviteKey: Models.public_InviteKey;
     JournalReference: Models.public_JournalReference;
+    LegalDocumentAcknowledgment: Models.public_LegalDocumentAcknowledgment;
     Media: Models.public_Media;
     MediaDownloadReference: Models.public_MediaDownloadReference;
     MediaReference: Models.public_MediaReference;
@@ -2345,6 +2369,65 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Post';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly LegalDocumentAcknowledgment: {
+              columns: {
+                readonly acknowledgedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly document: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly version: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['userId', 'document', 'version'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'LegalDocumentAcknowledgment_userId_idx_a489d58a';
+                  readonly prefix: 'LegalDocumentAcknowledgment_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'LegalDocumentAcknowledgment';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -4794,6 +4877,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['PENDING', 'ACCEPTED', 'DECLINED'];
             };
+            readonly LegalDocument: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['TERMS_OF_USE', 'PRIVACY_POLICY'];
+            };
             readonly MediaFormat: {
               readonly kind: 'valueSet';
               readonly values: readonly ['WEBP', 'AVIF'];
@@ -4897,6 +4984,10 @@ type ContractBase = Omit<
     readonly JournalReference: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'JournalReference';
+    };
+    readonly LegalDocumentAcknowledgment: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'LegalDocumentAcknowledgment';
     };
     readonly Media: { readonly namespace: 'public' & NamespaceId; readonly model: 'Media' };
     readonly MediaDownloadReference: {
@@ -5822,6 +5913,55 @@ type ContractBase = Omit<
                 readonly revokedAt: { readonly column: 'revokedAt' };
                 readonly tokenCiphertext: { readonly column: 'tokenCiphertext' };
                 readonly tokenHash: { readonly column: 'tokenHash' };
+              };
+            };
+          };
+          readonly LegalDocumentAcknowledgment: {
+            readonly fields: {
+              readonly acknowledgedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly document: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly version: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'LegalDocumentAcknowledgment';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly acknowledgedAt: { readonly column: 'acknowledgedAt' };
+                readonly document: { readonly column: 'document' };
+                readonly id: { readonly column: 'id' };
+                readonly userId: { readonly column: 'userId' };
+                readonly version: { readonly column: 'version' };
               };
             };
           };
@@ -7723,6 +7863,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['ownerId'];
                 };
               };
+              readonly legalAcknowledgments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LegalDocumentAcknowledgment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly media: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -8279,6 +8430,13 @@ type ContractBase = Omit<
               { readonly name: 'DECLINED'; readonly value: 'DECLINED' },
             ];
           };
+          readonly LegalDocument: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'TERMS_OF_USE'; readonly value: 'TERMS_OF_USE' },
+              { readonly name: 'PRIVACY_POLICY'; readonly value: 'PRIVACY_POLICY' },
+            ];
+          };
           readonly MediaFormat: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -8369,6 +8527,10 @@ type ContractBase = Omit<
             { readonly name: 'PENDING'; readonly value: 'PENDING' },
             { readonly name: 'ACCEPTED'; readonly value: 'ACCEPTED' },
             { readonly name: 'DECLINED'; readonly value: 'DECLINED' },
+          ];
+          readonly LegalDocument: readonly [
+            { readonly name: 'TERMS_OF_USE'; readonly value: 'TERMS_OF_USE' },
+            { readonly name: 'PRIVACY_POLICY'; readonly value: 'PRIVACY_POLICY' },
           ];
           readonly MediaFormat: readonly [
             { readonly name: 'WEBP'; readonly value: 'WEBP' },
@@ -8557,6 +8719,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'JournalReference';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'LegalDocumentAcknowledgment';
             readonly field: 'id';
             readonly namespace: 'public';
           };

@@ -81,6 +81,11 @@ enum FriendRequestStatus {
   DECLINED
 }
 
+enum LegalDocument {
+  TERMS_OF_USE
+  PRIVACY_POLICY
+}
+
 model User {
   @@index(
   expression: sql`lower(username)`,
@@ -125,6 +130,7 @@ model User {
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
   folders                 Folder[]
+  legalAcknowledgments    LegalDocumentAcknowledgment[]
 
   canInviteUsers Boolean @default(false)
 
@@ -194,6 +200,21 @@ model UserWarning {
 
   @@index([userId, revokedAt, createdAt])
   @@index([issuedByAdminId, createdAt])
+}
+
+model LegalDocumentAcknowledgment {
+  id String @id @onCreate(uuid())
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+
+  document LegalDocument
+  version  String
+
+  acknowledgedAt TimestamptzString @default(now())
+
+  @@unique([userId, document, version])
+  @@index([userId])
 }
 
 model UserAvatar {

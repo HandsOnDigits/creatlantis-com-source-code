@@ -48,6 +48,10 @@
       "model": "JournalReference",
       "namespace": "public"
     },
+    "LegalDocumentAcknowledgment": {
+      "model": "LegalDocumentAcknowledgment",
+      "namespace": "public"
+    },
     "Media": {
       "model": "Media",
       "namespace": "public"
@@ -202,6 +206,19 @@
               {
                 "name": "DECLINED",
                 "value": "DECLINED"
+              }
+            ]
+          },
+          "LegalDocument": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "TERMS_OF_USE",
+                "value": "TERMS_OF_USE"
+              },
+              {
+                "name": "PRIVACY_POLICY",
+                "value": "PRIVACY_POLICY"
               }
             ]
           },
@@ -1736,6 +1753,90 @@
               },
               "namespaceId": "public",
               "table": "JournalReference"
+            }
+          },
+          "LegalDocumentAcknowledgment": {
+            "fields": {
+              "acknowledgedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "document": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "LegalDocument",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "version": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "acknowledgedAt": {
+                  "column": "acknowledgedAt"
+                },
+                "document": {
+                  "column": "document"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "userId": {
+                  "column": "userId"
+                },
+                "version": {
+                  "column": "version"
+                }
+              },
+              "namespaceId": "public",
+              "table": "LegalDocumentAcknowledgment"
             }
           },
           "Media": {
@@ -4697,6 +4798,21 @@
                   "namespace": "public"
                 }
               },
+              "legalAcknowledgments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "LegalDocumentAcknowledgment",
+                  "namespace": "public"
+                }
+              },
               "media": {
                 "cardinality": "1:N",
                 "on": {
@@ -6957,6 +7073,98 @@
                 {
                   "columns": [
                     "tokenHash"
+                  ]
+                }
+              ]
+            },
+            "LegalDocumentAcknowledgment": {
+              "checks": [
+                {
+                  "expression": "\"document\" IN ('TERMS_OF_USE', 'PRIVACY_POLICY')",
+                  "name": "LegalDocumentAcknowledgment_document_check_92e09a82",
+                  "prefix": "LegalDocumentAcknowledgment_document_check"
+                }
+              ],
+              "columns": {
+                "acknowledgedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "document": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "LegalDocument",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "version": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "LegalDocumentAcknowledgment_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LegalDocumentAcknowledgment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "LegalDocumentAcknowledgment_userId_idx_a489d58a",
+                  "prefix": "LegalDocumentAcknowledgment_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "userId",
+                    "document",
+                    "version"
                   ]
                 }
               ]
@@ -10093,6 +10301,13 @@
                 "DECLINED"
               ]
             },
+            "LegalDocument": {
+              "kind": "valueSet",
+              "values": [
+                "TERMS_OF_USE",
+                "PRIVACY_POLICY"
+              ]
+            },
             "MediaFormat": {
               "kind": "valueSet",
               "values": [
@@ -10171,10 +10386,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9e505d860034db4c728857a9c6af9abd0eeff5106f873990377106ba544c21af"
+    "storageHash": "859cca90a5a07aef3bfc31b9d70e3664601ea286a150d4f432d516b6860a542c"
   },
   "execution": {
-    "executionHash": "ad67f60ccae8577f962c6ec2cc3e6b9f5735f4acc0b69cef27d871b6297f9dff",
+    "executionHash": "edce0fc047751574670e5729896f77824e0877a3499e188769f305638332b4e6",
     "mutations": {
       "defaults": [
         {
@@ -10325,6 +10540,17 @@
           },
           "ref": {
             "entry": "JournalReference",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "LegalDocumentAcknowledgment",
             "field": "id",
             "namespace": "public"
           }

@@ -8,8 +8,10 @@ import type {
 
 import { useLive } from './components/LiveContext'
 
-// Pages
 import NavigationBar from './components/NavigationBar'
+import LegalUpdateDialog from './components/LegalUpdateDialog'
+
+// Pages
 import Home from './pages/Home'
 import Upload from './pages/Upload'
 import Login from './pages/Login'
@@ -87,6 +89,8 @@ function App() {
           <Route path="/invites" element={<InviteKeys />} />
         </Route>
       </Routes>
+
+      <LegalUpdateDialog />
     </BrowserRouter>
   )
 }

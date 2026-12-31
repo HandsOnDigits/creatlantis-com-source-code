@@ -80,6 +80,8 @@ export type { ReportReason } from './reports'
 export { authApi } from './auth'
 export type { AuthUser, LoginInput, RegisterInput } from './auth'
 
+export * from './legal'
+
 export { notesApi } from './notes'
 export type {
   NotesConversationMembership,
