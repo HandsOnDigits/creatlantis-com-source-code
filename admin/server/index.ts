@@ -20,6 +20,7 @@ import postQueueRoutes from './moderation/post-queue.routes'
 import avatarModerationRoutes from './moderation/avatar-moderation.routes'
 import postModerationRoutes from './moderation/post-moderation.routes'
 import userModerationRoutes from './moderation/user-moderation.routes'
+import { cleanupRevokedUserWarnings } from './moderation/user-warning-cleanup'
 import { closeModerationLockPool } from './db/moderation-lock.pool'
 
 const app = express()
@@ -108,12 +109,32 @@ app.use(
   },
 )
 
+const WARNING_CLEANUP_INTERVAL = 24 * 60 * 60 * 1000
+
+async function runWarningCleanup(): Promise<void> {
+  try {
+    await cleanupRevokedUserWarnings()
+  } catch (error) {
+    console.error('[User warning cleanup] Failed:', error)
+  }
+}
+
+// Run once at startup, then every 24 hours.
+void runWarningCleanup()
+
+const warningCleanupTimer = setInterval(
+  () => void runWarningCleanup(),
+  WARNING_CLEANUP_INTERVAL,
+)
+
 const server = app.listen(PORT, () => {
   console.log(`CreAtlantis Admin API listening on port ${PORT}`)
 })
 
 async function shutdown(signal: string): Promise<void> {
   console.log(`${signal} received. Shutting down admin API.`)
+
+  clearInterval(warningCleanupTimer)
 
   server.close(async () => {
     try {

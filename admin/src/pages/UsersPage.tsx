@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import UserWarnings from './UserWarnings'
+
 const API_URL = 'http://localhost:3001/api'
 
 type User = {
@@ -391,6 +393,8 @@ export default function UsersPage() {
                       </p>
                     </div>
                   )}
+
+                  <UserWarnings userId={user.id} onUserUpdated={loadUsers} />
                 </article>
               )
             })}
