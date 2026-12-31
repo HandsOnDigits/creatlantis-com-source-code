@@ -139,7 +139,7 @@ function EditPost() {
       })
 
       setStatus('Post updated successfully.')
-      navigate(`/posts/${post.publicId}`)
+      navigate(`/posts/pending`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update post.')
     } finally {
@@ -374,7 +374,7 @@ function EditPost() {
             {saving ? 'Saving...' : 'Save'}
           </button>
 
-          <Link to={`/posts/${post.publicId}`}>
+          <Link to={`/posts/pending`}>
             <button className="cancel">Cancel</button>
           </Link>
 
