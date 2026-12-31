@@ -15,7 +15,6 @@ import {
   replaceRecoveryCodes,
   verifyRecoveryCode,
 } from './services/recovery-codes.service'
-import { recordAdminAuditEvent } from '../audit/audit.service'
 
 const mfaRoutes = Router()
 
@@ -121,13 +120,6 @@ mfaRoutes.post(
         return
       }
 
-      await recordAdminAuditEvent({
-        adminId: auth.adminId,
-        event: 'ADMIN_MFA_ENROLLED',
-        targetType: 'ADMIN_ACCOUNT',
-        targetId: auth.adminId,
-      })
-
       res.setHeader('Cache-Control', 'no-store')
 
       res.status(200).json({
@@ -178,13 +170,6 @@ mfaRoutes.post(
         return
       }
 
-      await recordAdminAuditEvent({
-        adminId: auth.adminId,
-        event: 'ADMIN_MFA_VERIFIED',
-        targetType: 'ADMIN_ACCOUNT',
-        targetId: auth.adminId,
-      })
-
       res.setHeader('Cache-Control', 'no-store')
 
       res.status(200).json({
@@ -233,13 +218,6 @@ mfaRoutes.post(
         })
         return
       }
-
-      await recordAdminAuditEvent({
-        adminId: auth.adminId,
-        event: 'ADMIN_RECOVERY_CODE_USED',
-        targetType: 'ADMIN_ACCOUNT',
-        targetId: auth.adminId,
-      })
 
       res.setHeader('Cache-Control', 'no-store')
 

@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'82b8536f1b4cc348fd3b1efdc78670788cbbdc04f67e92855e74f00ab2dd9bf2'>;
+  StorageHashBase<'a83ee7b418f94893a9df928dc63f9412fb2e994bd55ecdc8ee9b0cc237a1cd01'>;
 export type ExecutionHash =
-  ExecutionHashBase<'0d9f3a535feeb7ea290debfbf7d4b03f8a1ef60952e467e551aec7198e737322'>;
+  ExecutionHashBase<'1bbd1730a1718038e06c04994af73377cfc3f0c87da63ba1adcd95897ecc91b3'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -414,7 +414,6 @@ export namespace Models {
     role: FieldOutputTypes['public']['AdminAccount']['role'];
     updatedAt: FieldOutputTypes['public']['AdminAccount']['updatedAt'];
     assignedReports: public_Report[];
-    auditLogs: public_AdminAuditLog[];
     mfa: public_AdminMfa | null;
     mfaMethodSelection: public_AdminMfaMethodSelection | null;
     passkeys: public_AdminPasskey[];
@@ -423,25 +422,12 @@ export namespace Models {
     sessions: public_AdminSession[];
     readonly [RelationKeys]?:
       | 'assignedReports'
-      | 'auditLogs'
       | 'mfa'
       | 'mfaMethodSelection'
       | 'passkeys'
       | 'pushSubscriptions'
       | 'recoveryCodes'
       | 'sessions';
-  };
-  export type public_AdminAuditLog = {
-    adminId: FieldOutputTypes['public']['AdminAuditLog']['adminId'];
-    createdAt: FieldOutputTypes['public']['AdminAuditLog']['createdAt'];
-    event: FieldOutputTypes['public']['AdminAuditLog']['event'];
-    id: FieldOutputTypes['public']['AdminAuditLog']['id'];
-    metadata: FieldOutputTypes['public']['AdminAuditLog']['metadata'];
-    requestId: FieldOutputTypes['public']['AdminAuditLog']['requestId'];
-    targetId: FieldOutputTypes['public']['AdminAuditLog']['targetId'];
-    targetType: FieldOutputTypes['public']['AdminAuditLog']['targetType'];
-    admin: public_AdminAccount | null;
-    readonly [RelationKeys]?: 'admin';
   };
   export type public_AdminMfa = {
     adminId: FieldOutputTypes['public']['AdminMfa']['adminId'];
@@ -533,7 +519,6 @@ export namespace Models {
 export declare const models: {
   public: {
     AdminAccount: Models.public_AdminAccount;
-    AdminAuditLog: Models.public_AdminAuditLog;
     AdminMfa: Models.public_AdminMfa;
     AdminMfaMethodSelection: Models.public_AdminMfaMethodSelection;
     AdminPasskey: Models.public_AdminPasskey;
@@ -635,101 +620,6 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [];
-            };
-            readonly AdminAuditLog: {
-              columns: {
-                readonly adminId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly createdAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-string@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                  readonly many: false;
-                };
-                readonly event: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly id: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly metadata: {
-                  readonly dataType: 'pg/json';
-                  readonly codecId: 'pg/json@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly requestId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly targetId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly targetType: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-              };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
-              indexes: readonly [
-                {
-                  readonly name: 'AdminAuditLog_adminId_createdAt_idx_5015ed56';
-                  readonly prefix: 'AdminAuditLog_adminId_createdAt_idx';
-                  readonly columns: readonly ['adminId', 'createdAt'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'AdminAuditLog_adminId_idx_530179db';
-                  readonly prefix: 'AdminAuditLog_adminId_idx';
-                  readonly columns: readonly ['adminId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'AdminAuditLog_event_createdAt_idx_3fbd860a';
-                  readonly prefix: 'AdminAuditLog_event_createdAt_idx';
-                  readonly columns: readonly ['event', 'createdAt'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'AdminAuditLog_targetType_targetId_idx_7a5ee9cb';
-                  readonly prefix: 'AdminAuditLog_targetType_targetId_idx';
-                  readonly columns: readonly ['targetType', 'targetId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'AdminAuditLog';
-                    readonly columns: readonly ['adminId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'AdminAccount';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
             };
             readonly AdminMfa: {
               columns: {
@@ -1377,10 +1267,6 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'AdminAccount';
     };
-    readonly AdminAuditLog: {
-      readonly namespace: 'public' & NamespaceId;
-      readonly model: 'AdminAuditLog';
-    };
     readonly AdminMfa: { readonly namespace: 'public' & NamespaceId; readonly model: 'AdminMfa' };
     readonly AdminMfaMethodSelection: {
       readonly namespace: 'public' & NamespaceId;
@@ -1471,17 +1357,6 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['assignedToAdminId'];
                 };
               };
-              readonly auditLogs: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'AdminAuditLog';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['adminId'];
-                };
-              };
               readonly mfa: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1564,73 +1439,6 @@ type ContractBase = Omit<
                 readonly passwordHash: { readonly column: 'passwordHash' };
                 readonly role: { readonly column: 'role' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
-              };
-            };
-          };
-          readonly AdminAuditLog: {
-            readonly fields: {
-              readonly adminId: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly createdAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-string@1';
-                };
-              };
-              readonly event: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly metadata: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
-              };
-              readonly requestId: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly targetId: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly targetType: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-            };
-            readonly relations: {
-              readonly admin: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'AdminAccount';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: true;
-                readonly on: {
-                  readonly localFields: readonly ['adminId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'AdminAuditLog';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly adminId: { readonly column: 'adminId' };
-                readonly createdAt: { readonly column: 'createdAt' };
-                readonly event: { readonly column: 'event' };
-                readonly id: { readonly column: 'id' };
-                readonly metadata: { readonly column: 'metadata' };
-                readonly requestId: { readonly column: 'requestId' };
-                readonly targetId: { readonly column: 'targetId' };
-                readonly targetType: { readonly column: 'targetType' };
               };
             };
           };
@@ -2313,14 +2121,6 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'AdminAccount';
             readonly field: 'updatedAt';
-            readonly namespace: 'public';
-          };
-        },
-        {
-          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
-          readonly ref: {
-            readonly entry: 'AdminAuditLog';
-            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

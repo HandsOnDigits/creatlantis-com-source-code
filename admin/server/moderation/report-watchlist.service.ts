@@ -12,7 +12,6 @@ export class ReportWatchlistError extends Error {
 
 export interface UpdateReportWatchlistInput {
   reportId: string
-  adminId: string
   watchlisted: boolean
 }
 
@@ -42,18 +41,6 @@ export async function updateReportWatchlist(
       id: input.reportId,
     }).update({
       watchlistedAt,
-    })
-
-    await tx.orm.public.AdminAuditLog.create({
-      adminId: input.adminId,
-      event: input.watchlisted
-        ? 'REPORT_ADDED_TO_WATCHLIST'
-        : 'REPORT_REMOVED_FROM_WATCHLIST',
-      targetType: 'REPORT',
-      targetId: input.reportId,
-      metadata: {
-        watchlisted: input.watchlisted,
-      },
     })
 
     return {

@@ -42,9 +42,6 @@ export async function updateReportStatus(
     throw new Error('The explanation must not exceed 2000 characters.')
   }
 
-  const action =
-    input.status === 'RESOLVED' ? 'REPORT_RESOLVED' : 'REPORT_DISMISSED'
-
   const result = await db.transaction(async (tx) => {
     const report = await tx.orm.public.Report.whereUnique({
       id: input.reportId,
@@ -65,19 +62,6 @@ export async function updateReportStatus(
     }).update({
       status: input.status,
       assignedToAdminId: input.adminId,
-    })
-
-    await tx.orm.public.AdminAuditLog.create({
-      adminId: input.adminId,
-      event: action,
-      targetType: 'REPORT',
-      targetId: input.reportId,
-      metadata: {
-        reason,
-        previousStatus: report.status,
-        newStatus: input.status,
-      },
-      requestId: input.requestId ?? null,
     })
 
     return {

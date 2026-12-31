@@ -8,10 +8,6 @@
       "model": "AdminAccount",
       "namespace": "public"
     },
-    "AdminAuditLog": {
-      "model": "AdminAuditLog",
-      "namespace": "public"
-    },
     "AdminMfa": {
       "model": "AdminMfa",
       "namespace": "public"
@@ -287,21 +283,6 @@
                   "namespace": "public"
                 }
               },
-              "auditLogs": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "adminId"
-                  ]
-                },
-                "to": {
-                  "model": "AdminAuditLog",
-                  "namespace": "public"
-                }
-              },
               "mfa": {
                 "cardinality": "1:1",
                 "nullable": true,
@@ -427,114 +408,6 @@
               },
               "namespaceId": "public",
               "table": "AdminAccount"
-            }
-          },
-          "AdminAuditLog": {
-            "fields": {
-              "adminId": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "createdAt": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-string@1",
-                  "kind": "scalar"
-                }
-              },
-              "event": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "metadata": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/json@1",
-                  "kind": "scalar"
-                }
-              },
-              "requestId": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "targetId": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "targetType": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              }
-            },
-            "relations": {
-              "admin": {
-                "cardinality": "N:1",
-                "nullable": true,
-                "on": {
-                  "localFields": [
-                    "adminId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "AdminAccount",
-                  "namespace": "public"
-                }
-              }
-            },
-            "storage": {
-              "fields": {
-                "adminId": {
-                  "column": "adminId"
-                },
-                "createdAt": {
-                  "column": "createdAt"
-                },
-                "event": {
-                  "column": "event"
-                },
-                "id": {
-                  "column": "id"
-                },
-                "metadata": {
-                  "column": "metadata"
-                },
-                "requestId": {
-                  "column": "requestId"
-                },
-                "targetId": {
-                  "column": "targetId"
-                },
-                "targetType": {
-                  "column": "targetType"
-                }
-              },
-              "namespaceId": "public",
-              "table": "AdminAuditLog"
             }
           },
           "AdminMfa": {
@@ -1430,119 +1303,6 @@
               },
               "uniques": []
             },
-            "AdminAuditLog": {
-              "columns": {
-                "adminId": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
-                "createdAt": {
-                  "codecId": "pg/timestamptz-string@1",
-                  "dataType": "pg/timestamptz",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nullable": false
-                },
-                "event": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "id": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "metadata": {
-                  "codecId": "pg/json@1",
-                  "dataType": "pg/json",
-                  "nullable": true
-                },
-                "requestId": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
-                "targetId": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
-                "targetType": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                }
-              },
-              "foreignKeys": [
-                {
-                  "index": {
-                    "name": "AdminAuditLog_adminId_idx_530179db"
-                  },
-                  "onDelete": "setNull",
-                  "source": {
-                    "columns": [
-                      "adminId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "AdminAuditLog"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "AdminAccount"
-                  }
-                }
-              ],
-              "indexes": [
-                {
-                  "columns": [
-                    "adminId",
-                    "createdAt"
-                  ],
-                  "name": "AdminAuditLog_adminId_createdAt_idx_5015ed56",
-                  "prefix": "AdminAuditLog_adminId_createdAt_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "adminId"
-                  ],
-                  "name": "AdminAuditLog_adminId_idx_530179db",
-                  "prefix": "AdminAuditLog_adminId_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "event",
-                    "createdAt"
-                  ],
-                  "name": "AdminAuditLog_event_createdAt_idx_3fbd860a",
-                  "prefix": "AdminAuditLog_event_createdAt_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "targetType",
-                    "targetId"
-                  ],
-                  "name": "AdminAuditLog_targetType_targetId_idx_7a5ee9cb",
-                  "prefix": "AdminAuditLog_targetType_targetId_idx",
-                  "unique": false
-                }
-              ],
-              "primaryKey": {
-                "columns": [
-                  "id"
-                ]
-              },
-              "uniques": []
-            },
             "AdminMfa": {
               "columns": {
                 "adminId": {
@@ -2400,10 +2160,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "82b8536f1b4cc348fd3b1efdc78670788cbbdc04f67e92855e74f00ab2dd9bf2"
+    "storageHash": "a83ee7b418f94893a9df928dc63f9412fb2e994bd55ecdc8ee9b0cc237a1cd01"
   },
   "execution": {
-    "executionHash": "0d9f3a535feeb7ea290debfbf7d4b03f8a1ef60952e467e551aec7198e737322",
+    "executionHash": "1bbd1730a1718038e06c04994af73377cfc3f0c87da63ba1adcd95897ecc91b3",
     "mutations": {
       "defaults": [
         {
@@ -2429,17 +2189,6 @@
           "ref": {
             "entry": "AdminAccount",
             "field": "updatedAt",
-            "namespace": "public"
-          }
-        },
-        {
-          "onCreate": {
-            "id": "uuidv4",
-            "kind": "generator"
-          },
-          "ref": {
-            "entry": "AdminAuditLog",
-            "field": "id",
             "namespace": "public"
           }
         },

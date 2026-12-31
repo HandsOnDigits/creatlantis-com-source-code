@@ -34,7 +34,6 @@ async function handleReportWatchlist(
 
     const result = await updateReportWatchlist({
       reportId: parsedId.data,
-      adminId: req.adminAuth.adminId,
       watchlisted,
     })
 

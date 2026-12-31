@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { mainDb } from '../../src/prisma/main-db'
 import { requireMfaVerifiedAdmin } from '../middleware/auth.middleware'
 import { requireModerator } from '../middleware/require-moderator'
-import { recordAdminAuditEvent } from '../audit/audit.service'
 
 const router = Router()
 
@@ -112,13 +111,6 @@ router.post('/', async (req, res) => {
     throw error
   }
 
-  await recordAdminAuditEvent({
-    adminId: req.adminAuth!.adminId,
-    event: 'CATEGORY_CREATED',
-    targetType: 'CATEGORY',
-    targetId: String(category.id),
-  })
-
   return res.status(201).json({ data: category })
 })
 
@@ -163,13 +155,6 @@ router.patch('/:id', async (req, res) => {
     return res.status(404).json({ error: 'Category not found' })
   }
 
-  await recordAdminAuditEvent({
-    adminId: req.adminAuth!.adminId,
-    event: 'CATEGORY_UPDATED',
-    targetType: 'CATEGORY',
-    targetId: String(category.id),
-  })
-
   return res.json({ data: category })
 })
 
@@ -187,13 +172,6 @@ router.delete('/:id', async (req, res) => {
   if (!category) {
     return res.status(404).json({ error: 'Category not found' })
   }
-
-  await recordAdminAuditEvent({
-    adminId: req.adminAuth!.adminId,
-    event: 'CATEGORY_DELETED',
-    targetType: 'CATEGORY',
-    targetId: String(id),
-  })
 
   return res.status(204).send()
 })

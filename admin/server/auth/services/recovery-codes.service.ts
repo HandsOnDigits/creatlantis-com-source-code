@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 
 import { db } from '../../../src/prisma/db'
-import { recordAdminAuditEventInTransaction } from '../../audit/audit.service'
 
 const RECOVERY_CODE_COUNT = 10
 
@@ -72,13 +71,6 @@ export async function generateRecoveryCodesInTransaction(
       codeHash: hashRecoveryCode(code),
     })
   }
-
-  await recordAdminAuditEventInTransaction(tx, {
-    adminId,
-    event: 'ADMIN_RECOVERY_CODES_GENERATED',
-    targetType: 'ADMIN_ACCOUNT',
-    targetId: adminId,
-  })
 
   return codes
 }

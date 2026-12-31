@@ -15,8 +15,6 @@ import { verifyPasskeyRegistration } from './webauthn/passkey-verification.servi
 import { createPasskeyAuthenticationOptions } from './webauthn/passkey-authentication.service'
 import { verifyPasskeyAuthentication } from './webauthn/passkey-authentication-verification.service'
 
-import { recordAdminAuditEvent } from '../audit/audit.service'
-
 const passkeyRoutes = Router()
 
 const passkeyLimiter = rateLimit({
@@ -243,13 +241,6 @@ passkeyRoutes.post(
         return
       }
 
-      await recordAdminAuditEvent({
-        adminId: auth.adminId,
-        event: 'ADMIN_PASSKEY_REGISTERED',
-        targetType: 'ADMIN_ACCOUNT',
-        targetId: auth.adminId,
-      })
-
       res.setHeader('Cache-Control', 'no-store')
 
       res.json({
@@ -324,13 +315,6 @@ passkeyRoutes.post(
         })
         return
       }
-
-      await recordAdminAuditEvent({
-        adminId: auth.adminId,
-        event: 'ADMIN_PASSKEY_AUTHENTICATED',
-        targetType: 'ADMIN_ACCOUNT',
-        targetId: auth.adminId,
-      })
 
       res.setHeader('Cache-Control', 'no-store')
 

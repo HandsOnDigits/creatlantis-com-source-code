@@ -70,7 +70,6 @@ model AdminAccount {
   passkeys          AdminPasskey[]
   recoveryCodes     AdminRecoveryCode[]
   assignedReports   Report[]                @relation("ReportAssignee")
-  auditLogs         AdminAuditLog[]
   pushSubscriptions AdminPushSubscription[]
 
   @@index(
@@ -195,26 +194,6 @@ model Report {
   @@index([targetType, targetId])
   @@index([reporterUserId, createdAt])
   @@index([assignedToAdminId, status])
-}
-
-model AdminAuditLog {
-  id String @id @onCreate(uuid())
-
-  admin   AdminAccount? @relation(fields: [adminId], references: [id], onDelete: SetNull)
-  adminId String?
-
-  event      String
-  targetType String?
-  targetId   String?
-
-  metadata  Json?
-  requestId String?
-
-  createdAt TimestamptzString @default(now())
-
-  @@index([adminId, createdAt])
-  @@index([event, createdAt])
-  @@index([targetType, targetId])
 }
 
 model AdminPushSubscription {
