@@ -33,4 +33,12 @@ export const legalApi = {
   ): Promise<void> {
     await api.post('/api/legal/acknowledgments', { acknowledgments })
   },
+
+  async getCurrent(): Promise<PendingLegalDocument[]> {
+    const response = await api.get<PendingLegalDocumentsResponse>(
+      '/api/legal/documents',
+    )
+
+    return response.data.documents
+  },
 }

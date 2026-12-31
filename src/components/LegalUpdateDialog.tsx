@@ -3,6 +3,40 @@ import { useEffect, useState } from 'react'
 import { AuthStatus, useAuth } from './AuthContext'
 import { legalApi, type PendingLegalDocument } from '../api/legal'
 
+const GUEST_ACKNOWLEDGMENTS_KEY = 'creatlantis:legal-acknowledgments:v1'
+
+function getGuestAcknowledgments(): Record<string, string> {
+  try {
+    const stored = localStorage.getItem(GUEST_ACKNOWLEDGMENTS_KEY)
+
+    if (!stored) return {}
+
+    const parsed: unknown = JSON.parse(stored)
+
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      return {}
+    }
+
+    return parsed as Record<string, string>
+  } catch {
+    return {}
+  }
+}
+
+function saveGuestAcknowledgments(documents: PendingLegalDocument[]): void {
+  const existing = getGuestAcknowledgments()
+
+  for (const document of documents) {
+    existing[document.document] = document.version
+  }
+
+  localStorage.setItem(GUEST_ACKNOWLEDGMENTS_KEY, JSON.stringify(existing))
+}
+
 export default function LegalUpdateDialog() {
   const { status } = useAuth()
 
@@ -16,7 +50,10 @@ export default function LegalUpdateDialog() {
   useEffect(() => {
     let active = true
 
-    if (status !== AuthStatus.Authenticated) {
+    if (
+      status !== AuthStatus.Authenticated &&
+      status !== AuthStatus.Unauthenticated
+    ) {
       setDocuments([])
       setChecked({})
       setError(null)
@@ -26,14 +63,25 @@ export default function LegalUpdateDialog() {
 
     setLoading(true)
     setError(null)
+    setChecked({})
 
-    legalApi
-      .getPending()
+    const fetchDocuments =
+      status === AuthStatus.Authenticated
+        ? legalApi.getPending()
+        : legalApi.getCurrent().then((currentDocuments) => {
+            const acknowledged = getGuestAcknowledgments()
+
+            return currentDocuments.filter(
+              (document) =>
+                acknowledged[document.document] !== document.version,
+            )
+          })
+
+    fetchDocuments
       .then((pendingDocuments) => {
         if (!active) return
 
         setDocuments(pendingDocuments)
-        setChecked({})
       })
       .catch(() => {
         if (!active) return
@@ -64,12 +112,16 @@ export default function LegalUpdateDialog() {
     setError(null)
 
     try {
-      await legalApi.acknowledge(
-        documents.map(({ document, version }) => ({
-          document,
-          version,
-        })),
-      )
+      if (status === AuthStatus.Unauthenticated) {
+        saveGuestAcknowledgments(documents)
+      } else {
+        await legalApi.acknowledge(
+          documents.map(({ document, version }) => ({
+            document,
+            version,
+          })),
+        )
+      }
 
       setDocuments([])
       setChecked({})
@@ -91,8 +143,16 @@ export default function LegalUpdateDialog() {
     }
   }
 
-  if (status !== AuthStatus.Authenticated) return null
-  if (!loading && documents.length === 0 && !error) return null
+  if (
+    status !== AuthStatus.Authenticated &&
+    status !== AuthStatus.Unauthenticated
+  ) {
+    return null
+  }
+
+  if (!loading && documents.length === 0 && !error) {
+    return null
+  }
 
   const allChecked =
     documents.length > 0 &&

@@ -19,6 +19,16 @@ const acknowledgeSchema = z.object({
     .max(2),
 })
 
+router.get('/documents', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store')
+
+  res.json({
+    data: {
+      documents: LEGAL_DOCUMENTS,
+    },
+  })
+})
+
 router.get('/updates', requireAuth, async (req, res, next) => {
   try {
     const userId = req.auth!.userId
